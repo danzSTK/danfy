@@ -36,6 +36,7 @@ Mudança de contrato HTTP entre a API e a interface entra na **mesma issue e na 
 Regra completa: `docs/platform/standards/board-workflow.md`. O board [Danfy Personal Finance App](https://github.com/users/danzSTK/projects/1) reúne o trabalho de backend, frontend e infra. O repositório `personal-finance-frontend` foi congelado após a importação para `web/`: issues e PRs de frontend são abertas neste repositório.
 
 - Toda issue nova entra no board com `Priority`, `Module` e tipo nativo (`Bug`, `Feature`, `Task`). Prioridade fica somente no board, nunca em label.
+- O campo `Etapa` mostra o caminho do produto. Ideia ainda não modelada fica como rascunho no board, não como issue. Não defina nem mude a etapa sem pedido do usuário.
 - Mova para `In Progress` ao começar e para `In Review` quando a PR estiver pronta. `Done` é automático ao fechar a issue.
 - No máximo 2 issues em `In Progress`; havendo duas, avise antes de começar outra.
 - Sem acesso ao board (escopo `project` do `gh`), informe o usuário em vez de pular a etapa.

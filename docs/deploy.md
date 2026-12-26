@@ -447,9 +447,15 @@ Uma sobreposição curta com a versão anterior é tolerada por `SKIP LOCKED`, l
 
 Com o banco de dados auto-hospedado no Docker Compose, a persistência física reside no volume Docker `app_postgresdata` (`/var/lib/docker/volumes/app_postgresdata/_data`). A integridade, backups periódicos e plano de contingência são administrados diretamente no host e na infraestrutura da VM.
 
-### Backup lógico via `pg_dump`
+### Backup automático
 
-Para gerar um dump compactado e consistente sem parar a aplicação:
+O servidor copia o banco a cada 12 horas (06:00 e 18:00 UTC, 03:00 e 15:00 em Brasília), tranca a cópia com `age` e a envia para o bucket `danfy-db-backups` do Cloudflare R2, onde ela fica 30 dias sem poder ser apagada. Cada cópia feita gera mensagem no Telegram; falha ou silêncio geram alerta pelo Healthchecks.io.
+
+Instalação, teste mensal, recuperação e troca de chaves ficam no repositório privado `danfy-infra`, em `docs/runbooks/database-backup.md`. Para recuperar a produção, siga esse runbook.
+
+### Dump manual via `pg_dump`
+
+Para gerar um dump avulso, compactado e consistente, sem parar a aplicação. O arquivo sai **sem criptografia**: apague-o depois de usar.
 
 ```bash
 source /opt/danfy/secrets/backend.env
@@ -478,7 +484,7 @@ sudo docker compose -f /opt/danfy/backend/compose.production.yml start api worke
 ### Snapshots de Volume na nuvem (OCI)
 
 Para proteção contra falhas catastróficas de disco na VM Oracle:
-- Ative uma **Backup Policy automática** para o Boot Volume no console OCI (frequência diária com retenção mínima de 7 dias);
+- Ative uma **Backup Policy automática** para o Boot Volume no console OCI (frequência diária, incremental, com retenção de 4 dias: o limite gratuito é de 5 cópias);
 - Para migração ou manutenção da VM, o volume `app_postgresdata` pode ser exportado com `docker run --rm -v app_postgresdata:/data -v $(pwd):/backup alpine tar czf /backup/postgresdata_backup.tar.gz /data`.
 
 ---

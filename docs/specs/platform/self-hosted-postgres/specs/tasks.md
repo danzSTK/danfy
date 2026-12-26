@@ -48,7 +48,7 @@ related:
 
 Estas tarefas não bloqueiam a restauração, mas o PostgreSQL local não tem os backups automáticos do RDS.
 
-- [ ] 25. Backup diário com `pg_dump`, retenção local, cópia criptografada para o bucket privado do R2 e teste de restore.
+- [x] 25. Backup com `pg_dump` a cada 12 horas, cópia criptografada em bucket próprio do R2 (30 dias, sem retenção local) e teste de restore. Spec e runbook no `danfy-infra`.
 - [ ] 26. Política de backup do boot volume na Oracle.
 - [ ] 27. Role de aplicação sem privilégio de superusuário.
 - [ ] 28. Issue para o filtro global que devolve 500 em vez de 503 em `/health/readiness`.

@@ -9,13 +9,13 @@
   "author": "Daniel Félix",
   "private": true,
   "license": "SEE LICENSE IN LICENSE",
-  "homepage": "https://github.com/danzSTK/personal-finance-backend#readme",
+  "homepage": "https://github.com/danzSTK/danfy#readme",
   "bugs": {
-    "url": "https://github.com/danzSTK/personal-finance-backend/issues"
+    "url": "https://github.com/danzSTK/danfy/issues"
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/danzSTK/personal-finance-backend.git",
+    "url": "git+https://github.com/danzSTK/danfy.git",
     "directory": "api"
   },
   "scripts": {

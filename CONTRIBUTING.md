@@ -4,7 +4,7 @@ Issues, sugestões, relatos de bugs e relatos responsáveis de vulnerabilidades 
 
 ## Sugestões e bugs
 
-Sugestões de produto, propostas técnicas e bugs sem impacto de segurança podem ser enviados publicamente pelos [templates de issues](https://github.com/danzSTK/personal-finance-backend/issues/new/choose).
+Sugestões de produto, propostas técnicas e bugs sem impacto de segurança podem ser enviados publicamente pelos [templates de issues](https://github.com/danzSTK/danfy/issues/new/choose).
 
 Antes de publicar:
 
@@ -16,7 +16,7 @@ Antes de publicar:
 
 ## Vulnerabilidades
 
-Suspeitas de vulnerabilidade devem ser enviadas exclusivamente pelo [GitHub Private Vulnerability Reporting](https://github.com/danzSTK/personal-finance-backend/security/advisories/new).
+Suspeitas de vulnerabilidade devem ser enviadas exclusivamente pelo [GitHub Private Vulnerability Reporting](https://github.com/danzSTK/danfy/security/advisories/new).
 
 Não use issues, discussions, pull requests, redes sociais ou outros canais públicos. Consulte a [Política de Segurança](./SECURITY.md) antes de enviar o relato.
 

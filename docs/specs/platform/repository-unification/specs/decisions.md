@@ -85,6 +85,9 @@ O repositório passa a se chamar `danfy` na Fase 6. "Personal Finance App" fica 
 Reason:
 É o nome da marca, combina com `danfy.app` e `danfy-infra`, é curto e não limita o produto.
 
+Consequences:
+Desde 15/07/2026, o GitHub emite para repositórios renomeados uma identidade OIDC com os identificadores do dono e do repositório. A credencial do Tailscale usa esse formato, não `repo:danzSTK/danfy:environment:production`.
+
 ## DEC-007 - Merge Da PR De Release É A Aprovação De Produção
 
 Status: accepted (2026-12-23)

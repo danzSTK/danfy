@@ -24,21 +24,21 @@
   ·
   <a href="./docs/">Documentação técnica</a>
   ·
-  <a href="https://github.com/danzSTK/personal-finance-backend/issues/new/choose">Reportar um problema</a>
+  <a href="https://github.com/danzSTK/danfy/issues/new/choose">Reportar um problema</a>
   ·
-  <a href="https://github.com/danzSTK/personal-finance-backend/releases">Releases</a>
+  <a href="https://github.com/danzSTK/danfy/releases">Releases</a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/danzSTK/personal-finance-backend/actions/workflows/backend-ci.yml">
+  <a href="https://github.com/danzSTK/danfy/actions/workflows/backend-ci.yml">
     <img
-      src="https://github.com/danzSTK/personal-finance-backend/actions/workflows/backend-ci.yml/badge.svg"
+      src="https://github.com/danzSTK/danfy/actions/workflows/backend-ci.yml/badge.svg"
       alt="Backend CI"
     />
   </a>
-  <a href="https://github.com/danzSTK/personal-finance-backend/releases">
+  <a href="https://github.com/danzSTK/danfy/releases">
     <img
-      src="https://img.shields.io/github/v/release/danzSTK/personal-finance-backend?display_name=tag&amp;sort=semver"
+      src="https://img.shields.io/github/v/release/danzSTK/danfy?display_name=tag&amp;sort=semver"
       alt="GitHub Release"
     />
   </a>
@@ -330,7 +330,7 @@ O roadmap apresenta intenções de evolução e pode mudar conforme validação 
 
 ## Participação e contribuições
 
-Issues, sugestões e relatos de bugs são bem-vindos pelos [templates públicos do projeto](https://github.com/danzSTK/personal-finance-backend/issues/new/choose). Vulnerabilidades também são bem-vindas, mas devem ser enviadas exclusivamente pelo canal privado descrito em [SECURITY.md](./SECURITY.md).
+Issues, sugestões e relatos de bugs são bem-vindos pelos [templates públicos do projeto](https://github.com/danzSTK/danfy/issues/new/choose). Vulnerabilidades também são bem-vindas, mas devem ser enviadas exclusivamente pelo canal privado descrito em [SECURITY.md](./SECURITY.md).
 
 Contribuições externas de código ainda não estão abertas. Caso deseje ajudar no desenvolvimento, consulte [CONTRIBUTING.md](./CONTRIBUTING.md) e entre em contato com o autor antes de criar qualquer modificação ou pull request.
 
@@ -338,7 +338,7 @@ Para dúvidas, incidentes operacionais, parcerias ou licenciamento, consulte [SU
 
 ## Segurança
 
-Problemas de segurança não devem ser publicados diretamente em uma issue pública. Consulte a [Política de Segurança](./SECURITY.md) e use exclusivamente o [GitHub Private Vulnerability Reporting](https://github.com/danzSTK/personal-finance-backend/security/advisories/new).
+Problemas de segurança não devem ser publicados diretamente em uma issue pública. Consulte a [Política de Segurança](./SECURITY.md) e use exclusivamente o [GitHub Private Vulnerability Reporting](https://github.com/danzSTK/danfy/security/advisories/new).
 
 ## Autor
 

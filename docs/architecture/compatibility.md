@@ -318,7 +318,7 @@ Se a contagem for maior que 0, executar a limpeza (`UPDATE "email_messages" SET 
 - **Passo 1 (`danzSTK/danfy-infra`, obrigatório antes do release):** atualizar `danfy-backend-deploy` e `compose.production.yml` para invocar o runtime `node` diretamente e aplicar `provision-backend-host` na VM de produção:
   - migrations: `node node_modules/typeorm/cli.js migration:run -d dist/database/data-source.js`
   - healthcheck do worker: `node dist/worker-health.js`
-- **Passo 2 (`personal-finance-backend`):** publicar o release com a imagem endurecida sem `npm` (e sem `.trivyignore`) para `main`/produção.
+- **Passo 2 (`danfy`):** publicar o release com a imagem endurecida sem `npm` (e sem `.trivyignore`) para `main`/produção.
 
 Ambos os comandos `node` são **100% compatíveis** tanto com a imagem atual (`v0.4.x`, code N) quanto com a imagem endurecida sem `npm` (code N+1), preservando deploy zero-downtime e rollback imediato para `v0.4.x` sem reverter infraestrutura.
 

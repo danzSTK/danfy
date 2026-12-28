@@ -65,6 +65,7 @@ Cada fase termina com aprovação do usuário.
 
 ## Fase 6 - Nome Do Repositório (Opcional)
 
-- [ ] Criar a credencial do Tailscale para o nome novo.
-- [ ] Renomear, trocar os secrets e executar `Production connectivity`.
-- [ ] Atualizar links e remotes locais.
+- [x] Criar a credencial do Tailscale para o nome novo.
+- [x] Renomear, trocar os secrets e executar `Production connectivity` (28/12/2026). A conexão com o Tailscale passou; a etapa de SSH já falhava antes, por usar `ssh` em vez de `tailscale ssh`, e foi corrigida no workflow.
+- [x] Atualizar links e remotes locais.
+- [ ] Publicar uma release com o nome novo e só então revogar a credencial antiga do Tailscale.

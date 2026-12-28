@@ -54,9 +54,8 @@ jobs:
           PRODUCTION_HOST: ${{ vars.PRODUCTION_HOST }}
           PRODUCTION_SSH_USER: ${{ vars.PRODUCTION_SSH_USER }}
         run: |
-          remote_identity="$(ssh \
-            -o BatchMode=yes \
-            -o ConnectTimeout=15 \
+          remote_identity="$(timeout --signal=TERM --kill-after=5s 20s \
+            tailscale ssh \
             "${PRODUCTION_SSH_USER}@${PRODUCTION_HOST}" \
             'id -un')"
 
@@ -65,9 +64,8 @@ jobs:
             exit 1
           fi
 
-          ssh \
-            -o BatchMode=yes \
-            -o ConnectTimeout=15 \
+          timeout --signal=TERM --kill-after=5s 20s \
+            tailscale ssh \
             "${PRODUCTION_SSH_USER}@${PRODUCTION_HOST}" \
             'if id -nG | tr " " "\n" | grep -qx docker; then exit 1; fi; sudo -n -l /usr/local/sbin/danfy-backend-deploy >/dev/null'
 
@@ -76,7 +74,8 @@ jobs:
           PRODUCTION_HOST: ${{ vars.PRODUCTION_HOST }}
           PRODUCTION_SSH_USER: ${{ vars.PRODUCTION_SSH_USER }}
         run: >-
-          ssh -o BatchMode=yes -o ConnectTimeout=15
+          timeout --signal=TERM --kill-after=5s 20s
+          tailscale ssh
           "${PRODUCTION_SSH_USER}@${PRODUCTION_HOST}"
           'sudo -n /usr/local/sbin/danfy-backend-deploy status'
 
@@ -87,6 +86,7 @@ jobs:
           PRODUCTION_HOST: ${{ vars.PRODUCTION_HOST }}
           PRODUCTION_SSH_USER: ${{ vars.PRODUCTION_SSH_USER }}
         run: >-
-          ssh -o BatchMode=yes -o ConnectTimeout=15
+          timeout --signal=TERM --kill-after=5s 20s
+          tailscale ssh
           "${PRODUCTION_SSH_USER}@${PRODUCTION_HOST}"
           'sudo -n /usr/local/sbin/danfy-backend-deploy status'

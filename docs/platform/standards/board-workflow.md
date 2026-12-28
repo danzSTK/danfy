@@ -66,7 +66,7 @@ Não há sprints. O trabalho segue a etapa e, dentro dela, a ordem da view **Cam
 
 | Repositório | Branch padrão | PR de entrega | Fechamento |
 |---|---|---|---|
-| `personal-finance-backend` (`api/`, `web/`, `sefaz-relay/`) | `develop` | para `develop` | automático |
+| `danfy` (`api/`, `web/`, `sefaz-relay/`) | `develop` | para `develop` | automático |
 | `danfy-infra` | `main` | para `main` | automático |
 
 Para fechar issue de outro repositório, use `Closes danzSTK/<repo>#<numero>`.

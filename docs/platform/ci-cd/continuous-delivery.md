@@ -146,6 +146,14 @@ Antes de conectar, o workflow valida:
 
 O runner recebe identidade efêmera por OIDC, entra na rede Tailscale com `tag:github-deploy` e acessa o host sem chave SSH persistente ou porta SSH pública.
 
+A autorização no Tailscale (**Settings > Trust credentials**) aceita somente este Environment deste repositório, com a permissão `auth_keys` e a `tag:github-deploy`. O `Subject` precisa ser igual ao que o GitHub emite, no formato com identificadores fixos: `repo:danzSTK@<id-do-dono>/danfy@<id-do-repositório>:environment:production`. O prefixo atual vem de:
+
+```bash
+gh api repos/danzSTK/danfy/actions/oidc/customization/sub --jq .sub_claim_prefix
+```
+
+Renomear ou transferir o repositório, ou trocar o nome do Environment, muda esse valor. Antes disso, crie outra autorização com o valor novo; depois, troque `TS_OAUTH_CLIENT_ID` e `TS_AUDIENCE` no Environment `production`.
+
 ## 5. Deploy remoto
 
 O workflow não manipula Docker diretamente no host. Ele chama o executor restrito:
@@ -171,7 +179,7 @@ Deploys são serializados. Uma nova release espera a implantação em andamento 
 > **⚠️ Pré-requisito obrigatório de rollout (`DEPLOY-COMPAT-001`, `#179`):** como a imagem endurecida remove `npm`, `npx`, `corepack` e `yarn`, o rollout segue ordem obrigatória em **dois passos** registrada em [`DEPLOY-COMPAT-001`](../../architecture/compatibility.md):
 >
 > 1. **`danfy-infra` primeiro (obrigatório antes de cortar a release do backend):** migrar `danfy-backend-deploy` e `compose.production.yml` para invocar `node` diretamente — migrations via `node node_modules/typeorm/cli.js migration:run -d dist/database/data-source.js` e healthcheck do worker via `node dist/worker-health.js` — e executar `provision-backend-host` na VM de produção.
-> 2. **Release no `personal-finance-backend`:** publicar a release com a imagem sem `npm`. Os comandos `node` diretos já são compatíveis com as imagens `v0.4.x`, preservando deploy zero-downtime e rollback seguro.
+> 2. **Release no `danfy`:** publicar a release com a imagem sem `npm`. Os comandos `node` diretos já são compatíveis com as imagens `v0.4.x`, preservando deploy zero-downtime e rollback seguro.
 
 ## 6. Readiness e rollback
 

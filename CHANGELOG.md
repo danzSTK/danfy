@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.5](https://github.com/danzSTK/danfy/compare/v0.4.4...v0.4.5) (2026-12-28)
+
+
+### Bug Fixes
+
+* **deps:** corrige alertas de segurança das dependências da api e do relay ([#234](https://github.com/danzSTK/danfy/issues/234)) ([f134ea2](https://github.com/danzSTK/danfy/commit/f134ea25acad81a90353f49f796fdbd96a355bdd))
+
 ## [0.4.4](https://github.com/danzSTK/personal-finance-backend/compare/v0.4.3...v0.4.4) (2026-12-26)
 
 

@@ -2,7 +2,7 @@
 area: platform
 type: operations
 status: current
-last_reviewed: 2026-12-23
+last_reviewed: 2026-12-28
 related:
   - ../../specs/platform/repository-unification/specs/design.md
   - ../../specs/platform/dependency-updates/specs/requirements.md
@@ -82,6 +82,30 @@ Se nenhuma atualização compatível estiver disponível, o alert pode permanece
 Os valores de `open-pull-requests-limit` configurados para cada ecossistema controlam version updates. Security updates usam um limite interno separado do GitHub.
 
 Não publique detalhes exploráveis da vulnerabilidade em uma issue. Siga a [Política de Segurança](../../../SECURITY.md).
+
+### Correções por `overrides` em `api/package.json`
+
+| Override | Motivo | Remover quando |
+| --- | --- | --- |
+| `glob` | `typeorm` 0.3, Nest CLI, Jest e Testcontainers pedem versões com falha. O `typeorm` usa o `glob` para achar as migrations: ao mudar a versão, confirme que ele encontra todas | essas dependências pedirem `glob` 14.0.6 ou superior |
+| `minimatch@9` e `minimatch@10` | trazidos pelo `glob` antigo e por ferramentas de lint e teste. As versões 3 e 5 ficam de fora, porque têm outra API | nenhuma dependência pedir as versões 9 e 10 |
+| `semver@7` | o `bullmq` 5 fixa a versão 7.8.5 | o `bullmq` pedir 7.8.6 ou superior |
+
+### Exceções vigentes
+
+Todo alerta sem correção compatível fica registrado aqui, com motivo e data de revisão.
+
+| Onde | Pacotes | Motivo | Situação do alerta | Revisar até |
+| --- | --- | --- | --- | --- |
+| `api/` | `domutils`, `css-what` | Trazidos pelo `cheerio` 1.2.0, a versão mais recente, que não funciona com as versões corrigidas. Ele só lê respostas dos hosts oficiais da SEFAZ, com tamanho limitado. Acompanhado na [#208](https://github.com/danzSTK/danfy/issues/208) | aberto | 28/02/2027 |
+| `api/` | `cron-parser` | Trazido pelo `bullmq` 5. A falha exige processar uma expressão cron maliciosa, e a Danfy não agenda jobs por cron. A correção exige o `bullmq` 6, que tem mudanças incompatíveis. Se um job por cron for criado, atualize o `bullmq` antes | dispensado: código não usado | 30/06/2027 |
+| `sefaz-relay/` | tudo que vem de `@vercel/cli-support` (`tar`, `undici`, `js-yaml`, `minimatch`, `glob`, `smol-toml`, `@fastify/busboy` e outros) | A Vercel CLI é um binário no Linux, macOS e Windows. O `@vercel/cli-support` só é instalado em sistemas como AIX e FreeBSD: aparece no lockfile, mas o `npm ci` não o baixa | dispensado: código não usado | a cada nova major da `vercel` |
+
+Antes de dispensar um alerta novo do relay, confirme que o pacote não é instalado:
+
+```bash
+cd sefaz-relay && npm ci && npm ls <pacote>   # esperado: (empty)
+```
 
 ## Como revisar uma PR
 

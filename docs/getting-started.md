@@ -62,8 +62,8 @@ O Redis do BullMQ é propositalmente separado do Redis de cache e sessões. Ele 
 ## 1. Clonar o repositório
 
 ```bash
-git clone https://github.com/danzSTK/personal-finance-backend.git
-cd personal-finance-backend
+git clone https://github.com/danzSTK/danfy.git
+cd danfy
 ```
 
 ## 2. Criar o ambiente local

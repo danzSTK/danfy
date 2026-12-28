@@ -3,7 +3,7 @@ area: platform
 feature: repository-unification
 type: spec-tasks
 status: current
-last_reviewed: 2026-12-24
+last_reviewed: 2026-12-26
 related:
   - ./requirements.md
   - ./design.md
@@ -54,16 +54,18 @@ Cada fase termina com aprovação do usuário.
 - [x] Adicionar o deploy do frontend ao CD e criar o Environment `web-production`.
 - [x] Cadastrar o secret `CLOUDFLARE_API_TOKEN` no Environment `web-production`.
 - [x] Desligar o deploy automático da Pages antes da primeira release com o frontend no CD.
-- [ ] Validar uma release com os dois lados e uma só de frontend.
+- [x] Validar uma release com os dois lados (`v0.4.4`: API e frontend publicados, relay pulado).
+- [ ] Validar uma release só de frontend.
 
 ## Fase 5 - Encerramento
 
 - [ ] Apontar o README do repositório antigo para o novo endereço e arquivá-lo.
 - [x] Atualizar a regra do board e a documentação.
-- [ ] Remover `last-release-sha` do Release Please depois da primeira release unificada.
+- [x] Remover `last-release-sha` do Release Please depois da primeira release unificada.
 
 ## Fase 6 - Nome Do Repositório (Opcional)
 
-- [ ] Criar a credencial do Tailscale para o nome novo.
-- [ ] Renomear, trocar os secrets e executar `Production connectivity`.
-- [ ] Atualizar links e remotes locais.
+- [x] Criar a credencial do Tailscale para o nome novo.
+- [x] Renomear, trocar os secrets e executar `Production connectivity` (28/12/2026). A conexão com o Tailscale passou; a etapa de SSH já falhava antes, por usar `ssh` em vez de `tailscale ssh`, e foi corrigida no workflow.
+- [x] Atualizar links e remotes locais.
+- [ ] Publicar uma release com o nome novo e só então revogar a credencial antiga do Tailscale.

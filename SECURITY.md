@@ -26,7 +26,7 @@ Use **GitHub Private Vulnerability Reporting**, the only vulnerability-reporting
 
 You can also open the private report form directly:
 
-<https://github.com/danzSTK/personal-finance-backend/security/advisories/new>
+<https://github.com/danzSTK/danfy/security/advisories/new>
 
 Do not include active credentials, authentication tokens, personal financial information, or personal data belonging to other users in the report.
 

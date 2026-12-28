@@ -2,7 +2,7 @@
 area: platform
 type: guide
 status: current
-last_reviewed: 2026-12-23
+last_reviewed: 2026-12-26
 related:
   - ./README.md
   - ./issue-standards.md
@@ -20,11 +20,22 @@ Esta regra vale para pessoas e agentes nos dois repositórios. O repositório `p
 |---|---|---|
 | Situação | campo `Status` do board | `Todo`, `In Progress`, `In Review`, `Done` |
 | Prioridade | campo `Priority` do board | `🔴 High`, `🟡 Medium`, `🟢 Low` |
+| Etapa do caminho | campo `Etapa` do board | `1 · Segurança`, `2 · Dia a dia`, `3 · Dinheiro real`, `4 · Público`, `5 · Ponte`, `6 · Open Finance e IA` |
 | Módulo | campo `Module` do board, definido pelo domínio (não pelo lado `api` ou `web`) | `Auth`, `User`, `Account`, `Transaction`, `Category`, `Infra`, `Assets`, `Invoices` (módulo `fiscal-notes`), `Observability`, `Budgets` |
 | Tipo | tipo nativo da issue | `Bug`, `Feature`, `Task` |
 | Dependência | issue pai e sub-issues | — |
 
 Não use label de prioridade. Não crie opção, campo ou view no board sem pedido do usuário; se nenhum módulo servir, avise.
+
+## Caminho Por Etapas
+
+A view **Caminho** mostra o que leva o produto até o Open Finance e a IA, na ordem de execução.
+
+- **Ideia é rascunho no board; issue é trabalho definido.** O rascunho vira issue quando as regras de negócio estiverem fechadas.
+- Só a etapa atual e a próxima são detalhadas. As seguintes ficam em um cartão por etapa.
+- O que surgir no meio do caminho entra como rascunho sem `Etapa`. Quem define a etapa é o usuário.
+- Issue sem `Etapa` é backlog: continua válida, mas não está no caminho.
+- Modelagem e estudo ficam no Notion; decisão fechada fica na spec do repositório; situação fica só no board.
 
 ## Ao Criar Uma Issue
 
@@ -47,7 +58,7 @@ flowchart LR
 - **`Done`:** é automático quando a issue fecha. Significa "integrada", não "em produção".
 - **Trabalho interrompido:** deixe na issue um comentário curto com o que falta antes de parar.
 
-Não há sprints. O trabalho segue a prioridade, sem prazo semanal. Para retomar depois de uma pausa, use a view **Agora**.
+Não há sprints. O trabalho segue a etapa e, dentro dela, a ordem da view **Caminho**, sem prazo semanal. Para retomar depois de uma pausa, use a view **Agora**.
 
 ## Fechamento Da Issue
 
@@ -55,7 +66,7 @@ Não há sprints. O trabalho segue a prioridade, sem prazo semanal. Para retomar
 
 | Repositório | Branch padrão | PR de entrega | Fechamento |
 |---|---|---|---|
-| `personal-finance-backend` (`api/`, `web/`, `sefaz-relay/`) | `develop` | para `develop` | automático |
+| `danfy` (`api/`, `web/`, `sefaz-relay/`) | `develop` | para `develop` | automático |
 | `danfy-infra` | `main` | para `main` | automático |
 
 Para fechar issue de outro repositório, use `Closes danzSTK/<repo>#<numero>`.

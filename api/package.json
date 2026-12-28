@@ -138,7 +138,11 @@
     "typescript-eslint": "^8.20.0"
   },
   "overrides": {
-    "parse5": "^8.1.1"
+    "glob": "^14.0.9",
+    "minimatch@9": "^11.0.8",
+    "minimatch@10": "^11.0.8",
+    "parse5": "^8.1.1",
+    "semver@7": "^7.8.6"
   },
   "jest": {
     "moduleFileExtensions": [

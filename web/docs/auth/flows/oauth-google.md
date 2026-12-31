@@ -2,7 +2,7 @@
 area: auth
 type: flow
 status: current
-last_reviewed: 2026-12-24
+last_reviewed: 2026-12-31
 related:
   - ../README.md
   - ../decisions/callback-without-token-query.md
@@ -85,9 +85,9 @@ pelo botão da própria página de sign-in (a URL do callback não é reutilizad
 
 | Operação | Autenticação | Contrato relevante | Efeito/cache | Erros e recuperação | Fonte |
 | --- | --- | --- | --- | --- | --- |
-| `GET /auth/google` | Público | redirect 302 | inicia OAuth | falha: voltar ao sign-in | `../docs/integrations/auth/oauth-google.md` |
+| `GET /auth/google` | Público | redirect 302 | inicia OAuth | falha: voltar ao sign-in | `../api/docs/integrations/auth/oauth-google.md` |
 | `GET /auth/google/callback` | Público/state | cookies + redirect sem token; recusa: `302` para `/auth/callback?error=` sem `Set-Cookie` | cria sessão (ou aviso de sign-in) | `account_link_required`, `google_email_not_verified`, `google_oauth_failed`: aviso inline no sign-in | mesma fonte |
-| `GET /users/me` | cookies HttpOnly | perfil/status | Zustand + query `user` | sem resposta, `429` ou `5xx`: `ServiceUnavailableScreen` *in-place* com retry respeitando `Retry-After` (sem redirect); demais falhas: toast + `/sign-in` | `../docs/integrations/auth/get-me.md` |
+| `GET /users/me` | cookies HttpOnly | perfil/status | Zustand + query `user` | sem resposta, `429` ou `5xx`: `ServiceUnavailableScreen` *in-place* com retry respeitando `Retry-After` (sem redirect); demais falhas: toast + `/sign-in` | `../api/docs/integrations/auth/get-me.md` |
 
 ## Desenvolvimento local (proxy do Vite)
 

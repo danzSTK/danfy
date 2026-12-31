@@ -5,15 +5,15 @@ description: Revisao dedicada de seguranca da aplicacao para novas features, end
 
 # Security Review
 
-Auditoria de seguranca orientada a ameacas reais do backend Danfy (NestJS 11, PostgreSQL 16, Redis, BullMQ, Cloudflare R2), compativel com Codex e Claude Code.
+Auditoria de seguranca orientada a ameacas reais do backend Danfy (NestJS 11, PostgreSQL 16, Redis, BullMQ, Cloudflare R2).
 
 ## Fontes Obrigatorias Antes de Revisar
 
-1. `docs/security/README.md` — baseline tecnico de seguranca e modelo de ameacas da Danfy;
+1. `api/docs/security/README.md` — baseline tecnico de seguranca e modelo de ameacas da Danfy;
 2. `api/AGENTS.md` (secoes `Security` e `## Code Review Rules`) e `api/src/modules/<modulo>/AGENTS.md` dos modulos tocados;
 3. `api/src/app/api/api.module.ts` e `api/src/main.ts` quando o diff tocar guards, pipes, CORS, Helmet, cookies ou bootstrap;
-4. `docs/auth/` quando o diff tocar login, sessoes, tokens, OAuth, troca de senha ou verificacao de e-mail;
-5. a spec da feature em `docs/specs/` para confirmar requisitos e limites de seguranca acordados.
+4. `api/docs/auth/` quando o diff tocar login, sessoes, tokens, OAuth, troca de senha ou verificacao de e-mail;
+5. a spec da feature em `api/docs/specs/` para confirmar requisitos e limites de seguranca acordados.
 
 ## Fluxo de Auditoria de Seguranca
 
@@ -21,7 +21,7 @@ Mapeie a superficie de ataque tocada pelo diff e aplique os modulos corresponden
 
 ### 1. Identidade, Guards Globais, Multi-Tenancy e CSRF
 Leia `references/auth-tenant-csrf.md` sempre que o diff tocar controllers, guards, decorators, autenticacao, sessoes, OAuth ou acesso a recursos de usuario:
-- audite **todo** uso novo ou alterado de `@Public()`, `@SkipOriginCheck()`, `@AllowPendingEmailVerification()` e `@SkipThrottle()`;
+- audite **todo** uso novo ou alterado de `@IsPublic()`, `@SkipOriginCheck()`, `@AllowPendingEmailVerification()` e `@SkipThrottle()`;
 - rastreie fluxos de **BOLA / IDOR direto e indireto** (`userId` deve vir de `@CurrentUser()`, e todo recurso referenciado como `accountId`, `destinationAccountId`, `categoryId`, `assetId` ou `templateId` customizado deve validar ownership na mesma operacao/transacao);
 - verifique protecao de recursos institucionais/de sistema contra mutacao por usuarios comuns;
 - valide cookies `HttpOnly`/`Secure`/`SameSite`, rotacao de refresh token, `credential_version`, `state` OAuth e `OriginGuard` (CSRF).
@@ -40,7 +40,7 @@ Leia `references/abuse-config-supply-chain.md` sempre que o diff tocar throttlin
 - audite novas dependencias, permissoes de GitHub Actions (`permissions:`), containers nao-root e excecoes em `.trivyignore`.
 
 ### 4. Lag de Documentacao de Seguranca
-Se a feature introduzir um novo fluxo de autenticacao, novo decorator de bypass, nova protecao/rate-limit ou novo limite de seguranca, verifique se `docs/security/README.md`, `docs/auth/` e `docs/configuration.md` / `.env.exemple` foram atualizados junto.
+Se a feature introduzir um novo fluxo de autenticacao, novo decorator de bypass, nova protecao/rate-limit ou novo limite de seguranca, verifique se `api/docs/security/README.md`, `api/docs/auth/` e `api/docs/configuration.md` / `.env.exemple` foram atualizados junto.
 
 ## Padrao de Cada Achado
 
@@ -49,7 +49,7 @@ Se a feature introduzir um novo fluxo de autenticacao, novo decorator de bypass,
 - Para cada achado, informe:
   1. **Severidade (`P0` critico/bloqueador, `P1` alto/importante, `P2` hardening relevante)** e classe de risco (ex.: BOLA/IDOR, Auth Bypass, BOPLA, CSRF, Injection, Data Exposure, DoS, Supply Chain);
   2. **Arquivo e linha**;
-  3. **Controle ou documento violado** (`docs/security/README.md`, `api/AGENTS.md`, OWASP API Top 10);
+  3. **Controle ou documento violado** (`api/docs/security/README.md`, `api/AGENTS.md`, OWASP API Top 10);
   4. **Cenario concreto de exploracao** (passo a passo observavel);
   5. **Correcao segura recomendada** (e teste de regressao de seguranca esperado).
 

@@ -6,16 +6,16 @@ Este módulo implementa a leitura, validação local, consulta resiliente às SE
 
 Antes de planejar ou alterar código neste módulo, leia:
 
-- `docs/fiscal-notes/README.md` — Índice e mapa da documentação viva do módulo.
-- `docs/fiscal-notes/reference/sefaz-relay-contract-and-operations.md` — Contrato `v1`, segredos, timeouts, observabilidade e operação do `sefaz-relay/`.
-- `docs/fiscal-notes/reference/uf-support-matrix.md` — Tiers `A`/`B`/`C`/`D`, protocolo de diagnóstico e situação das 27 UFs (CE `23` e PI `22` suportadas).
-- `docs/architecture/module-boundaries.md` — Fronteira acíclica `FiscalNotesCoreModule` / `TransactionsModule`.
-- `docs/platform/observability/README.md` — Métricas leves (`IMetricsRecorder`), alertas Telegram (`OperationalAlertService`) e isolamento de `/health`.
-- `docs/database/schema.md` — Tabelas `fiscal_notes`, `fiscal_note_items` e `fiscal_note_payments`.
+- `api/docs/fiscal-notes/README.md` — Índice e mapa da documentação viva do módulo.
+- `api/docs/fiscal-notes/reference/sefaz-relay-contract-and-operations.md` — Contrato `v1`, segredos, timeouts, observabilidade e operação do `sefaz-relay/`.
+- `api/docs/fiscal-notes/reference/uf-support-matrix.md` — Tiers `A`/`B`/`C`/`D`, protocolo de diagnóstico e situação das 27 UFs (CE `23` e PI `22` suportadas).
+- `api/docs/architecture/module-boundaries.md` — Fronteira acíclica `FiscalNotesCoreModule` / `TransactionsModule`.
+- `api/docs/platform/observability/README.md` — Métricas leves (`IMetricsRecorder`), alertas Telegram (`OperationalAlertService`) e isolamento de `/health`.
+- `api/docs/database/schema.md` — Tabelas `fiscal_notes`, `fiscal_note_items` e `fiscal_note_payments`.
 
 ## Superfície do Módulo (Endpoints, Use Cases e Repositório)
 
-- **Endpoints HTTP (`/api/v1`):**
+- **Endpoints HTTP (sem prefixo global de caminho):**
   - `GET /fiscal-notes` (`ListFiscalNotesUseCase`) — listagem paginada leve (`fiscal_note.list` / `fiscal_note.summary` / `fiscal_note.summary_totals`) com filtros combináveis, ordenação allowlisted e `summary` agregado;
   - `GET /fiscal-notes/:id` (`GetFiscalNoteUseCase`) — detalhe direto por UUID (`fiscal_note.item`) com isolamento por `(id, userId)`;
   - `POST /fiscal-notes/preview` (`PreviewFiscalNoteUseCase`), `POST /fiscal-notes/import` (`ImportFiscalNoteUseCase`), `POST /transactions/:id/fiscal-note` (`LinkFiscalNoteUseCase`), `GET /transactions/:id/fiscal-note` (`GetTransactionFiscalNoteUseCase`), `DELETE /transactions/:id/fiscal-note` (`UnlinkTransactionFiscalNoteUseCase`).

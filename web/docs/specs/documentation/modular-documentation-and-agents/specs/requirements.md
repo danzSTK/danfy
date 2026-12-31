@@ -15,7 +15,7 @@ related:
 
 ## Objetivo
 
-Evoluir a documentação viva, a hierarquia de `AGENTS.md` e as skills do repositório `personal-finance-frontend` para o padrão **modular por domínio (A1)** alinhado à documentação do backend (`../docs/`), ampliando o contexto local de cada módulo (`src/features/<modulo>/AGENTS.md` e `src/shared/AGENTS.md`) e garantindo cobertura documental completa de todos os módulos ativos (`accounts`, `auth`, `categories`, `transactions`).
+Evoluir a documentação viva, a hierarquia de `AGENTS.md` e as skills do repositório `personal-finance-frontend` para o padrão **modular por domínio (A1)** alinhado à documentação do backend (`../api/docs/`), ampliando o contexto local de cada módulo (`src/features/<modulo>/AGENTS.md` e `src/shared/AGENTS.md`) e garantindo cobertura documental completa de todos os módulos ativos (`accounts`, `auth`, `categories`, `transactions`).
 
 ## Contexto e Motivação
 
@@ -49,7 +49,7 @@ A avaliação arquitetural e documental identificou lacunas que reduzem o desemp
    - Completar a documentação viva dos módulos `accounts`, `auth`, `categories` e `transactions` com base estrita no código implementado e contratos vigentes.
 5. **Saneamento de higiene documental**
    - Adicionar frontmatter canônico em documentos vivos e specs sem metadados.
-   - Substituir links relativos frágeis para o backend por referências em texto `../docs/...`.
+   - Substituir links relativos frágeis para o backend por referências em texto `../api/docs/...`.
 
 ## Fora de Escopo (Out of Scope)
 

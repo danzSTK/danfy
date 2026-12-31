@@ -34,10 +34,10 @@ Permite que o usuário autenticado abra, a partir de `/dashboard`, todas as rece
 | --- | --- | --- |
 | Loading | Cartões preservam estrutura; se apenas um extremo chegou, ambos os limites usam essa data | Evita intervalo inválido |
 | Empty | Contador zero; fallback seguro usa a data civil atual nos dois limites | Link válido sem erro |
-| Error | `ApiErrorAlert` inline junto ao painel (`transactions.list`) | Retry refaz ambas as ordenações (`asc` e `desc`) |
+| Error | `ApiErrorAlert` inline (`transactions.list`) no painel *Pendências e alertas* do layout `xl` e acima; abaixo de `xl`, a seção de pendências não exibe alerta e o cartão mostra `Não carregado` | Retry (somente no painel `xl`) refaz ambas as ordenações (`asc` e `desc`) |
 
 ## Consumo de Backend
 
 | Operação | Autenticação | Contrato relevante | Efeito / Cache | Erros e recuperação | Fonte |
 | --- | --- | --- | --- | --- | --- |
-| `GET /transactions` | Cookie HttpOnly | `type`, `status=PENDING`, `sort=date:asc` e `sort=date:desc`, `page=1`, `limit=1`, sem limite de datas (`transaction_summary.type`) | Duas queries cacheadas por conjunto de parâmetros (`staleTime: 30s`) | `ApiErrorAlert` inline com retry conjunto | `../docs/integrations/transactions/list-transactions.md` |
+| `GET /transactions` | Cookie HttpOnly | `type`, `status=PENDING`, `sort=date:asc` e `sort=date:desc`, `page=1`, `limit=1`, sem limite de datas (`transaction_summary.type`) | Duas queries cacheadas por conjunto de parâmetros (`staleTime: 30s`) | `ApiErrorAlert` inline com retry conjunto | `../api/docs/integrations/transactions/list-transactions.md` |

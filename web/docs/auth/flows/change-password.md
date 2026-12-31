@@ -2,7 +2,7 @@
 area: auth
 type: flow
 status: current
-last_reviewed: 2026-11-24
+last_reviewed: 2026-12-31
 related:
   - ../README.md
   - ../decisions/email-provider-gate.md
@@ -50,8 +50,8 @@ limpa o formulário e devolve foco ao trigger.
 
 | Operação                           | Autenticação  | Contrato relevante                                          | Efeito/cache                               | Erros e recuperação                                                                           | Fonte                                               |
 | ---------------------------------- | ------------- | ----------------------------------------------------------- | ------------------------------------------ | --------------------------------------------------------------------------------------------- | --------------------------------------------------- |
-| `GET /users/me`                    | cookie        | providers/status                                            | gate e ressincronização                    | erro: sem ação; provider stale: invalidar                                                     | `backend/docs/integrations/auth/get-me.md`          |
-| `GET /auth/password/change/status` | access cookie | `status` boolean; `Retry-After` somente quando indisponível | query própria; reconsulta no deadline/foco | `503` ou falha: ação bloqueada e retry manual; `status: false`: data local sem revelar motivo | `backend/docs/integrations/auth/change-password.md` |
-| `POST /auth/password/change`       | access cookie | duas senhas; `CHANGED`                                      | revoga todas as sessões; limpa auth/cache  | field, provider, verificação, 429, 503 e sessão terminal                                      | `backend/docs/integrations/auth/change-password.md` |
+| `GET /users/me`                    | cookie        | providers/status                                            | gate e ressincronização                    | erro: sem ação; provider stale: invalidar                                                     | `../api/docs/integrations/auth/get-me.md`           |
+| `GET /auth/password/change/status` | access cookie | `status` boolean; `Retry-After` somente quando indisponível | query própria; reconsulta no deadline/foco | `503` ou falha: ação bloqueada e retry manual; `status: false`: data local sem revelar motivo | `../api/docs/integrations/auth/change-password.md`  |
+| `POST /auth/password/change`       | access cookie | duas senhas; `CHANGED`                                      | revoga todas as sessões; limpa auth/cache  | field, provider, verificação, 429, 503 e sessão terminal                                      | `../api/docs/integrations/auth/change-password.md`  |
 
 Nenhum valor de senha entra em store, cache, URL, storage ou log.

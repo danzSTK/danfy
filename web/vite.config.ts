@@ -56,10 +56,7 @@ export default defineConfig({
     host: true,
     port: 3001,
     fs: {
-      allow: [
-        '..',
-        '/home/daniel/projects/personal-finance-app/personal-finance-frontend',
-      ],
+      allow: ['..'],
     },
     proxy: proxyConfig,
   },

@@ -1,11 +1,11 @@
-# Personal Finance Frontend Instructions
+# Danfy Web - Agent Instructions
 
 ## Project Context
 
 `web/` is the React + TypeScript frontend project of the Danfy repository, next to `api/` (backend) and `sefaz-relay/`. It is the UI for **Danfy Finance** (personal finance workflows: `accounts`, `auth`, `budgets`, `categories`, `fiscal-notes`, `notifications`, and `transactions`). Build for trust, clarity, and efficiency: financial data must be easy to scan, actions must feel predictable, and errors must be explicit and recoverable.
 
 - **Paths and commands:** every path in this file and in `web/docs` is relative to `web/`, and every command (`npm run lint`, `npm test`, `npm run build`) runs inside `web/`.
-- **Backend contracts:** the HTTP contracts live in `../docs/integrations/` and the platform docs in `../docs/`. Read them before consuming or changing an endpoint; this project never copies backend code.
+- **Backend contracts:** the HTTP contracts live in `../api/docs/integrations/` and the other backend docs in `../api/docs/`. Read them before consuming or changing an endpoint; this project never copies backend code.
 - **Common rules:** board, issues, PR title, version, review and merge are defined once in `../AGENTS.md`. Backend rules live in `../api/AGENTS.md` and do not apply here.
 
 ## Stack
@@ -37,6 +37,7 @@ Para evitar sobrecarga de contexto, **nunca leia todas as documentações de uma
 | --- | --- | --- |
 | **Visão geral e mapa de docs** | `docs/README.md` | Índice global, taxonomia de `status`/`type` e links dos módulos |
 | **Fronteiras entre módulos / imports** | `docs/architecture/module-boundaries.md` | Limites entre `app`, `shared` e `features`, API pública e dívidas técnicas |
+| **Serviço de terceiros (Turnstile, Google...)** | `../docs/external-services/README.md` | Lista de serviços, links oficiais e a regra de conferir na fonte antes de mudar o consumo |
 | **Erros de API, retries ou alertas** | `docs/architecture/api-error-handling.md` | Contrato `code`, parser tipado, `ApiErrorAlert`, field errors e toasts |
 | **Identidade visual, tokens ou UX** | `docs/design-system/danfy-finance-design-system.md` | Danfy Dark, semântica financeira, componentes padrão, Apple HIG, WCAG 2.2 |
 | **Componentes comuns e variantes M3** | `docs/design-system/material-3-reference.md` | Famílias Material 3, estados, espaçamento e mapeamento para Danfy |
@@ -52,7 +53,7 @@ Para evitar sobrecarga de contexto, **nunca leia todas as documentações de uma
 
 ## Skills do Frontend
 
-As skills do frontend ficam em `.agents/skills/` (espelhadas via symlink `.claude/skills -> ../.agents/skills`); as skills comuns do repositório ficam em `../.agents/skills/`. Use a skill adequada ao tipo de tarefa:
+As skills do frontend ficam em `.agents/skills/`; as skills comuns do repositório ficam em `../.agents/skills/`. Use a skill adequada ao tipo de tarefa:
 
 - `spec-driven-development`: criar ou manter specs em `docs/specs/<modulo>/<feature>/specs/` antes e durante a implementação de features ou mudanças relevantes.
 - `modular-documentation`: criar, atualizar ou revisar documentação viva modular em `docs/<modulo>/`, `docs/README.md`, `docs/architecture/module-boundaries.md` e `AGENTS.md` locais.
@@ -74,7 +75,7 @@ As skills do frontend ficam em `.agents/skills/` (espelhadas via symlink `.claud
 ## Spec-Driven Development
 
 - Follow `.agents/skills/spec-driven-development/SKILL.md` for every new feature, cross-module behavior, materially large change, or request explicitly framed as a feature.
-- Before implementation, inspect every affected module's `AGENTS.md`, live docs (`docs/<modulo>/`), error/design-system docs, and backend integration contract (`../docs/integrations/<recurso>/`).
+- Before implementation, inspect every affected module's `AGENTS.md`, live docs (`docs/<modulo>/`), error/design-system docs, and backend integration contract (`../api/docs/integrations/<recurso>/`).
 - Create or update `docs/specs/<module>/<feature>/specs/{requirements,design,tasks,decisions}.md`.
 - Do not implement feature code until `requirements.md`, `design.md`, and `tasks.md` are reviewed or explicitly approved by the user.
 - Keep the spec alive during implementation. Stop and update it before continuing whenever a business rule, API contract, cross-module impact, or material UX/design decision changes.
@@ -86,7 +87,7 @@ As skills do frontend ficam em `.agents/skills/` (espelhadas via symlink `.claud
 - Keep implementation contracts under `docs/specs/<module>/<feature>/specs/` and implemented behavior under `docs/<module>/{README.md,concepts/,flows/,decisions/,components/,reference/}`.
 - Keep `docs/<module>/README.md` and `src/features/<module>/AGENTS.md` synchronized in the same delivery whenever behavior, endpoints, state ownership, boundaries, or invariants change.
 - Each decision under `docs/<module>/decisions/` is its own file with `Problema`, `Decisão`, and `Consequência`; contradicting decisions must explicitly supersede previous ones (`supersedes` / `superseded-by`).
-- Mark documents `status: current` only when confirmed by implemented code or an active backend contract (`../docs/integrations/`).
+- Mark documents `status: current` only when confirmed by implemented code or an active backend contract (`../api/docs/integrations/`).
 
 ## Atomic Design
 
@@ -139,9 +140,7 @@ Lower levels must not import higher levels.
 
 ### Tooling shadcn/ui v4 (MCP + CLI)
 
-- **Servidores MCP configurados:**
-  - **Claude Code:** `.mcp.json` na raiz de `web/` (`npx shadcn@latest mcp`).
-  - **Codex:** bloco `[mcp_servers.shadcn]` em `~/.codex/config.toml` (`command = "npx"`, `args = ["shadcn@latest", "mcp"]`).
+- **Servidor MCP:** `shadcn`, definido em `web/.mcp.json`. Em ferramenta que não lê esse arquivo, configure o comando `npx shadcn@latest mcp`.
 - **Comandos críticos da CLI v4 (`4.23.1+`):**
   - `npx shadcn@latest info --json` — diagnóstico do projeto (framework, Tailwind, base, aliases e componentes instalados).
   - `npx shadcn@latest docs <componente>` — documentação, árvore de composição e exemplos oficiais.

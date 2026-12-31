@@ -14,7 +14,7 @@ related:
 
 ## Arquitetura de Governança
 
-A arquitetura de contexto do repositório passa a operar em **três camadas complementares**, espelhando o padrão consolidado da documentação do backend (`../docs/`) e adaptado às especificidades de um frontend React + TypeScript:
+A arquitetura de contexto do repositório passa a operar em **três camadas complementares**, espelhando o padrão consolidado da documentação do backend (`../api/docs/`) e adaptado às especificidades de um frontend React + TypeScript:
 
 ```mermaid
 flowchart TD
@@ -71,7 +71,7 @@ Para specs em `docs/specs/**`, os tipos permanecem `spec-requirements | spec-des
 
 Links relativos profundos para o backend quebram facilmente quando o arquivo muda de pasta. Referências a documentos do backend devem usar o caminho relativo a `web/`, em texto, sem link Markdown:
 
-- `` `../docs/integrations/<recurso>/<operacao>.md` ``
+- `` `../api/docs/integrations/<recurso>/<operacao>.md` ``
 
 ## Plano de Migração por Módulo
 
@@ -120,7 +120,7 @@ Migrar `screen/documentacao/*` e `attachments/documentacao/*` (adicionando front
 2. **`.agents/skills/spec-driven-development/`**:
    - Reescrito para o domínio frontend (removendo `docs/database/schema.md`, migrations, ORM, outbox, swagger; adicionando UI/Design System, `apiErrorCodes.ts`, URL state, acessibilidade, fronteiras de feature e atualização de `docs/<modulo>/` + `AGENTS.md`).
 3. **`.agents/skills/danfy-api-error-handling/`**:
-   - Atualizar referências a `../docs/integrations/...`.
+   - Atualizar referências a `../api/docs/integrations/...`.
 4. **`.claude/skills`**:
    - Remover diretório com symlinks parciais e criar symlink único `.claude/skills -> ../.agents/skills`.
 5. **`.github/`**:
@@ -132,7 +132,7 @@ Migrar `screen/documentacao/*` e `attachments/documentacao/*` (adicionando front
    - Ausência total de pastas `documentacao/` em `docs/`;
    - 100% dos arquivos em `docs/<modulo>/**/*.md` com frontmatter YAML válido;
    - Zero links relativos quebrados em `docs/**/*.md`, `AGENTS.md` e `src/**/AGENTS.md`;
-   - Zero referências quebradas a `../docs/` (backend);
+   - Zero referências quebradas a `../api/docs/` (backend);
    - Cobertura de endpoints de `src/features/*/api/*` nos documentos de `docs/<modulo>/`;
    - Integridade do symlink `.claude/skills -> ../.agents/skills`.
 2. Execução de `npm run lint`, `npm test` e `npm run build` para confirmar zero impacto no código-fonte.

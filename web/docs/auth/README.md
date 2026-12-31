@@ -2,7 +2,7 @@
 area: auth
 type: index
 status: current
-last_reviewed: 2026-12-10
+last_reviewed: 2026-12-31
 related:
   - ../README.md
   - ../architecture/module-boundaries.md
@@ -40,18 +40,18 @@ Todo o código proprietário reside em `src/features/auth/`, com instruções lo
 - [Estados de Verificação e Capacidades por Provider](./concepts/verification-and-provider-states.md) — `ACTIVE` vs. `PENDING_EMAIL_VERIFICATION` vs. `BLOCKED`, `providers[]`, fail-closed gates e `Retry-After` absoluto.
 
 ### Fluxos (`flows/`)
-- [Shell Autenticado, Guards e Navegação](./flows/authenticated-shell-routing.md) — Bootstrap da sessão, proteção por status, shell lateral/mobile, seções de `/settings/*` e preferência local de privacidade monetária em `/settings/preferences` (sem backend).
+- [Shell Autenticado, Guards e Navegação](./flows/authenticated-shell-routing.md) — Bootstrap da sessão, tela de serviço indisponível, proteção por status, shell lateral/mobile, seções de `/settings/*` e preferência local de privacidade monetária em `/settings/preferences` (sem backend).
 - [Entrar com E-mail e Senha](./flows/sign-in.md) — Login por credenciais, aviso inline (`SignInNotice`), `400 VALIDATION_ERROR` nos campos e resolução de sessão via `/users/me`.
 - [Criar Conta por Credenciais](./flows/sign-up.md) — Cadastro local, `passwordSchema` (6–50 caracteres), validação de `firstName` (2–50, regex do backend), `userName` 3–50 (`[a-zA-Z0-9_-]`) e confirmação local de senha.
 - [Login com Google OAuth](./flows/oauth-google.md) — Redirecionamento `/auth/google`, botão desabilitado após o clique (`state` ligado ao navegador), callback `/auth/callback` sem token na URL e avisos inline de recusa (`account_link_required`, `google_email_not_verified`, `google_oauth_failed`).
 - [Confirmar e Reenviar Verificação de E-mail](./flows/email-verification.md) — Confirmação explícita em `/verification-email`, tela pendente e polling de reenvio.
 - [Ciclo de Vida de Sessões](./flows/session-lifecycle.md) — Refresh automático em `401` coordenado entre abas, listagem/revogação de sessões ativas e logout global entre abas.
-- [Vincular Métodos de Acesso (Providers)](./flows/link-providers.md) — Vínculo de `EMAIL` e `GOOGLE` (popup/callback `/auth/link`, botão "Vincular Google" desabilitado após o clique) guiado por `providers[]`.
+- [Vincular Métodos de Acesso (Providers)](./flows/link-providers.md) — Vínculo de `EMAIL` e `GOOGLE` (navegação para o endpoint de vínculo e retorno em `/auth/link`, botão "Vincular Google" desabilitado após o clique) guiado por `providers[]`.
 - [Alterar Senha Local](./flows/change-password.md) — Gates de provider + status operacional, prazo `Retry-After` e encerramento terminal de sessões.
 - [Gerenciar Perfil, Username e Avatar](./flows/manage-profile.md) — Operações independentes de perfil (`firstName` com a mesma regra do cadastro), checagem de disponibilidade de username e upload/remoção de avatar.
 
 ### Decisões (`decisions/`)
-- [DEC-AUTH-001 — Bootstrap e guards por status de usuário](./decisions/bootstrap-and-status-guards.md)
+- [DEC-AUTH-001 — Bootstrap antes dos guards de rota](./decisions/bootstrap-and-status-guards.md)
 - [DEC-AUTH-002 — Sessão exclusivamente por cookies HttpOnly](./decisions/session-by-http-only-cookie.md)
 - [DEC-AUTH-003 — Confirmação de senha somente no formulário](./decisions/local-password-confirmation.md)
 - [DEC-AUTH-004 — Callback OAuth sem token em query string](./decisions/callback-without-token-query.md)
@@ -85,8 +85,9 @@ Todo o código proprietário reside em `src/features/auth/`, com instruções lo
 ## Fronteiras e Dívidas Registradas
 
 - **Código proprietário:** `src/features/auth/`
-- **API pública:** `src/features/auth/index.ts`
+- **API pública:** o módulo não tem `src/features/auth/index.ts`; os consumidores importam os caminhos internos (`DT-03`).
 - **Dívidas arquiteturais registradas em [module-boundaries.md](../architecture/module-boundaries.md):**
-  - `DT-01`: `src/shared/lib/axios.ts` reexporta `api` de `src/features/auth/api/auth.api.ts`.
+  - `DT-01`: `src/shared/config/axios.ts` reexporta `api` de `src/features/auth/api/auth.api.ts`.
   - `DT-02`: `AuthAppShell` e `AUTH_ROUTES` vivem em `src/features/auth/` embora sejam consumidos por todos os módulos.
+  - `DT-03`: ausência de API pública (`index.ts`) em `auth`.
   - `DT-04`: `DashboardPage`, configurações e perfil (`/users/*`) ainda são hospedados em `src/features/auth/` e há uso misto de `templates/` vs. `pages/`.

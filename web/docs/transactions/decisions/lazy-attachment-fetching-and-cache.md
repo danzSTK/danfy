@@ -2,7 +2,7 @@
 area: transactions
 type: decision
 status: current
-last_reviewed: 2026-11-24
+last_reviewed: 2026-12-31
 decision-id: DEC-TRX-003
 decision-status: accepted
 related:
@@ -22,7 +22,7 @@ As URLs pré-assinadas (`presigned URLs`) emitidas pelo backend para leitura de 
 
 ## Decisão
 
-1. A listagem `GET /transactions` retorna apenas o contador inteiro `attachmentsCount`, usado por `TransactionAttachmentBadge` para sinalizar presença de comprovantes sem disparar chamadas adicionais.
+1. A listagem `GET /transactions` retorna apenas o contador inteiro `attachmentsCount`, usado por `TransactionAttachmentBadge` para sinalizar presença de comprovantes sem disparar chamadas adicionais (o contador é a única informação de anexos que a listagem traz; as URLs só vêm de `GET /transactions/:id/attachments`).
 2. Os anexos completos (`GET /transactions/:id/attachments`) são carregados sob demanda apenas quando o usuário abre a `TransactionDetailsSheet` ou o `TransactionFormSheet` em modo de edição para transações elegíveis (`INCOME` e `EXPENSE`).
 3. A query `useTransactionAttachments` configura `staleTime: 240_000` (4 minutos), alinhado ao `cacheMaxAgeSeconds: 240` informado pelo backend, deixando uma margem de segurança de 60 segundos antes da expiração real das URLs (`300s`).
 

@@ -24,8 +24,8 @@ Esta spec segue:
 - `.agents/skills/danfy-api-error-handling/SKILL.md`
 - `docs/design-system/material-3-reference.md`
 - `docs/design-system/danfy-finance-design-system.md`
-- `../docs/integrations/categories/*`
-- `../docs/integrations/errors.md`
+- `../api/docs/integrations/categories/*`
+- `../api/docs/integrations/errors.md`
 
 ## Objetivo
 

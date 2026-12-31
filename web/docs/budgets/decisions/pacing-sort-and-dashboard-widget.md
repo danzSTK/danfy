@@ -4,7 +4,7 @@ type: decision
 status: current
 decision-id: DEC-001
 decision-status: accepted
-last_reviewed: 2026-12-08
+last_reviewed: 2026-12-31
 related:
   - ../README.md
   - ../concepts/budget-model-and-safe-to-spend.md

@@ -3,7 +3,7 @@
 Use this structure for feature specs:
 
 ```text
-docs/specs/<module>/<feature>/specs/
+api/docs/specs/<module>/<feature>/specs/
 ├── requirements.md
 ├── design.md
 ├── tasks.md
@@ -13,7 +13,7 @@ docs/specs/<module>/<feature>/specs/
 Example:
 
 ```text
-docs/specs/transactions/core/specs/
+api/docs/specs/transactions/core/specs/
 ├── requirements.md
 ├── design.md
 ├── tasks.md
@@ -68,7 +68,7 @@ Include:
 
 Do not hide business-rule changes here. If design reveals a rule change, update `requirements.md`.
 
-For any database schema change, the design must mention the impact on `docs/database/schema.md`. Read that file before creating, generating, or running migrations so existing tables, indexes, triggers, functions, enums, and naming conventions are reused instead of duplicated.
+For any database schema change, the design must mention the impact on `api/docs/database/schema.md`. Read that file before creating, generating, or running migrations so existing tables, indexes, triggers, functions, enums, and naming conventions are reused instead of duplicated.
 
 ## tasks.md
 
@@ -130,4 +130,4 @@ During implementation:
 - if technical design changes, update `design.md`;
 - if task order/scope changes, update `tasks.md`;
 - if a decision/trade-off appears, update `decisions.md`.
-- if a migration changes database structure, update `docs/database/schema.md` in the same task.
+- if a migration changes database structure, update `api/docs/database/schema.md` in the same task.

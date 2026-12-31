@@ -28,10 +28,10 @@ Entregar no frontend da **Danfy Finance** a experiência completa de **Notifica�
 ## 2. Contexto e Fontes
 
 - Contrato backend (PR #153):
-  - `../docs/integrations/auth/get-me.md` (`lastChangelogSeenAt: string | null`, `createdAt: string`)
-  - `../docs/integrations/users/mark-changelog-seen.md` (`POST /users/me/changelog-seen`, sem body, `200 OK` com `{ object: "user.changelog_seen", lastChangelogSeenAt }`)
-  - `../docs/specs/users/changelog-seen/specs/requirements.md`
-  - `../docs/specs/users/changelog-seen/specs/decisions.md`
+  - `../api/docs/integrations/auth/get-me.md` (`lastChangelogSeenAt: string | null`, `createdAt: string`)
+  - `../api/docs/integrations/users/mark-changelog-seen.md` (`POST /users/me/changelog-seen`, sem body, `200 OK` com `{ object: "user.changelog_seen", lastChangelogSeenAt }`)
+  - `../api/docs/specs/users/changelog-seen/specs/requirements.md`
+  - `../api/docs/specs/users/changelog-seen/specs/decisions.md`
 - Arquitetura e padrões do frontend:
   - `docs/architecture/module-boundaries.md`
   - `docs/architecture/api-error-handling.md`

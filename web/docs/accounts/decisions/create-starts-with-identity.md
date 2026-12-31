@@ -15,11 +15,11 @@ related:
 
 ## Problema
 
-Identidade institucional e identidade personalizada exigem campos diferentes. Mostrar todas as opções no mesmo formulário aumentaria a carga de decisão, especialmente no mobile, e permitiria combinações inválidas de `template` com campos legados.
+Identidade institucional e identidade personalizada exigem campos diferentes. Mostrar todas as opções no mesmo formulário aumentaria a carga de decisão, especialmente no mobile, e permitiria combinar campos de identidade institucional e personalizada no mesmo envio.
 
 ## Decisão
 
-Abrir `+ Nova conta` na etapa de escolha entre o catálogo de templates institucionais (`AccountTemplatePicker`) e `Criar personalizada`. A seleção avança com transição direcional de `200ms` (removida sob `prefers-reduced-motion`) e foco programático para o formulário apropriado:
+Abrir `+ Nova conta` na etapa de escolha entre o catálogo de templates institucionais (`AccountTemplatePicker`) e `Criar personalizada`. A seleção avança com transição direcional de `200ms` (removida sob `prefers-reduced-motion`) e foco programático no título da etapa ativa, levando ao formulário apropriado:
 - institucional pré-preenche `name` com `template.name` editável;
 - personalizada expõe os pickers de cor e ícone (`CustomAccountIdentityFields`).
 
@@ -28,5 +28,5 @@ Na edição (`mode: 'edit'`), a classe visual não é alterada e `initialBalance
 ## Consequência
 
 - O usuário decide primeiro a identidade e recebe apenas os campos aplicáveis.
-- A UI nunca envia `template` junto de `color`/`icon` na raiz (`ACCOUNT_TEMPLATE_INPUT_CONFLICT` evitado por construção).
+- A UI envia apenas `template` discriminado (`institutional` ou `custom`) e nunca `color`/`icon` na raiz, campos que o backend rejeita com `400 VALIDATION_ERROR`.
 - Ao voltar à etapa 1 e selecionar uma nova identidade, `form.reset(...)` reinicia os campos com os defaults da escolha selecionada.

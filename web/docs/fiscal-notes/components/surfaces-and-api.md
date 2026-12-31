@@ -2,7 +2,7 @@
 area: fiscal-notes
 type: component
 status: current
-last_reviewed: 2026-12-01
+last_reviewed: 2026-12-31
 related:
   - ../README.md
   - ../flows/import-link-and-unlink.md
@@ -100,7 +100,7 @@ Atoms
 - **`organisms`:**
   - `FiscalNoteReaderSheet`: gerencia o estado multi-etapas (`capture` → `preview`), foco/reset ao abrir/fechar, formulário RHF+Zod do modo `import` (`fiscalNoteImportSchema`), countdown de retry (`useRetryCountdown`), banners de duplicata (`parseFiscalNoteAlreadyImportedDetails`) e mutations (`usePreviewFiscalNote`, `useImportFiscalNote`, `useLinkFiscalNote`).
   - `FiscalNoteQrScannerPane`: integra `useQrCodeScanner` e oferece viewfinder Danfy Dark, troca de câmera, controle de lanterna (`torch`) e fallbacks imediatos para Foto/Manual.
-  - `FiscalNoteItemsList`: ordena itens por `position`, executa busca em tempo real acento-insensível por `rawDescription` ou `storeCode` e exibe estado vazio diferenciado para nota sem itens vs. busca sem resultados.
+  - `FiscalNoteItemsList`: ordena itens por `position`, executa busca em tempo real acento-insensível por `rawDescription` ou `storeCode` (props `searchable` e `showPositions`) e exibe estado vazio diferenciado para nota sem itens vs. busca sem resultados.
   - `FiscalNoteSummaryCard`: recorta os 3 primeiros itens (`FISCAL_NOTE_PREVIEW_ITEMS_LIMIT`), exibe total/desconto e expõe `onViewFullList` e `onUnlink`.
   - `FiscalNoteDetailsSheet`: suporta tanto objeto `fiscalNote` já carregado quanto estado assíncrono (`isLoading`, `error`, `onRetry`) para consulta lazy via `useFiscalNoteById`, além das ações opcionais `onViewTransaction` (*"Ver despesa"*) e `onRequestUnlink` (*"Desvincular NFC-e"*).
   - `FiscalNotesFiltersSheet`: gerencia rascunho local de filtros, presets de data em `DateOnly` civil, máscara de CNPJ e validação local (`issuedFrom <= issuedTo`, `minAmountCents <= maxAmountCents`, CNPJ com 14 dígitos quando informado) antes de chamar `onApply`.
@@ -118,12 +118,12 @@ Atoms
   - Mutations (`usePreviewFiscalNote`, `useImportFiscalNote`, `useLinkFiscalNote`, `useUnlinkFiscalNote`) sincronizam `byTransaction(id)` e `detail(id)`, invalidam `lists()`/`details()` e invalidam prefixos literais externos (`FISCAL_NOTES_EXTERNAL_QUERY_KEY_PREFIXES`).
 - **Formulário (React Hook Form + Zod):** `FiscalNoteReaderSheet` (modo `import`) usa `fiscalNoteImportSchema`; a Etapa 1 valida entrada manual com `parseFiscalNoteInput` / `fiscalNoteInputSchema`.
 - **Estado local efêmero:** `searchDraft`, `filtersSheetOpen`, `selectedNoteSummary`, `unlinkTarget` (em `FiscalNotesPage`); `step`, `activeTab`, `manualInput`, `previewData`, `concurrentDuplicate` e `searchQuery` (em `FiscalNoteReaderSheet` / `FiscalNoteItemsList`).
-- **Shared (`src/shared/`):** `ApiErrorAlert`, `CurrencyInput`, `DateOnlyPicker`, `ui/*` (`Sheet`, `AlertDialog`, `Tabs`, `Collapsible`, `Select`, `Input`, `Textarea`, `Button`, `Table`, `DropdownMenu`, `Badge`, `Skeleton`), `src/shared/errors`, `useIsMobile`, `toast`, `dateOnly` e `formatters`.
+- **Shared (`src/shared/`):** `ApiErrorAlert`, `CurrencyInput`, `DateOnlyPicker`, `MoneyValue`, `useMoneyFormatter`, `ResponsiveActionMenu`, `ui/*` (`Sheet`, `AlertDialog`, `Tabs`, `Collapsible`, `Select`, `Input`, `Textarea`, `Button`, `Table`, `Badge`, `Skeleton`), `src/shared/errors`, `useIsMobile`, `toast`, `dateOnly` e `formatters`.
 - **Cross-feature:** **nenhuma** dependência de saída para `transactions`, `accounts`, `categories` ou `auth`.
 
 ## Composição de Rota (`src/app/pages/FiscalNotesRoutePage.tsx`)
 
 - `FiscalNotesRoutePage` atua como compositor fino na camada `src/app/` para a rota privada `/fiscal-notes`:
   - envolve `FiscalNotesPage` em `AuthAppShell` (`activeSection="fiscal-notes"`);
-  - injeta `FiscalNoteReaderSheet` (`mode="import"`) alimentado com contas ativas (`useAccounts`), categorias de despesa (`useCategories`), seletores (`TransactionAccountSelect`, `TransactionCategorySelect`) e anexos em staging (`TransactionStagedAttachmentsField` + `uploadTransactionAttachments` via `onAfterImport`);
+  - injeta `FiscalNoteReaderSheet` (`mode="import"`) alimentado com contas ativas (`useAccounts`, importado de `@/features/accounts/api/queries`), categorias de despesa (`useCategories` de `@/features/categories`), seletores (`TransactionAccountSelect`, `TransactionCategorySelect`) e anexos em staging (`TransactionStagedAttachmentsField` + `uploadTransactionAttachments` via `onAfterImport`);
   - traduz `onOpenTransaction` e `onOpenExistingTransaction` em navegação para `/transactions?openTransaction=<id>`.

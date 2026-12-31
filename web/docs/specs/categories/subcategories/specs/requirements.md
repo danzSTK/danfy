@@ -30,16 +30,16 @@ Entregar no frontend da Danfy Finance o suporte completo a **Subcategorias em 2 
 
 - Backend Issue `#158` e PR `#160` (branch `feature/sub-categorias-n1`)
 - Notion: `Subcategorias — Danfy` (Decisões 1 a 18)
-- `../docs/categories/decisions/subcategories.md`
-- `../docs/integrations/categories/list-categories.md`
-- `../docs/integrations/categories/get-category.md`
-- `../docs/integrations/categories/create-category.md`
-- `../docs/integrations/categories/update-category.md`
-- `../docs/integrations/categories/archive-category.md`
-- `../docs/integrations/categories/unarchive-category.md`
-- `../docs/integrations/categories/delete-category.md`
-- `../docs/integrations/categories/delete-category-with-merge.md`
-- `../docs/integrations/transactions/list-transactions.md`
+- `../api/docs/categories/decisions/subcategories.md`
+- `../api/docs/integrations/categories/list-categories.md`
+- `../api/docs/integrations/categories/get-category.md`
+- `../api/docs/integrations/categories/create-category.md`
+- `../api/docs/integrations/categories/update-category.md`
+- `../api/docs/integrations/categories/archive-category.md`
+- `../api/docs/integrations/categories/unarchive-category.md`
+- `../api/docs/integrations/categories/delete-category.md`
+- `../api/docs/integrations/categories/delete-category-with-merge.md`
+- `../api/docs/integrations/transactions/list-transactions.md`
 - `docs/categories/README.md`, `src/features/categories/AGENTS.md`
 - `docs/transactions/README.md`, `src/features/transactions/AGENTS.md`
 - `docs/fiscal-notes/README.md`, `src/features/fiscal-notes/AGENTS.md`

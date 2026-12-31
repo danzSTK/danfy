@@ -1,6 +1,6 @@
 # Frontmatter Specification
 
-Especificação dos campos de metadados obrigatórios no cabeçalho YAML dos documentos em `docs/<modulo>/`.
+Especificação dos campos de metadados obrigatórios no cabeçalho YAML dos documentos em `api/docs/<modulo>/`.
 
 ```yaml
 ---

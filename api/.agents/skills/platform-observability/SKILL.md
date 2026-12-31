@@ -93,7 +93,7 @@ Antes de aprovar código em qualquer módulo (especialmente integrações extern
 
 ## References
 
-- `docs/platform/observability/README.md` — Visão geral e fronteiras da observabilidade da plataforma.
-- `docs/platform/observability/concepts/logging-and-correlation.md` — Pino, JSON/pretty, `X-Request-Id`, `AsyncLocalStorage`, Zero-PII e controle de ruído HTTP.
-- `docs/platform/observability/concepts/metrics-and-alerts.md` — `IMetricsRecorder`, `OperationalAlertService`, Telegram Bot API, cooldown Redis e isolamento do `/health`.
-- `docs/configuration.md` — Variáveis `LOG_LEVEL`, `TELEGRAM_*` e `ALERT_COOLDOWN_*`.
+- `api/docs/platform/observability/README.md` — Visão geral e fronteiras da observabilidade da plataforma.
+- `api/docs/platform/observability/concepts/logging-and-correlation.md` — Pino, JSON/pretty, `X-Request-Id`, `AsyncLocalStorage`, Zero-PII e controle de ruído HTTP.
+- `api/docs/platform/observability/concepts/metrics-and-alerts.md` — `IMetricsRecorder`, `OperationalAlertService`, Telegram Bot API, cooldown Redis e isolamento do `/health`.
+- `api/docs/configuration.md` — Variáveis `LOG_LEVEL`, `TELEGRAM_*` e `ALERT_COOLDOWN_*`.

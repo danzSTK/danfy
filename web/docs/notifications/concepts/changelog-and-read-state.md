@@ -2,7 +2,7 @@
 area: notifications
 type: concept
 status: current
-last_reviewed: 2026-12-09
+last_reviewed: 2026-12-31
 related:
   - ../README.md
   - ../flows/notifications-and-release-popup.md
@@ -13,7 +13,7 @@ related:
 
 ## Modelo Mental
 
-O conteúdo visual das novidades reside estaticamente no frontend (`CHANGELOG_RELEASES` em `src/features/notifications/data/changelog.entries.ts`), enquanto o backend persiste apenas o cursor monotônico UTC `users.last_changelog_seen_at` (`../docs/integrations/users/mark-changelog-seen.md`).
+O conteúdo visual das novidades reside estaticamente no frontend (`CHANGELOG_RELEASES` em `src/features/notifications/data/changelog.entries.ts`), enquanto o backend persiste apenas o cursor monotônico UTC `users.last_changelog_seen_at` (`../api/docs/integrations/users/mark-changelog-seen.md`).
 
 ## Data de Corte (`cutoff`) e Cálculo de Não Lidas
 
@@ -21,7 +21,7 @@ A função pura `resolveChangelogCutoffMs` (`src/features/notifications/utils/ch
 
 - `cutoff = max(lastChangelogSeenAt, createdAt)` (quando `lastChangelogSeenAt` é `null`/ausente, `cutoff = createdAt`);
 - se `createdAt` for ausente ou inválido, retorna `null` (**fail-closed**: `0` não lidas e sem popup);
-- uma release é **não lida** quando `Date.parse(release.publishedAt) > cutoffMs`.
+- uma release é **não lida** quando `Date.parse(release.publishedAt) > cutoffMs`; sem `cutoffMs`, nenhuma release é não lida.
 
 Essa regra garante que usuários recém-cadastrados (`lastChangelogSeenAt: null`, `createdAt >= release.publishedAt`) não recebam badges nem popups de histórico anterior ao cadastro.
 
@@ -35,6 +35,8 @@ Cada `ChangelogRelease` declara explicitamente como deve ser anunciada quando n�
 | `'feed'` | Sim | Não | Versões passadas (`v0.2.0`, `v0.1.0`) e ajustes menores |
 
 Quando múltiplas releases `'modal'` se acumulam sem leitura, `getPendingModalRelease` seleciona apenas a mais recente (sem empilhar modais) e direciona o restante para `/notifications`. Ex.: um usuário que não leu nem a `v0.3.0` nem a `v0.4.0` vê apenas o popup da `v0.4.0`; a `v0.3.0` segue acessível como release rica em `/notifications`.
+
+`getChangelogNotificationState` só devolve `pendingModalRelease` para usuário com `status === 'ACTIVE'`; para qualquer outro status (por exemplo, e-mail pendente de verificação) a contagem de não lidas continua calculada, mas não há popup.
 
 ## Invariantes de Catálogo
 

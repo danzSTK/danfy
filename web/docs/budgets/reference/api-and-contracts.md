@@ -2,7 +2,7 @@
 area: budgets
 type: reference
 status: current
-last_reviewed: 2026-12-08
+last_reviewed: 2026-12-31
 related:
   - ../README.md
   - ../concepts/budget-model-and-safe-to-spend.md
@@ -18,13 +18,13 @@ related:
 
 | Rota | Guard | Parâmetros de URL | Observação |
 | --- | --- | --- | --- |
-| `/budgets` (`AUTH_ROUTES.budgets`) | `PrivateRoute` | `month=YYYY-MM` (opcional; quando omitido ou inválido, o backend resolve o mês corrente via `users.timezone`) | Compositor `src/app/pages/BudgetsRoutePage.tsx`; título `Danfy \| Orçamentos`; proxy dev/preview `/budgets` com `htmlBypass` em `vite.config.ts` |
+| `/budgets` (`AUTH_ROUTES.budgets`) | `PrivateRoute` | `month=YYYY-MM` (opcional; quando omitido ou inválido, o backend resolve o mês corrente via `users.timezone`) | Compositor `src/app/pages/BudgetsRoutePage.tsx`; título do documento `Danfy \| Orçamentos` (`DOCUMENT_TITLE_ROUTES`); proxy dev/preview `/budgets` com `htmlBypass` em `vite.config.ts` |
 
 ## Endpoints Consumidos e Query Keys
 
 | Operação | Hook (`src/features/budgets/api/`) | Query Key (`BUDGET_QUERY_KEYS`) | Cache / Invalidação |
 | --- | --- | --- | --- |
-| `GET /budgets` / `GET /budgets?yearMonth=YYYY-MM` | `useBudgetsOverview(yearMonth?, { enabled? })` | `['budgets', 'overview', yearMonth ?? 'current']` | `staleTime: 30_000`, `retry: failureCount < 2` |
+| `GET /budgets` / `GET /budgets?yearMonth=YYYY-MM` | `useBudgetsOverview(yearMonth?, { enabled? })` | `['budgets', 'overview', yearMonth ?? 'current']` | `staleTime: 30_000`, `retry` via `shouldRetryApiQuery(failureCount, error, 2)` (até 2 tentativas; 1 em `503`; nenhuma em `AGGREGATE_AMOUNT_OUT_OF_RANGE`) |
 | `POST /budgets` | `useCreateBudget()` | — | Invalida `['budgets']` (`exact: false`); toast `Orçamento criado` |
 | `PATCH /budgets/:id` | `useUpdateBudget()` | — | Invalida `['budgets']` (`exact: false`); toast `Orçamento atualizado` |
 | `DELETE /budgets/:id` | `useDeleteBudget()` | — | Invalida `['budgets']` (`exact: false`); toast `Orçamento excluído` |
@@ -66,7 +66,7 @@ Para evitar ciclos de importação com `src/features/budgets/`, os demais módul
 
 ## Códigos de Erro Mapeados (`src/shared/errors/`)
 
-### 9 códigos `BUDGET_*`
+### 9 códigos de orçamento (`INVALID_BUDGET` + `BUDGET_*`)
 
 | Código (`API_ERROR_CODES`) | Recuperação | Formatação dinâmica com `details` | Superfície principal |
 | --- | --- | --- | --- |
@@ -89,6 +89,8 @@ Para evitar ciclos de importação com `src/features/budgets/`, os demais módul
 | `CATEGORY_MERGE_BUDGET_LIMIT_EXCEEDED` | `choose-target` | Lista meses de `details.conflicts[].yearMonth` | `ApiErrorAlert` no diálogo de merge (`CategoryDeleteDialogs`) |
 | `CATEGORY_MOVE_BUDGET_LIMIT_EXCEEDED` | `correct-fields` | Lista meses de `details.conflicts[].yearMonth` | `ApiErrorAlert` em `CategoryFormSheet` |
 
+Erros genéricos que também chegam a estas telas, sem código próprio de orçamento: `VALIDATION_ERROR` (campos aplicados por `applyApiFieldErrors` em `BudgetFormSheet`) e `AGGREGATE_AMOUNT_OUT_OF_RANGE` (`GET /budgets`, `POST` e `PATCH`; sem retry automático e sem recuperação sugerida).
+
 ### Contextos registrados em `ApiErrorContext` (`src/shared/errors/apiError.types.ts`)
 - `'budgets.overview'`
 - `'budgets.create'`
@@ -98,11 +100,11 @@ Para evitar ciclos de importação com `src/features/budgets/`, os demais módul
 
 ## Fontes de Integração no Backend
 
-- `../docs/integrations/budgets/README.md`
-- `../docs/integrations/budgets/get-budgets-overview.md`
-- `../docs/integrations/budgets/manage-budgets.md`
-- `../docs/integrations/budgets/copy-budgets.md`
-- `../docs/integrations/categories/delete-category.md`
-- `../docs/integrations/categories/delete-category-with-merge.md`
-- `../docs/integrations/categories/update-category.md`
-- `../docs/integrations/errors.md`
+- `../api/docs/integrations/budgets/README.md`
+- `../api/docs/integrations/budgets/get-budgets-overview.md`
+- `../api/docs/integrations/budgets/manage-budgets.md`
+- `../api/docs/integrations/budgets/copy-budgets.md`
+- `../api/docs/integrations/categories/delete-category.md`
+- `../api/docs/integrations/categories/delete-category-with-merge.md`
+- `../api/docs/integrations/categories/update-category.md`
+- `../api/docs/integrations/errors.md`

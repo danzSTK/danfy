@@ -2,7 +2,7 @@
 area: categories
 type: concept
 status: current
-last_reviewed: 2026-12-04
+last_reviewed: 2026-12-31
 related:
   - ../README.md
   - ../flows/list-and-filter-categories.md
@@ -58,6 +58,7 @@ Os predicados em `src/features/categories/utils/category.utils.ts` governam as a
   - **Arquivar:** uma Categoria Pai não pode ser arquivada enquanto possuir subcategorias ativas (`409 CATEGORY_HAS_ACTIVE_SUBCATEGORIES`). Quando todas as subcategorias já estão arquivadas (ou não há filhas), o arquivamento da Pai é permitido.
   - **Restaurar:** uma subcategoria arquivada não pode ser restaurada enquanto sua Categoria Pai estiver arquivada (`409 CATEGORY_PARENT_ARCHIVED`).
   - **Excluir / Merge:** uma Categoria Pai não pode ser excluída (nem via merge) enquanto possuir subcategorias vinculadas — ativas ou arquivadas (`409 CATEGORY_HAS_SUBCATEGORIES`).
+  - **Vínculos financeiros:** a exclusão simples é recusada enquanto houver lançamentos (`409 CATEGORY_HAS_TRANSACTIONS`) ou orçamentos (`409 CATEGORY_HAS_BUDGETS`); em ambos os casos o caminho é o merge, que move lançamentos e orçamentos compatíveis para outra categoria.
 - **Aparência de arquivadas:** categorias ativas exibem pill `Ativa` (`state-income`); categorias arquivadas são exibidas na visão de arquivadas com `opacity-75`, pill `Arquivada` (`state-warning`), sem ação `Editar` e com `Restaurar` no lugar de `Arquivar`. Na visão `Arquivadas`, uma raiz ativa que possua filhas arquivadas aparece apenas como contexto (`isContextOnlyActiveParent`) para permitir gerenciar suas subcategorias arquivadas.
 
 ## Metadados Visuais, Herança Visual e Compatibilidade Legada
@@ -75,4 +76,5 @@ Os predicados em `src/features/categories/utils/category.utils.ts` governam as a
 ## Relação com Outros Módulos
 
 - **`transactions`:** consome a API pública `@/features/categories` (`useCategories`, `CategoryCombobox`, `CategoryVisualBadge`, `buildCategoryLookup`, `filterActiveCategoryTree`, `resolveCategoryColorOption`, `resolveCategoryIconOption`, `formatCategoryHierarchyLabel`) para filtros hierárquicos (`includeSubcategories`), criação/edição de lançamentos e exibição `Pai › Subcategoria` com herança visual (inclusive para subcategorias arquivadas).
+- **`budgets`:** consome `useCategories`, `CategoryCombobox`, `CategoryVisualBadge`, `filterActiveCategoryTree`, `normalizeCategoryTree`, `buildCategoryLookup`, `getCategoryColorOption` e `getCategoryIconOption` para escolher a categoria de despesa do orçamento e exibir a identidade visual de itens e do widget do dashboard. Toda mutação de categoria invalida `['budgets']`.
 - **`src/app/pages/FiscalNotesRoutePage.tsx`:** consome `@/features/categories` para fornecer a árvore ativa de despesas ao `TransactionCategorySelect` e a lista achatada (`flattenCategoryTree`) de raízes + subcategorias ativas ao `FiscalNoteReaderSheet`, preservando a fronteira acíclica estrita de `fiscal-notes`.

@@ -2,7 +2,7 @@
 area: auth
 type: component
 status: current
-last_reviewed: 2026-12-09
+last_reviewed: 2026-12-31
 related:
   - ../README.md
   - ../flows/authenticated-shell-routing.md
@@ -27,13 +27,14 @@ related:
   - `DashboardPage` — integra `<MoneyPrivacyToggle variant="icon" />` no cabeçalho desktop (ao lado do `MonthYearPicker`) e `<MoneyPrivacyToggle variant="icon" size="sm" />` no `MobileSummaryCard` (posicionado ao lado esquerdo do valor do saldo, abaixo de `"Saldo atual em contas"`), além de `<MoneyValue />` com `scope="balance"` nos cartões de saldo/resumo/pendências e `scope="detail"` em `LatestTransactionItem`.
   - `SettingsLayout` — envolve `SettingsNav`, link mobile de retorno para `/settings` e `<Outlet />` dentro de `AuthAppShell` (`activeSection="settings"`).
 - **Organisms / Molecules:**
-  - `MobileQuickActions` — conecta o shell aos intents de `transactions` (`Receita`, `Despesa`, `Transferência`), `fiscal-notes` (`"Ler NFC-e"` via `AUTH_QUICK_ACTION_ROUTES.fiscalNote`) e `categories` (`Nova categoria`).
+  - `MobileQuickActions` — conecta o shell, por `AUTH_QUICK_ACTION_ROUTES`, aos intents de criação de `transactions` (`Receita`, `Despesa`, `Transferência`), à leitura de NFC-e (`"Ler NFC-e"`, que abre `/transactions?view=EXPENSE&create=FISCAL_NOTE`) e a `categories` (`Nova categoria`).
   - `SettingsNav` — navegação lateral/horizontal entre `Conta`, `Segurança`, `Notificações` e `Preferências`.
 
 ## Donos de Estado, Dados e Side Effects
 
-- **Server state (TanStack Query):** `AppRoutes` é dono do bootstrap e dos guards de rota; `useUser`, `useLogout` e `useMarkChangelogSeen` alimentam identidade do shell, changelog e encerramento de sessão.
-- **Client state (Zustand / local):** `useAuthStore` guarda estado da sessão; `useMoneyPrivacy` (`@/shared/hooks/useMoneyPrivacy`, backed por `src/shared/stores/moneyPrivacy.store.ts` na chave `danfy:money-privacy` em `localStorage`) controla a privacidade monetária por dispositivo, sem chamadas HTTP. `AuthAppShell` persiste apenas `auth:sidebar-collapsed` em `localStorage` e mantém estados efêmeros dos menus/sheets.
+- **Server state (TanStack Query):** `AppRoutes` (`src/app/routes/index.tsx`) é dono do bootstrap (`GET /users/me`) e dos guards de rota (`PrivateRoute`, `PublicRoute`, `IndexRoute`); `useUser`, `useLogout` e `useMarkChangelogSeen` alimentam identidade do shell, changelog e encerramento de sessão. `useMarkChangelogSeen` só é acionado para usuário `ACTIVE`.
+- **URL state:** `DashboardPage` guarda o período selecionado em `?period=` (fallback: mês atual).
+- **Client state (Zustand / local):** `useAuthStore` guarda estado da sessão; `useMoneyPrivacy` (`@/shared/hooks/useMoneyPrivacy`, backed por `src/shared/stores/moneyPrivacy.store.ts` na chave `danfy:money-privacy` em `localStorage`) controla a privacidade monetária por dispositivo, sem chamadas HTTP. `AuthAppShell` persiste apenas `auth:sidebar-collapsed` em `localStorage` (a sidebar é recolhida ao entrar em `/settings/*`, e esse estado também é persistido) e mantém estados efêmeros dos menus/sheets.
 
 ## Dependências (`shared` e Cross-Feature)
 

@@ -9,20 +9,18 @@
   </a>
 </p>
 
-<h1 align="center">Danfy Finance Backend</h1>
+<h1 align="center">Danfy</h1>
 
 <p align="center">
-  Backend da aplicação Danfy Finance que fornece uma API RESTful para gerenciar finanças pessoais de forma simples e eficiente.
+  Finanças pessoais para entender o que aconteceu com o seu dinheiro e planejar o próximo mês.
 </p>
 
 <p align="center">
   <a href="https://app.danfy.app">Aplicação</a>
   ·
-  <a href="./web/">Frontend</a>
+  <a href="./docs/README.md">Documentação</a>
   ·
-  <a href="https://api.danfy.app/docs">Documentação da API</a>
-  ·
-  <a href="./docs/">Documentação técnica</a>
+  <a href="./api/docs/integrations/README.md">Contratos da API</a>
   ·
   <a href="https://github.com/danzSTK/danfy/issues/new/choose">Reportar um problema</a>
   ·
@@ -33,7 +31,7 @@
   <a href="https://github.com/danzSTK/danfy/actions/workflows/backend-ci.yml">
     <img
       src="https://github.com/danzSTK/danfy/actions/workflows/backend-ci.yml/badge.svg"
-      alt="Backend CI"
+      alt="CI"
     />
   </a>
   <a href="https://github.com/danzSTK/danfy/releases">
@@ -58,275 +56,174 @@
 
 ---
 
-## Projetos do repositório
-
-O repositório reúne três projetos lado a lado, cada um com dependências, instruções para agentes, CI e deploy próprios. Não há workspaces nem código compartilhado entre eles.
-
-| Pasta | O que é | Onde começar | Documentação |
-|---|---|---|---|
-| [`api/`](./api/) | API e worker (NestJS, PostgreSQL, Redis) | [`docs/getting-started.md`](./docs/getting-started.md) | [`docs/`](./docs/) (inclui os contratos HTTP em [`docs/integrations/`](./docs/integrations/README.md)) |
-| [`web/`](./web/) | Frontend (React, Vite) | [`web/README.md`](./web/README.md) | [`web/docs/`](./web/docs/README.md) |
-| [`sefaz-relay/`](./sefaz-relay/) | Relay HTTP regional para consultas à SEFAZ | [`sefaz-relay/README.md`](./sefaz-relay/README.md) | [`docs/fiscal-notes/`](./docs/fiscal-notes/README.md) |
-
-Os comandos npm de cada projeto rodam dentro da própria pasta. Agentes de código devem ser iniciados dentro da pasta do projeto: as regras comuns estão em [`AGENTS.md`](./AGENTS.md), e as de cada projeto em `api/AGENTS.md` e `web/AGENTS.md`.
-
 ## Sobre o projeto
 
-O Danfy é um projeto de finanças pessoais criado para ajudar, especialmente, pessoas de baixa e média renda a compreender gratuitamente suas movimentações financeiras e tomar decisões mais conscientes sobre o próprio dinheiro.
+O Danfy ajuda, especialmente, pessoas de baixa e média renda a compreender gratuitamente suas movimentações financeiras e a decidir melhor sobre o próprio dinheiro.
 
-O projeto nasceu de um problema real: as soluções disponíveis no mercado não atendiam completamente às necessidades que motivaram sua criação. A partir desse desafio, o Danfy tornou-se também uma oportunidade de transformar uma necessidade cotidiana em um produto útil e em um ambiente prático para estudar e aplicar engenharia de software.
+Ele nasceu de um problema real: as soluções disponíveis não atendiam às necessidades que motivaram sua criação. A visão do produto inclui análises apoiadas por inteligência artificial para tornar o planejamento mais acessível. Essa parte ainda não existe.
 
-A proposta é simples: permitir que cada pessoa entenda o que aconteceu com seu dinheiro ao longo do mês e, considerando sua renda, planeje o mês seguinte com mais clareza. A visão do produto inclui análises e recursos apoiados por inteligência artificial para tornar esse processo mais acessível, objetivo e eficaz.
+O projeto também é um laboratório de engenharia de software, usado para estudar e aplicar arquitetura modular, processamento assíncrono, consistência transacional, segurança de sessões, observabilidade e entrega contínua.
 
-Além de seu propósito como produto, o Danfy funciona como um laboratório de engenharia de software no qual são estudados e aplicados conceitos como:
+O produto está em desenvolvimento ativo e em produção em [app.danfy.app](https://app.danfy.app). As versões seguem versionamento semântico, com um número único para a API e a interface; a atual está em [Releases](https://github.com/danzSTK/danfy/releases).
 
-- Domain-Driven Design (DDD);
-- arquitetura modular;
-- processamento assíncrono;
-- consistência transacional;
-- autenticação e gerenciamento de sessões;
-- armazenamento de arquivos e gerenciamento de mídia em nuvem;
-- testes automatizados;
-- observabilidade;
-- entrega contínua;
-- deploy seguro e rollback.
+## O que já dá para fazer
 
-Esta é uma versão inicial do produto. Muitas funcionalidades ainda estão em desenvolvimento, mas a infraestrutura principal do backend já está operando em produção.
+### Acesso e perfil
 
-## Estado atual
+- criar conta e entrar com e-mail e senha ou com Google;
+- confirmar o e-mail e pedir um novo link;
+- vincular e-mail e senha a uma conta criada com Google, e o contrário;
+- trocar a senha, com limite de tentativas e aviso por e-mail;
+- ver as sessões ativas e encerrar qualquer uma;
+- editar nome, username e foto de perfil.
 
-O Danfy está em desenvolvimento ativo. A versão pública atual representa a primeira fundação utilizável do backend e reúne os principais fluxos de autenticação, perfil, contas, categorias, transações e notificações.
+### Contas
 
-O planejamento financeiro assistido por inteligência artificial faz parte da visão do produto, mas ainda não compõe uma funcionalidade consolidada da v0.
+- usar contas de dinheiro, banco, cartão de crédito e investimento, com a identidade visual da instituição ou personalizada;
+- acompanhar saldo atual, saldo projetado e resumo por período;
+- arquivar, restaurar e escolher a conta padrão;
+- reajustar o saldo quando ele não bate com o do banco.
 
-> A identificação pública do produto é **Danfy v0**, enquanto as versões técnicas do backend seguem versionamento semântico, como `v0.1.3`.
+### Transações
 
-## Funcionalidades disponíveis
+- registrar receitas, despesas e transferências, pendentes ou efetivas;
+- confirmar, editar e excluir lançamentos;
+- anexar comprovantes em imagem;
+- buscar, filtrar e ordenar, com resumo do período.
 
-### Funcionalidades do produto
+### Categorias e orçamentos
 
-#### Acesso e perfil
+- organizar categorias em dois níveis, com cor e ícone;
+- arquivar, restaurar e excluir, movendo os lançamentos para outra categoria;
+- definir orçamentos mensais por categoria e copiá-los de um mês para outro;
+- ver quanto ainda está livre para gastar e o ritmo dos gastos no mês.
 
-- cadastro e autenticação com e-mail e senha;
-- autenticação com Google OAuth;
-- verificação de endereço de e-mail;
-- vinculação de provedores de autenticação;
-- renovação e encerramento da sessão;
-- listagem e revogação de sessões ativas;
-- consulta e atualização dos dados de perfil;
-- consulta de disponibilidade e alteração de username;
-- upload, atualização e remoção de avatar.
+### Notas fiscais
 
-#### Organização financeira
+- ler a NFC-e pelo QR Code ou pela chave e importar como despesa;
+- vincular uma nota a um lançamento existente;
+- consultar a lista de compras com os itens de cada nota.
 
-- criação automática de uma conta principal e de categorias iniciais durante o onboarding;
-- criação, listagem e atualização de contas financeiras;
-- arquivamento, restauração e definição de conta padrão;
-- consulta de saldo atual, saldo projetado e resumo agregado das contas;
-- criação e gerenciamento de categorias de receitas, despesas e investimentos;
-- personalização visual das categorias com cores e ícones;
-- arquivamento, restauração e exclusão de categorias;
-- transferência das movimentações ao excluir uma categoria em uso;
-- registro de receitas, despesas e transferências entre contas;
-- lançamentos pendentes ou efetivos;
-- confirmação, edição e exclusão de lançamentos;
-- listagem paginada com filtros por conta, categoria, tipo, status e período;
-- ordenação e resumo financeiro das movimentações.
+A leitura funciona para notas do Ceará e do Piauí. A situação dos outros estados está na [matriz por UF](./api/docs/fiscal-notes/reference/uf-support-matrix.md).
 
-#### Comunicação
+### Interface
 
-- envio de e-mail de boas-vindas;
-- envio e reenvio de e-mail para verificação de endereço.
-
-### Capacidades técnicas do backend
-
-- API REST documentada com Swagger e OpenAPI;
-- isolamento dos dados de cada usuário a partir da sessão autenticada;
-- autenticação baseada em cookies HTTP-only;
-- rotação de refresh tokens e gerenciamento de sessões no Redis;
-- armazenamento de valores monetários em centavos;
-- tratamento separado de datas civis e instantes com timezone;
-- arquitetura modular orientada por Domain-Driven Design e Clean Architecture;
-- persistência em PostgreSQL e cache com Redis;
-- processamento e normalização de imagens para WebP;
-- armazenamento de mídia no Cloudflare R2 por meio de uma interface compatível com S3;
-- processos separados para API HTTP e worker assíncrono;
-- publicação confiável de eventos com Transactional Outbox;
-- processamento de jobs com BullMQ e Redis dedicado;
-- retries, backoff, idempotência e reconciliação de mensagens;
-- health checks independentes para API e worker;
-- testes unitários, E2E, de integração e smoke test do container;
-- integração e entrega contínuas com publicação de imagens multi-arquitetura, análise de vulnerabilidades, deploy seguro e rollback.
-
-## Destaques de engenharia
-
-O backend foi estruturado para manter regras financeiras simples de evoluir sem ignorar os problemas operacionais encontrados em produção. A visão completa dos componentes, camadas, dependências e padrões de contribuição está em [Arquitetura e organização do código](./docs/architecture.md).
-
-### API e worker separados
-
-A API HTTP e o worker assíncrono usam o mesmo código, build e imagem Docker, mas são executados como processos independentes.
-
-A API recebe requisições, autentica usuários, executa casos de uso, persiste alterações e registra trabalho assíncrono. O worker processa eventos, executa handlers, consome filas, envia e-mails e realiza tarefas de reconciliação e limpeza.
-
-Essa separação permite escalar os dois processos de forma independente e impede que novas réplicas da API iniciem consumidores de eventos ou processors de filas.
-
-### Transactional Outbox
-
-Eventos importantes são persistidos na mesma transação PostgreSQL que altera os dados de negócio.
-
-```text
-Request HTTP
-    |
-    v
-Use case
-    |
-    v
-Transação PostgreSQL
-    ├── dados de negócio
-    └── mensagem da outbox
-              |
-              v
-            Worker
-              |
-              v
-      handlers idempotentes
-```
-
-O worker reivindica mensagens com `FOR UPDATE SKIP LOCKED`, protege o processamento com ownership e renovação de leases e recupera tentativas interrompidas. O fluxo assume entrega at-least-once, portanto seus consumidores são projetados para tolerar repetição.
-
-### Filas e jobs
-
-BullMQ executa trabalhos assíncronos com tentativas configuráveis, backoff, retenção e concurrency controlada. As filas usam uma instância Redis dedicada, com AOF e política `noeviction`, separada do Redis de cache e sessões.
-
-No fluxo de e-mail, a intenção é persistida no PostgreSQL antes do enqueue. Se houver uma falha entre o commit e a criação do job, um reconciliador do worker reenfileira a mesma intenção usando um `jobId` determinístico.
-
-### Assets e Cloudflare R2
-
-Assets representam no PostgreSQL a identidade, o ownership, a finalidade, a storage key, a metadata e o estado de um objeto. Os bytes permanecem no Cloudflare R2 por meio de uma interface compatível com S3.
-
-O módulo consumidor decide o significado do arquivo, Assets controla seu ciclo de vida e o adapter de Object Storage esconde os detalhes do provider. No fluxo de avatar, a imagem é validada pelos bytes, normalizada, convertida para WebP e enviada ao R2; versões substituídas são removidas de forma assíncrona e idempotente.
-
-### Autenticação orientada a sessões
-
-Access e refresh tokens são transportados em cookies HTTP-only. O Redis mantém o estado das sessões, metadata dos dispositivos e a blacklist necessária para revogação antecipada.
-
-Refresh tokens são rotacionados a cada uso. O desenho permite listar sessões, identificar conexões ativas, revogar uma sessão específica e reagir a possíveis tentativas de replay.
-
-### Estratégia de testes
-
-- **Testes unitários:** validam domínio, casos de uso, configuração e adapters isolados com dependências controladas.
-- **Testes E2E:** exercitam a aplicação NestJS e verificam contratos HTTP, guards, validação e serialização.
-- **Testes de integração:** usam Testcontainers com PostgreSQL, Redis, BullMQ e Toxiproxy para provar concorrência, leases, retries e recuperação após falhas reais.
-- **Smoke test da imagem:** constrói o artefato final, aplica migrations, inicia API e worker separados e valida readiness e health nos containers que serão publicados.
-
-## Tecnologias
-
-### Aplicação
-
-- **Node.js 24:** runtime LTS da API, do worker e dos comandos operacionais;
-- **TypeScript 5:** linguagem principal com tipagem estática;
-- **NestJS 11:** framework da aplicação, injeção de dependências e composição dos processos;
-- **TypeORM 0.3:** persistência relacional, repositories e migrations;
-- **PostgreSQL 16:** fonte da verdade para dados de negócio, outbox, assets e intenções de e-mail;
-- **Redis 7:** cache, rate limiting, sessões stateful e blacklist de tokens;
-- **BullMQ 5:** filas, jobs, retries, backoff e processamento concorrente;
-- **EventEmitter2:** distribuição local dos eventos reidratados dentro do worker;
-- **Passport, JWT e bcrypt:** autenticação local, OAuth, emissão de tokens e proteção de senhas;
-- **Joi e Zod:** validação de configuração e de payloads persistidos;
-- **class-validator e class-transformer:** validação e transformação dos contratos HTTP;
-- **Sharp e file-type:** detecção, normalização e conversão de imagens;
-- **NestJS Terminus:** liveness e readiness da API.
-
-### Integrações
-
-- **Google OAuth 2.0:** login social e vinculação de provedores;
-- **Cloudflare R2:** armazenamento de objetos e mídia;
-- **AWS SDK for S3:** comunicação com a API compatível com S3 do R2;
-- **Brevo Transactional Email:** envio de e-mails e templates;
-- **GeoIP Lite:** geolocalização aproximada das sessões a partir do endereço IP;
-- **UAParser:** identificação de navegador, sistema operacional e dispositivo;
-- **Swagger e OpenAPI:** documentação interativa e descrição dos contratos da API.
-
-### Qualidade e testes
-
-- **Jest:** testes unitários, de composição e cobertura;
-- **Supertest:** testes E2E dos contratos HTTP;
-- **Testcontainers:** PostgreSQL e Redis reais e descartáveis nos testes de integração;
-- **Toxiproxy:** simulação controlada de indisponibilidade e recuperação de rede;
-- **ESLint:** análise estática e padronização do TypeScript;
-- **Prettier:** formatação automatizada do código e da documentação.
-
-### Infraestrutura e entrega
-
-- **Oracle Cloud Infrastructure:** hospedagem da VPS de produção;
-- **Ubuntu Server 22.04 LTS:** sistema operacional do host;
-- **PostgreSQL 16:** banco de dados relacional executado em container no Docker Compose com persistência em volume local;
-- **Docker e Docker Compose:** empacotamento e execução da API, worker, PostgreSQL e serviços Redis;
-- **NGINX:** proxy reverso, terminação TLS e encaminhamento do IP real do cliente;
-- **Cloudflare:** DNS, proxy da aplicação, certificado de origem e entrega pública dos assets;
-- **GitHub Actions:** integração contínua, testes, publicação e deploy;
-- **GitHub Container Registry:** armazenamento das imagens OCI versionadas;
-- **Release Please:** automação de versões, changelog, tags e GitHub Releases;
-- **Trivy:** análise de vulnerabilidades das imagens AMD64 e ARM64;
-- **Tailscale:** acesso privado ao host e deploy remoto com identidade efêmera;
-- **Docker Buildx:** publicação do manifest multi-arquitetura;
-- **GitHub Environments:** aprovação e isolamento dos secrets de produção.
-
-## Executando localmente
-
-O fluxo recomendado executa PostgreSQL, Redis e o Redis dedicado do BullMQ com Docker Compose, enquanto API e worker rodam localmente em modo watch.
-
-O passo a passo completo — requisitos de software, variáveis de ambiente, Google OAuth, Cloudflare R2, migrations, inicialização e diagnóstico — está no [Guia de desenvolvimento local](./docs/getting-started.md).
-
-As variáveis obrigatórias, condicionais e com default estão catalogadas por processo na [Referência de configuração](./docs/configuration.md).
-
-Para consultar build, qualidade, testes, migrations, Docker e health checks individualmente, veja [Comandos principais](./docs/commands.md).
-
-## Documentação
-
-A documentação técnica está organizada em [`docs/`](./docs/README.md). Os principais pontos de entrada são:
-
-- [Arquitetura e organização do código](./docs/architecture.md);
-- [Desenvolvimento local](./docs/getting-started.md);
-- [Configuração por variáveis de ambiente](./docs/configuration.md);
-- [Comandos principais](./docs/commands.md);
-- [Documentação pública da API](https://api.danfy.app/docs);
-- [Integração contínua](./docs/platform/ci-cd/continuous-integration.md);
-- [Atualizações de dependências](./docs/platform/ci-cd/dependency-updates.md);
-- [Releases e entrega contínua](./docs/platform/ci-cd/continuous-delivery.md);
-- [Guia de deploy](./docs/deploy.md);
-- [Operação do worker](./docs/platform/workers/worker-operations.md);
-- [Infraestrutura de filas](./docs/platform/workers/queue-infrastructure.md);
-- [Mapa de eventos](./docs/events/README.md);
-- [Schema do banco de dados](./docs/database/schema.md);
-- [Especificações técnicas](./docs/specs/).
+- esconder os valores com o modo privacidade;
+- acompanhar as novidades do produto, com leitura sincronizada entre aparelhos;
+- usar no celular e no computador.
 
 ## Limitações atuais
 
-O Danfy v0 representa a fundação inicial do produto e ainda possui limitações conhecidas:
+- não há redefinição de senha para quem a esqueceu;
+- cartão de crédito e investimento funcionam como conta comum, sem fatura, limite ou rendimento;
+- não há recorrência, parcelamento, reembolso nem metas;
+- não há importação de extrato nem conexão com bancos;
+- análises com inteligência artificial ainda não existem.
 
-- o planejamento financeiro assistido por inteligência artificial ainda não está disponível;
-- a alteração de senha para usuários autenticados ainda não foi implementada;
-- a política de saldo negativo continua como uma decisão aberta de produto;
-- contas de cartão de crédito e investimento existem no modelo, mas ainda não possuem regras financeiras profundas;
-- recorrência, parcelamento, faturas, reembolsos e investimentos não fazem parte do núcleo atual de transações;
-- observabilidade e alertas para indisponibilidade de PostgreSQL, Redis, API e worker ainda serão ampliados.
+A lista descreve o estado do produto, sem promessa de prazo.
 
-Essas limitações descrevem o estado atual do produto e não representam falhas ocultas ou promessas de prazo.
+## Como o repositório é organizado
 
-## Roadmap
+São três projetos independentes, cada um com dependências, documentação e deploy próprios. Não há workspaces nem código compartilhado.
 
-As próximas direções planejadas incluem:
+| Pasta | O que é | Onde começar | Documentação |
+|---|---|---|---|
+| [`api/`](./api/) | API HTTP e worker | [Desenvolvimento local](./api/docs/getting-started.md) | [`api/docs/`](./api/docs/README.md) |
+| [`web/`](./web/) | Interface | [`web/README.md`](./web/README.md) | [`web/docs/`](./web/docs/README.md) |
+| [`sefaz-relay/`](./sefaz-relay/) | Relay no Brasil para consultar a SEFAZ | [`sefaz-relay/README.md`](./sefaz-relay/README.md) | [`api/docs/fiscal-notes/`](./api/docs/fiscal-notes/README.md) |
 
-- consolidar a política de saldo negativo;
-- implementar alteração segura de senha e ampliar alertas de segurança;
-- evoluir observabilidade, métricas e alertas operacionais;
-- introduzir planejamento mensal e análises assistidas por inteligência artificial;
-- definir regras específicas para cartão de crédito e investimentos;
-- evoluir recorrência, parcelamento, orçamentos e metas;
-- estudar importação de dados e integração com instituições financeiras.
+O que vale para todos, como padrões, CI/CD e serviços externos, fica em [`docs/`](./docs/README.md). Agentes de código encontram as regras comuns em [`AGENTS.md`](./AGENTS.md) e as de cada projeto no `AGENTS.md` da pasta.
 
-O roadmap apresenta intenções de evolução e pode mudar conforme validação do produto, prioridades técnicas e aprendizados da v0.
+## Arquitetura
+
+```mermaid
+flowchart LR
+  U[Navegador] --> W[Interface<br/>Cloudflare Pages]
+  U --> A[API]
+  A --> PG[(PostgreSQL)]
+  A --> R[(Redis: cache e sessões)]
+  A --> R2[(Cloudflare R2)]
+  A --> S[Relay SEFAZ<br/>Vercel, São Paulo]
+  K[Worker] --> PG
+  K --> Q[(Redis: filas)]
+  K --> R2
+  K --> B[Brevo: e-mail]
+```
+
+### API e worker separados
+
+Usam o mesmo código e a mesma imagem, mas rodam como processos independentes. A API atende requisições e registra o trabalho assíncrono. O worker processa eventos, consome filas, envia e-mails e faz reconciliação e limpeza. Uma réplica nova da API não inicia consumidores.
+
+### Eventos que não se perdem
+
+O evento é gravado na mesma transação que altera os dados de negócio (Transactional Outbox). O worker reivindica as mensagens com `FOR UPDATE SKIP LOCKED` e renova a posse durante o processamento. A entrega é *at-least-once*, e os consumidores toleram repetição.
+
+### Filas
+
+O BullMQ usa um Redis dedicado, com AOF e `noeviction`, separado do cache e das sessões. A intenção de um e-mail é gravada no PostgreSQL antes de entrar na fila. Se houver falha entre as duas etapas, um reconciliador enfileira de novo.
+
+### Sessões
+
+Os tokens ficam em cookies HTTP-only. O refresh token muda a cada uso, e a reapresentação de um token antigo encerra todas as sessões da conta.
+
+### Dinheiro e datas
+
+Valores são inteiros em centavos, nunca ponto flutuante. O saldo é calculado a partir das transações, sem coluna que possa divergir. Datas civis e instantes são tipos separados.
+
+### Arquivos
+
+O PostgreSQL guarda a identidade e o estado de cada arquivo; os bytes ficam no R2. O conteúdo é validado pelos bytes, não pela extensão, e comprovantes ficam em bucket privado, com URL temporária.
+
+### Observabilidade
+
+Logs estruturados sem dados pessoais, correlação entre API e worker, alertas no Telegram para dependências fora do ar e um monitor externo que avisa se o servidor parar.
+
+### Testes
+
+- **unitários:** domínio, casos de uso, configuração e componentes da interface;
+- **E2E:** contratos HTTP, guards e validação;
+- **integração:** PostgreSQL, Redis, BullMQ e Toxiproxy reais, com Testcontainers;
+- **smoke test:** a imagem de produção sobe com migrations, API e worker antes de ser aceita.
+
+A visão completa está em [Arquitetura e organização do código](./api/docs/architecture.md).
+
+## Tecnologias
+
+| Área | Principais |
+|---|---|
+| API e worker | Node.js 24, TypeScript, NestJS 11, TypeORM, PostgreSQL 16, Redis 7, BullMQ, Passport, Sharp, Zod, Joi |
+| Interface | React 19, Vite 8, TypeScript, TanStack Query, React Router, Tailwind CSS 4, shadcn/ui, React Hook Form, Zod |
+| Testes | Jest, Supertest, Testcontainers, Toxiproxy, Vitest, Testing Library |
+| Entrega | Docker, GitHub Actions, GitHub Container Registry, Release Please, Trivy, zizmor, Tailscale |
+| Hospedagem | Oracle Cloud, NGINX, Cloudflare (DNS, Pages e R2), Vercel |
+| Serviços | Google OAuth, Brevo, Telegram |
+
+Os serviços externos e a documentação oficial de cada um estão em [`docs/external-services/`](./docs/external-services/README.md).
+
+## Executando localmente
+
+É preciso ter Node.js 24 e Docker. O PostgreSQL e os dois Redis rodam no Docker Compose; API, worker e interface rodam em modo de desenvolvimento.
+
+1. Siga o [guia de desenvolvimento local](./api/docs/getting-started.md) para subir as dependências, a API e o worker.
+2. Siga o [README da interface](./web/README.md) para subir o frontend.
+
+Em desenvolvimento, a documentação interativa da API abre em `http://localhost:3000/docs`. Em produção ela fica desligada.
+
+## Documentação
+
+| Procura | Onde está |
+|---|---|
+| Contratos HTTP e códigos de erro | [Integrações](./api/docs/integrations/README.md) |
+| Variáveis de ambiente | [Configuração](./api/docs/configuration.md) |
+| Comandos | [Comandos principais](./api/docs/commands.md) |
+| Banco de dados | [Schema](./api/docs/database/schema.md) |
+| Eventos, filas e worker | [Eventos](./api/docs/events/README.md) e [workers](./api/docs/platform/workers/README.md) |
+| Segurança | [Baseline técnico](./api/docs/security/README.md) |
+| Deploy e operação | [Guia de deploy](./api/docs/deploy.md) |
+| CI, releases e dependências | [CI/CD](./docs/ci-cd/README.md) |
+| Padrões de issue, commit e PR | [Padrões](./docs/standards/README.md) |
+| Design e módulos da interface | [Documentação da interface](./web/docs/README.md) |
+| Requisitos e decisões | [Specs do backend](./api/docs/specs/README.md), [da interface](./web/docs/README.md) e [do repositório](./docs/specs/README.md) |
 
 ## Participação e contribuições
 

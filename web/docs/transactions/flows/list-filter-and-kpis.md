@@ -2,7 +2,7 @@
 area: transactions
 type: flow
 status: current
-last_reviewed: 2026-12-24
+last_reviewed: 2026-12-31
 related:
   - ../README.md
   - ../concepts/transaction-model-and-types.md
@@ -19,8 +19,9 @@ Descreve o funcionamento da tela principal `/transactions`, incluindo sincroniza
 ## Atores, Pré-condições e Pontos de Entrada
 
 - **Ator:** usuário autenticado com e-mail verificado.
-- **Rota frontend:** `/transactions` (`PrivateRoute`, título `Danfy Finance | Transações`), envolvida em `AuthAppShell`.
-- **Pontos de entrada:** menu principal, deep links do `DashboardPage`, deep links de `AccountCard` (`Receitas`, `Despesas`, `Ver transações`), atalhos de `MobileQuickActions` (`/transactions?view=...&create=INCOME|EXPENSE|TRANSFER|FISCAL_NOTE`), deep-link de `/fiscal-notes` (`/transactions?openTransaction=<id>`) e botão **"Ler NFC-e"** na barra de ações de `/transactions` (visões `ALL` e `EXPENSE`).
+- **Rota frontend:** `/transactions` (`PrivateRoute`, título `Danfy | Transações`), envolvida em `AuthAppShell`.
+- **Pontos de entrada:** menu principal, deep links do `DashboardPage`, deep links de `AccountCard` (`Receitas`, `Despesas`, `Ver transações`), link de despesas da categoria no mês em cada orçamento de `/budgets` (`view=EXPENSE`, `categoryId`, `dateFrom`, `dateTo`), atalhos de `MobileQuickActions` (`/transactions?view=...&create=INCOME|EXPENSE|TRANSFER|FISCAL_NOTE`), deep-link de `/fiscal-notes` (`/transactions?openTransaction=<id>`) e botão **"Ler NFC-e"** na barra de ações de `/transactions` (visões `ALL` e `EXPENSE`).
+- **Criação na própria tela:** `TransactionCreateButton` (`Nova despesa`, `Nova receita`, `Nova transferência` ou `Novo ajuste`) aparece apenas nas visões `EXPENSE`, `INCOME`, `TRANSFER` e `ADJUSTMENT`; na visão `ALL` não há botão de criação, e o estado vazio também só o oferece nessas visões. A visão é escolhida em `TransactionTypeSelect`.
 
 ## Estado Sincronizado na URL (`transactionUrl.utils.ts`)
 
@@ -47,25 +48,25 @@ Descreve o funcionamento da tela principal `/transactions`, incluindo sincroniza
 
 ## KPIs (`TransactionsKpiGrid`) e Agrupamento (`TransactionsTable`)
 
-- **Visão `ALL` (`summary.object === 'transaction_summary.overview'`):** 4 cards — `Saldo atual` (de `useAccountSummary()`), `Receitas` (`summary.income.totalCents`), `Despesas` (`summary.expense.totalCents`) e `Balanço mensal` (`summary.balance.expectedBalanceCents`), todos renderizados via `<MoneyValue scope="balance" />` (`@/shared/components/atoms/MoneyValue`). Falha em `useAccountSummary()` exibe alerta inline `accounts.summary`.
-- **Visões `INCOME` / `EXPENSE` / `TRANSFER` (`summary.object === 'transaction_summary.type'`):** 3 cards — pendentes (`pendingCents`), efetivadas (`effectiveCents`) e total (`totalCents`), também renderizados via `<MoneyValue scope="balance" />`.
+- **Visão `ALL` (`summary.object === 'transaction_summary.overview'`):** 4 cards — `Saldo atual` (de `useAccountSummary()` sem parâmetros, ou seja, sem contas arquivadas nem contas fora do total; o Dashboard consulta o mesmo resumo com `includeExcludedFromTotal: true`), `Receitas` (`summary.income.totalCents`), `Despesas` (`summary.expense.totalCents`) e `Balanço mensal` (`summary.balance.expectedBalanceCents`), todos renderizados via `<MoneyValue scope="balance" />` (`@/shared/components/atoms/MoneyValue`). Falha em `useAccountSummary()` exibe alerta inline `accounts.summary`.
+- **Visões `INCOME` / `EXPENSE` / `TRANSFER` / `ADJUSTMENT` (`summary.object === 'transaction_summary.type'`):** 3 cards — pendentes (`pendingCents`), efetivadas (`effectiveCents`) e total (`totalCents`), também renderizados via `<MoneyValue scope="balance" />`. Rótulos: `Receitas pendentes` / `Receitas recebidas` / `Total`; `Despesas pendentes` / `Despesas pagas` / `Total`; `Transferências pendentes` / `Transferências efetivadas` / `Total movimentado`; `Ajustes pendentes` / `Ajustes efetivados` / `Total ajustado`.
 - **Layout responsivo de KPIs:** trilha horizontal com snap (`KpiScrollTrack`) e controles `<`/`>` com fade até o breakpoint de grade desktop (`xl` para 4 colunas, `md` para 3 colunas).
-- **Agrupamento por dia e total líquido diário:** `groupTransactionsByDate` agrupa por `DateOnly` (`dd/MM/yyyy`) preservando a ordem da API (`date:desc`) e calcula o total líquido do dia via `getTransactionDayTotal` (`INCOME`/`INCREASE` somam, `EXPENSE`/`DECREASE` subtraem; dias exclusivamente com `TRANSFER` somam o volume transferido em tom neutro). Renderiza `<Table>` com `TransactionDayDivider` em `md+` (`align="between"`, com data à esquerda e total à direita) e cards `TransactionMobileItem` precedidos por `TransactionDayDivider` em `< md` (`align="center"`, centralizado com a data e o total separados por `·`). O total diário do divisor usa `<MoneyValue scope="balance" />`, enquanto cada lançamento em `TransactionRow` e `TransactionMobileItem` renderiza o valor via `<MoneyValue scope="detail" />`. Linhas/cards com `hasFiscalNote === true` exibem `FiscalNoteBadge` sem consultas adicionais; linhas `EXPENSE` sem nota oferecem *"Vincular NFC-e"* no menu `...`. Clicar em uma linha/card abre `TransactionDetailsSheet`.
+- **Agrupamento por dia e total líquido diário:** `groupTransactionsByDate` agrupa por `DateOnly` (`dd/MM/yyyy`) preservando a ordem da API (`date:desc`) e calcula o total líquido do dia via `getTransactionDayTotal` (`INCOME`/`INCREASE` somam, `EXPENSE`/`DECREASE` subtraem; dias exclusivamente com `TRANSFER` somam o volume transferido em tom neutro). Renderiza `<Table>` com `TransactionDayDivider` em `md+` (`align="between"`, com data à esquerda e total à direita) e cards `TransactionMobileItem` precedidos por `TransactionDayDivider` em `< md` (`align="center"`, centralizado com a data e o total separados por `·`). O total diário do divisor usa `<MoneyValue scope="balance" />`, enquanto cada lançamento em `TransactionRow` e `TransactionMobileItem` renderiza o valor via `<MoneyValue scope="detail" />`. Linhas/cards com `hasFiscalNote === true` exibem `FiscalNoteBadge` sem consultas adicionais; linhas da tabela `EXPENSE` sem nota oferecem *"Vincular NFC-e"* no menu `...` (nos cards mobile, que não têm menu, a ação está em `TransactionDetailsSheet`). Clicar em uma linha/card abre `TransactionDetailsSheet`. No menu `...` da linha, `TRANSFER` não tem *"Excluir"* e exibe o aviso para corrigir com uma transferência no sentido contrário.
 
 ## Estados de Interface e Recuperação
 
 | Estado | Comportamento observado | Recuperação |
 | --- | --- | --- |
 | Loading | `TransactionsSkeleton` apenas na primeira carga | Aguarda `GET /transactions` |
-| Nova busca | `useTransactions(params, { keepPreviousOnSearch: true })` mantém a resposta anterior esmaecida (`aria-busy`) com o aviso *"Atualizando transações..."* **somente** quando a única diferença para a query anterior é `search` (e `page`); o campo de busca não é remontado e mantém o foco, inclusive no cabeçalho mobile | Aguarda a nova resposta |
+| Nova busca | `useTransactions(params, { keepPreviousOnSearch: true })` mantém a resposta anterior esmaecida (`aria-busy`) **somente** quando a única diferença para a query anterior é `search` (e `page`); o aviso *"Atualizando transações..."* aparece enquanto houver busca em andamento depois da primeira carga; o campo de busca não é remontado e mantém o foco, inclusive no cabeçalho mobile | Aguarda a nova resposta |
 | Mudança de período, visão ou outro filtro | Sem dados anteriores: `TransactionsSkeleton`, para não mostrar linhas e KPIs de outro período ou formato de `summary` | Aguarda a nova resposta |
-| Empty | `TransactionsEmptyState` com copy contextual, ação de limpar filtros (inclui a busca) e/ou `TransactionCreateButton` | Limpar filtros ou criar lançamento |
-| Error | `TransactionsErrorState` (`ApiErrorAlert` `transactions.list`) abaixo do cabeçalho de busca mobile, que continua montado | Botão `Tentar novamente` (`refetch`) |
+| Empty | `TransactionsEmptyState` com copy contextual, ação de limpar filtros (inclui a busca) e/ou `TransactionCreateButton` (somente nas visões específicas) | Limpar filtros ou criar lançamento |
+| Error | `TransactionsErrorState` (`ApiErrorAlert` `transactions.list`) abaixo do cabeçalho de busca mobile, que continua montado; os KPIs não são renderizados | Botão `Tentar novamente` (`refetch`) quando a recuperação é `retry`; em `AGGREGATE_AMOUNT_OUT_OF_RANGE` (`422`) não há botão nem retry automático |
 
 ## Consumo de Backend
 
 | Operação | Autenticação | Contrato relevante | Efeito / Cache | Erros e recuperação | Fonte |
 | --- | --- | --- | --- | --- | --- |
-| `GET /transactions` | Cookie HttpOnly | `page`, `limit`, `sort`, `dateFrom?`, `dateTo?`, `type?`, `status?`, `accountId?`, `categoryId?`, `includeSubcategories?` (`false` quando desativado na Pai; omitido para default `true`), `search?` (texto aparado de até `120` caracteres; omitido quando em branco) | `['transactions', 'list', params]` (`staleTime: 30s`, `retry < 2`) | `TransactionsErrorState` (`ApiErrorAlert` + retry) | `../docs/integrations/transactions/list-transactions.md` |
-| `GET /accounts` + `GET /accounts/summary` *(cross-feature)* | Cookie HttpOnly | Contas ativas + saldo atual para KPI `Saldo atual` | `['accounts', ...]` (`staleTime: 30s`) | Alerta inline `accounts.summary` quando `view === 'ALL'` | `../docs/integrations/accounts/list-accounts.md` |
-| `GET /categories` *(cross-feature via `@/features/categories`)* | Cookie HttpOnly | 2 chamadas em árvore (`EXPENSE` e `INCOME`, `limit: 100`, `includeArchived: true`) para lookup completo de exibição (`Pai › Subcategoria`, inclusive arquivadas); filtrado para ativas nos seletores | `['categories', params]` (`staleTime: 30s`) | Seletores usam árvore ativa disponível | `../docs/integrations/categories/list-categories.md` |
+| `GET /transactions` | Cookie HttpOnly | `page`, `limit`, `sort`, `dateFrom?`, `dateTo?`, `type?`, `status?`, `accountId?`, `categoryId?`, `includeSubcategories?` (`false` quando desativado na Pai; omitido para default `true`), `search?` (texto aparado de até `120` caracteres; omitido quando em branco) | `['transactions', 'list', params]` (`staleTime: 30s`, `retry < 2`) | `TransactionsErrorState` (`ApiErrorAlert` + retry) | `../api/docs/integrations/transactions/list-transactions.md` |
+| `GET /accounts` + `GET /accounts/summary` *(cross-feature)* | Cookie HttpOnly | Contas ativas + saldo atual para KPI `Saldo atual` | `['accounts', ...]` (`staleTime: 30s`) | Alerta inline `accounts.summary` quando `view === 'ALL'` | `../api/docs/integrations/accounts/list-accounts.md` |
+| `GET /categories` *(cross-feature via `@/features/categories`)* | Cookie HttpOnly | 2 chamadas em árvore (`EXPENSE` e `INCOME`, `limit: 100`, `includeArchived: true`) para lookup completo de exibição (`Pai › Subcategoria`, inclusive arquivadas); filtrado para ativas nos seletores | `['categories', params]` (`staleTime: 30s`) | Seletores usam árvore ativa disponível | `../api/docs/integrations/categories/list-categories.md` |

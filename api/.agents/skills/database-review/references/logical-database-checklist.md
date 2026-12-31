@@ -1,10 +1,10 @@
 # Checklist de Modelagem Logica PostgreSQL e Comparacao Historica (Danfy)
 
-Use esta referencia ao revisar migrations, ORM entities e scripts em `sql/`.
+Use esta referencia ao revisar migrations e ORM entities.
 
 ---
 
-## 1. Comparacao com `docs/database/schema.md` e Migrations Existentes
+## 1. Comparacao com `api/docs/database/schema.md` e Migrations Existentes
 
 - [ ] **Reuso de `set_updated_at()`:** toda tabela com `updated_at` cria trigger `trg_<table>_updated_at` chamando `EXECUTE FUNCTION "set_updated_at"()` (nunca recria a funcao).
 - [ ] **Reuso de `pgcrypto`:** PKs `uuid` usam `DEFAULT gen_random_uuid()` (sem instalar extensoes redundantes como `uuid-ossp`).
@@ -12,7 +12,7 @@ Use esta referencia ao revisar migrations, ORM entities e scripts em `sql/`.
   - tabela e colunas em `snake_case`;
   - `PK_<table>`, `FK_<table>_<ref>`, `UQ_<table>_<regra>`, `CHK_<table>_<regra>`, `idx_<table>_<colunas>`, `trg_<table>_updated_at`.
 - [ ] **Alinhamento ORM <-> Migration:** tipos, comprimentos `varchar(N)`, nullability, defaults, nomes de colunas e constraints na `*OrmEntity` batem exatamente com o SQL da migration.
-- [ ] **Alinhamento com `docs/database/schema.md`:** nova tabela aparece tanto na tabela de `Visao Geral` quanto em secao propria (Colunas, Constraints, Indices, Relacionamentos, Triggers) e em `Objetos Auxiliares` (lista de triggers de `set_updated_at()`, enums, etc.).
+- [ ] **Alinhamento com `api/docs/database/schema.md`:** nova tabela aparece tanto na tabela de `Visao Geral` quanto em secao propria (Colunas, Constraints, Indices, Relacionamentos, Triggers) e em `Objetos Auxiliares` (lista de triggers de `set_updated_at()`, enums, etc.).
 - [ ] **Historico intacto:** nenhuma migration anterior foi alterada.
 
 ---

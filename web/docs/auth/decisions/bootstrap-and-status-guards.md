@@ -2,7 +2,7 @@
 area: auth
 type: decision
 status: current
-last_reviewed: 2026-11-24
+last_reviewed: 2026-12-31
 decision-id: DEC-AUTH-001
 decision-status: accepted
 related:
@@ -28,6 +28,8 @@ fallback transitório.
 
 ## Consequência
 
-Há estado de bootstrapping explícito. 401 leva ao sign-in; status pendente leva
-à verificação. Sidebar persistida guarda somente preferência visual, nunca
-credencial.
+Há estado de bootstrapping explícito. Falha do bootstrap que não seja
+indisponibilidade da plataforma limpa a sessão local e leva ao sign-in; sem
+resposta, `429` ou `5xx` mantém o estado e exibe `ServiceUnavailableScreen` com
+nova tentativa, sem redirecionar. Status pendente leva à verificação. Sidebar
+persistida guarda somente preferência visual, nunca credencial.

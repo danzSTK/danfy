@@ -2,7 +2,7 @@
 area: auth
 type: decision
 status: current
-last_reviewed: 2026-12-10
+last_reviewed: 2026-12-31
 decision-id: DEC-AUTH-015
 decision-status: accepted
 related:
@@ -18,7 +18,7 @@ related:
   - ../../specs/auth/auth-error-contract-v2/specs/decisions.md
 ---
 
-# DEC-AUTH-015: Aviso de sign-in persistido e gate de conta pendente
+# DEC-AUTH-015: Aviso de sign-in persistido, fim de sessão por segurança e gate de conta pendente
 
 ## Problema
 

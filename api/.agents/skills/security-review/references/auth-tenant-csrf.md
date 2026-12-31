@@ -1,6 +1,6 @@
 # Seguranca: Guards Globais, Autenticacao, Multi-Tenancy (BOLA/IDOR) e CSRF
 
-Referencia do `security-review` baseada em `docs/security/README.md` e `api/src/app/api/api.module.ts`.
+Referencia do `security-review` baseada em `api/docs/security/README.md` e `api/src/app/api/api.module.ts`.
 
 ---
 
@@ -8,7 +8,7 @@ Referencia do `security-review` baseada em `docs/security/README.md` e `api/src/
 
 Ordem global em `ApiModule`: `OriginGuard` -> `JwtAuthGuard` -> `EmailVerificationStatusGuard` -> `AuthThrottlerGuard` (extende `ThrottlerGuard`).
 
-- [ ] **`@Public()`:** o endpoint realmente precisa ser publico? Se for autenticacao/verificacao/callback, possui rate limit rigoroso, prevencao de enumeracao de contas/e-mails e validacao forte de token/state?
+- [ ] **`@IsPublic()`:** o endpoint realmente precisa ser publico? Se for autenticacao/verificacao/callback, possui rate limit rigoroso, prevencao de enumeracao de contas/e-mails e validacao forte de token/state?
 - [ ] **`@SkipOriginCheck()`:** so e aceitavel quando o navegador precisa chegar de origem externa (ex.: OAuth callback) **e** existe protecao anti-CSRF equivalente (`state` stateful no Redis com uso unico e TTL curto). Nunca aceitar em endpoints de mutacao comum.
 - [ ] **`@AllowPendingEmailVerification()`:** restrito estritamente ao ciclo de verificacao de e-mail, consulta da propria sessao ou logout. Nunca liberar operacoes financeiras (`accounts`, `categories`, `transactions`, `assets`) para usuarios com e-mail pendente.
 - [ ] **`@SkipThrottle()`:** nunca aceitavel em rotas de auth, escrita, busca custosa ou envio de notificacoes.

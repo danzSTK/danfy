@@ -2,7 +2,7 @@
 area: notifications
 type: component
 status: current
-last_reviewed: 2026-12-09
+last_reviewed: 2026-12-31
 related:
   - ../README.md
   - ../flows/notifications-and-release-popup.md
@@ -21,12 +21,14 @@ related:
 | `organisms` | `NotificationsBellPopover`, `WhatsNewModal`, `ChangelogReleaseCard` | Popover da sidebar desktop (sem divisor superior para visual limpo); popup responsivo (`Dialog` desktop / `Drawer` mobile) com CTA contextual no corpo do destaque e footer enxuto de linha única (`Ver todas`, dots e `<` / `Próximo`/`Entendi`); card de release (destaque para `'modal'` e editorial compacto para `'feed'`). |
 | `pages` | `NotificationsPage` | Composição completa de `/notifications` com filtros/busca na URL, snapshot de `initialCutoffMs`, auto-mark, retry manual e empty state. |
 
+Fora de `components/`, o módulo mantém `hooks/` (`useWhatsNewModalController`, que decide a abertura do popup, e `useReducedMotion`, que lê `prefers-reduced-motion`), `utils/` (`changelog.utils.ts` com corte, não lidas, filtros e formatação; `notificationsUrl.utils.ts` com o estado da URL), `constants/` e `data/changelog.entries.ts`.
+
 ## Primitivos `shared` Reutilizados
 
 - `Popover`, `Dialog`, `Drawer`, `Carousel`, `AspectRatio`, `Button` (`src/shared/components/ui/`)
 - `ApiErrorAlert`, `ExpandableSearch` (`src/shared/components/molecules/`)
 - `useIsMobile` (`src/shared/hooks/use-mobile.tsx`)
-- `resolveApiError`, `showApiErrorToast` (`src/shared/errors/`)
+- `resolveApiError` (`src/shared/errors/`); `showApiErrorToast` é chamado por `AuthAppShell` (`auth`), não pelo módulo.
 
 ## Integração Cross-Feature (Acíclica)
 
@@ -36,7 +38,7 @@ related:
 
 ## Donos de Estado
 
-- **Servidor (`TanStack Query` + `useAuthStore` em `auth`):** `user.lastChangelogSeenAt`, `user.createdAt`, `user.status` e estado `isPending`/`error` de `useMarkChangelogSeen`.
+- **Servidor (`TanStack Query` + `useAuthStore` em `auth`):** `user.lastChangelogSeenAt`, `user.createdAt`, `user.status` e estado `isPending`/`error` de `useMarkChangelogSeen`; o módulo os recebe por props.
 - **URL (`useSearchParams` em `NotificationsPage`):** `tag`, `q` e `release`.
 - **Sessão (`sessionStorage` em `useWhatsNewModalController`):** `notifications:modal-dismissed:<userId>:<releaseId>` (limpo automaticamente no `logout()`).
-- **Local (`useState`):** `initialCutoffMs` da visita em `/notifications`, abertura do `NotificationsBellPopover`, slide ativo em `WhatsNewModal` e controle play/pause/fallback em `ChangelogMediaPreview`.
+- **Local (`useState`):** `initialCutoffMs` da visita em `/notifications`, abertura do `NotificationsBellPopover`, slide ativo em `WhatsNewModal`, abertura da busca em `NotificationsPage`, e em `ChangelogMediaPreview` o slide ativo do carrossel, o fallback de imagem/vídeo e o play/pause do vídeo.

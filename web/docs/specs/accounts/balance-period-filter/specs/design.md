@@ -29,9 +29,9 @@ Esta spec segue:
 - `.agents/skills/material-3-ui-guidance/SKILL.md`
 - `.agents/skills/danfy-finance-design-system/SKILL.md`
 - `.agents/skills/danfy-api-error-handling/SKILL.md`
-- `../docs/integrations/accounts/list-accounts.md`
-- `../docs/integrations/date-and-time.md`
-- `../docs/integrations/errors.md`
+- `../api/docs/integrations/accounts/list-accounts.md`
+- `../api/docs/integrations/date-and-time.md`
+- `../api/docs/integrations/errors.md`
 
 ## Objetivo
 

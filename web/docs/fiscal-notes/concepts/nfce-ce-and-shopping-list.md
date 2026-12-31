@@ -2,7 +2,7 @@
 area: fiscal-notes
 type: concept
 status: current
-last_reviewed: 2026-12-24
+last_reviewed: 2026-12-31
 related:
   - ../README.md
   - ../flows/import-link-and-unlink.md
@@ -13,7 +13,7 @@ related:
 
 # NFC-e SEFAZ (Multi-UF) e Lista de Compras
 
-Uma **NFC-e** (`FiscalNoteDetail` / `FiscalNotePreviewDetail`) representa o documento fiscal de consumidor eletrônico autorizado pela **SEFAZ** da UF emissora habilitada no backend (atualmente Ceará `23` e Piauí `22`, com expansão contínua para novas UFs; modelo `65`, ambiente de produção) consultado pelo backend e persistido junto a uma lista ordenada de itens comprados (`FiscalNoteItem[]`) e meios de pagamento (`FiscalNotePayment[]`).
+Uma **NFC-e** (`FiscalNoteDetail` / `FiscalNotePreviewDetail`) representa o documento fiscal de consumidor eletrônico autorizado pela **SEFAZ** da UF emissora habilitada no backend (atualmente Ceará `23` e Piauí `22`; modelo `65`, ambiente de produção) consultado pelo backend e persistido junto a uma lista ordenada de itens comprados (`FiscalNoteItem[]`) e meios de pagamento (`FiscalNotePayment[]`).
 
 No produto atual, toda nota persistida mantém relação **1:1 ativa** com uma transação do tipo `EXPENSE` (**Modelo A**), enquanto a visão global `/fiscal-notes` oferece consulta paginada, busca por loja ou item e acesso direto aos detalhes e à lista de compras via `GET /fiscal-notes` e `GET /fiscal-notes/:id`.
 
@@ -22,10 +22,10 @@ No produto atual, toda nota persistida mantém relação **1:1 ativa** com uma t
 - **Identidade da nota persistida:** UUID `id` retornado pelo backend (`object: 'fiscal_note.item'` no detalhe completo e `object: 'fiscal_note.summary'` na listagem paginada), ligado a `transactionId` e à chave de acesso fiscal `accessKey` (44 dígitos numéricos).
 - **Unicidade por usuário:** o escopo é sempre o usuário autenticado (cookie HttpOnly, sem envio de `userId` pelo cliente). A mesma `accessKey` não pode estar ativa em duas despesas simultâneas do usuário; após desvínculo (`DELETE`) ou exclusão da transação vinculada, a chave volta a ficar disponível para reimportação.
 - **Fonte de verdade:**
-  - O **backend** é a única fonte de verdade sobre quais UFs estão liberadas (allowlist de UFs + telemetria `fiscal_notes.unsupported_uf.total{uf}`), do parsing XML/HTML/XSLT da SEFAZ e da busca textual por loja/item. No `import` e no `link`, o frontend envia apenas `{ input }` (nunca envia itens, totais ou emitente calculados no cliente).
+  - O **backend** é a única fonte de verdade sobre quais UFs estão liberadas (allowlist de UFs + telemetria `fiscal_notes.unsupported_uf.total{uf}`), do parsing XML/HTML/XSLT da SEFAZ e da busca textual por loja/item. No `link`, o frontend envia apenas `{ input }`; no `import`, envia `input` mais os dados da despesa (`accountId`, `categoryId`, `amountCents`, `date`, `description`, `status`). Nunca envia itens, totais ou emitente calculados no cliente.
   - Cache remoto em TanStack Query:
     - Listagem paginada: `FISCAL_NOTES_QUERY_KEYS.list(params)` (`staleTime: 30 s`, `keepPreviousData`).
-    - Detalhe direto por ID: `FISCAL_NOTES_QUERY_KEYS.detail(fiscalNoteId)` (`staleTime: 5 min` porque a nota persistida é imutável na V1).
+    - Detalhe direto por ID: `FISCAL_NOTES_QUERY_KEYS.detail(fiscalNoteId)` (`staleTime: 5 min` porque a nota persistida é imutável).
     - Detalhe por transação: `FISCAL_NOTES_QUERY_KEYS.byTransaction(transactionId)` (`staleTime: 5 min`).
   - Na listagem `/transactions`, a existência de vínculo vem apenas no booleano leve `transaction.hasFiscalNote` — sem disparar consultas por linha.
 
@@ -54,21 +54,21 @@ Regras estruturais verificadas na chave de 44 dígitos antes de chamar a API:
 3. **Dígito Verificador (`[43]`):** validado pelo algoritmo **Módulo 11** (`hasValidMod11CheckDigit`, pesos cíclicos de `2` a `9` da direita para a esquerda sobre os 43 primeiros dígitos).
 4. **Ambiente (no payload do QR):** somente `'1'` (produção); `'2'` (homologação) é bloqueado localmente.
 
-## Modelo de Compra (Modelo A Atual vs. Evolução)
+## Modelo de Compra (Modelo A e Modelo B)
 
 | Modelo | Escopo | Estado atual |
 | --- | --- | --- |
 | **Modelo A (ancorado 1:1 a `EXPENSE`)** | Nota fiscal e lista de compras sempre associadas 1:1 a uma `Transaction` do tipo `EXPENSE`, consultáveis tanto via `TransactionDetailsSheet` quanto via rota global `/fiscal-notes` (`GET /fiscal-notes` e `GET /fiscal-notes/:id`) | Implementado |
-| **Modelo B (listas independentes sem transação)** | Listas de compras avulsas sem lançamento financeiro vinculado | Fora de escopo na V1; componentes (`FiscalNoteItemsList`, `FiscalNoteDetailsSheet`) aceitam callbacks opcionais e não exigem `TransactionsPage` |
+| **Modelo B (listas independentes sem transação)** | Listas de compras avulsas sem lançamento financeiro vinculado | Não implementado; componentes (`FiscalNoteItemsList`, `FiscalNoteDetailsSheet`) aceitam callbacks opcionais e não exigem `TransactionsPage` |
 
 ## Precisão Monetária, Quantidades, Datas e Zero-PII
 
 - **Valores monetários em centavos inteiros seguros (`.numeric` obrigatório):** `grossAmountCents`, `discountAmountCents`, `payableAmountCents`, `taxAmountCents`, `changeAmountCents`, `totalPriceCents`, totais do `summary` (`total*AmountCents`) e `amountCents` em `suggestedTransaction`.
-  - `changeAmountCents === null` indica ausência de troco (inclusive quando a SEFAZ retorna `NaN`) e deve ser omitido na UI.
+  - `changeAmountCents === null` indica ausência de troco (inclusive quando a SEFAZ retorna `NaN`) e deve ser omitido na UI; `FiscalNoteTotalsCard` só exibe a linha *Troco* quando o valor é maior que zero.
   - Se `payableAmountCents === 0` no preview, o fluxo de `import` alerta o usuário e exige que `amountCents` informado seja inteiro `>= 1` antes do envio.
 - **Quantidades e preços unitários decimais:** `quantity` e `unitPrice` nos itens preservam até **4 casas decimais** em formato pt-BR (`formatItemQuantity` e `formatFiscalNoteUnitPrice` em `utils/fiscalNoteFormat.utils.ts`) com classe `.numeric`, sem arredondamento destrutivo.
 - **Contrato temporal (`DateOnly` vs. `Instant`):**
-  - `suggestedTransaction.date`, `fiscalNote.issuedDate` e os filtros `issuedFrom`/`issuedTo` são `DateOnly` (`YYYY-MM-DD`), manipulados via `src/shared/utils/dateOnly.ts` — nunca via `toISOString()`.
+  - `suggestedTransaction.date`, `fiscalNote.issuedDate` (presente apenas no preview) e os filtros `issuedFrom`/`issuedTo` são `DateOnly` (`YYYY-MM-DD`), manipulados via `src/shared/utils/dateOnly.ts` — nunca via `toISOString()`.
   - `fiscalNote.issuedAt`, `createdAt` e `updatedAt` são `Instant` UTC convertidos para exibição local (`formatDateTime`).
 - **Imutabilidade e independência:** nota fiscal, itens e pagamentos são sempre **somente leitura**. Vincular uma NFC-e a uma despesa existente **nunca** sobrescreve valor, data ou descrição da transação; importar uma NFC-e sugere os campos em `suggestedTransaction`, mas permite edição total antes de confirmar.
 - **Zero-PII:** nenhuma informação pessoal do consumidor trafega nos contratos, e URLs cruas com `cscId`/`qrHash` ou mensagens técnicas do backend nunca são expostas em toasts ou alertas de erro.

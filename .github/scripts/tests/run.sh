@@ -35,9 +35,10 @@ new_repo() {
   git_in_repo config user.name teste
   git_in_repo config user.email teste@example.invalid
   git_in_repo config commit.gpgsign false
-  mkdir -p "$REPO"/{api/src,api/.agents,sefaz-relay/src,web/src,web/docs,web/.agents,docs,.github/workflows,.github/compose,.agents}
+  mkdir -p "$REPO"/{api/src,api/docs,api/.agents,sefaz-relay/src,web/src,web/docs,web/.agents,docs,.github/workflows,.github/compose,.agents}
   : >"$REPO/api/src/a.ts"
   : >"$REPO/api/README.md"
+  : >"$REPO/api/docs/guide.txt"
   : >"$REPO/api/.agents/skill.txt"
   : >"$REPO/sefaz-relay/src/b.ts"
   : >"$REPO/web/src/c.tsx"
@@ -112,8 +113,9 @@ test_detect_changes() {
   echo x >>"$REPO/web/.agents/skill.txt"
   echo x >>"$REPO/web/.mcp.json"
   echo x >>"$REPO/api/.agents/skill.txt"
+  echo x >>"$REPO/api/docs/guide.txt"
   commit_change web-nonproduct
-  detect_push "markdown, docs, agentes e mcp de web/ e agentes de api/ nao disparam" false false false
+  detect_push "markdown, docs, agentes e mcp de web/ e docs e agentes de api/ nao disparam" false false false
 
   new_repo
   echo x >>"$REPO/web/package-lock.json"
@@ -670,9 +672,10 @@ test_detect_deploy() {
 
   new_deploy_repo
   dep_ok v0.1.0
-  mkdir -p "$REPO/api/test" "$REPO/api/.agents" "$REPO/web/src/tests" "$REPO/web/docs" "$REPO/sefaz-relay/test"
+  mkdir -p "$REPO/api/test" "$REPO/api/docs" "$REPO/api/.agents" "$REPO/web/src/tests" "$REPO/web/docs" "$REPO/sefaz-relay/test"
   echo x >"$REPO/api/README.md"
   echo x >"$REPO/api/test/a.ts"
+  echo x >"$REPO/api/docs/a.canvas"
   echo x >"$REPO/api/.agents/skill.txt"
   echo x >"$REPO/api/src/a.spec.ts"
   echo x >"$REPO/web/src/tests/a.ts"

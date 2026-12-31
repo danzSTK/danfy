@@ -1,6 +1,6 @@
 # Concept Template
 
-Use este modelo para documentar entidades de domínio, objetos de valor ou termos centrais da linguagem ubíqua em `docs/<modulo>/concepts/`.
+Use este modelo para documentar entidades de domínio, objetos de valor ou termos centrais da linguagem ubíqua em `api/docs/<modulo>/concepts/`.
 
 ```markdown
 ---

@@ -17,7 +17,7 @@ related:
 
 Issue frontend: [danzSTK/personal-finance-frontend#20](https://github.com/danzSTK/personal-finance-frontend/issues/20).
 Issues backend relacionadas: #36 e #178.
-Contrato backend consumido: `../docs/integrations/errors.md`.
+Contrato backend consumido: `../api/docs/integrations/errors.md`.
 
 ## Objetivo e contexto
 

@@ -24,11 +24,11 @@ Esta spec segue:
 - `.agents/skills/danfy-api-error-handling/SKILL.md`
 - `docs/design-system/danfy-finance-design-system.md`
 - `docs/design-system/material-3-reference.md`
-- `../docs/integrations/errors.md`
-- `../docs/integrations/date-and-time.md`
-- `../docs/integrations/response-objects.md`
-- `../docs/integrations/transactions/*`
-- `../docs/transactions/*`
+- `../api/docs/integrations/errors.md`
+- `../api/docs/integrations/date-and-time.md`
+- `../api/docs/integrations/response-objects.md`
+- `../api/docs/integrations/transactions/*`
+- `../api/docs/transactions/*`
 
 ## Objetivos
 

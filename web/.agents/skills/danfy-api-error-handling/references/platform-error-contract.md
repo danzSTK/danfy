@@ -2,8 +2,8 @@
 
 Use the backend documentation as the live source of truth:
 
-- `../docs/errors/README.md`
-- `../docs/integrations/errors.md`
+- `../api/docs/errors/README.md`
+- `../api/docs/integrations/errors.md`
 
 ## Response Shape
 

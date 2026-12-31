@@ -2,7 +2,7 @@
 area: auth
 type: decision
 status: current
-last_reviewed: 2026-12-10
+last_reviewed: 2026-12-31
 decision-id: DEC-AUTH-016
 decision-status: accepted
 related:

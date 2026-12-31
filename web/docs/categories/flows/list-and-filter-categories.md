@@ -2,7 +2,7 @@
 area: categories
 type: flow
 status: current
-last_reviewed: 2026-12-04
+last_reviewed: 2026-12-31
 related:
   - ../README.md
   - ../concepts/category-model-and-ownership.md
@@ -22,14 +22,14 @@ Descreve a navegação em `/categories`, a visualização em árvore de 2 nívei
 - **Rotas frontend:** `/categories` (protegida por `PrivateRoute`; título `Danfy | Categorias`).
 - **Pontos de entrada:**
   - Navegação principal do `AuthAppShell` (sidebar desktop e menu "Mais" no mobile).
-  - Atalho rápido `MobileQuickActions` ("Nova categoria de despesa" → `/categories?create=EXPENSE`).
+  - Atalho rápido `MobileQuickActions` (ação "Nova categoria", descrição "de despesa" → `/categories?create=EXPENSE`).
 
 ## Fluxo Principal e Alternativos
 
 ```mermaid
 flowchart LR
   A[Acessa /categories] --> B{Possui ?create=EXPENSE ou INCOME?}
-  B -->|Sim| C[Abre CategoryFormSheet em modo create e limpa ?create= com replace]
+  B -->|Sim| C[Abre CategoryFormSheet em modo create, alinha ?type= à intenção e limpa ?create= com replace]
   B -->|Não| D[Lê ?type= da URL - padrão EXPENSE]
   C --> D
   D --> E[GET /categories com type, page, limit, includeArchived e search]
@@ -43,19 +43,20 @@ flowchart LR
    - `parseCategoryManagementType` interpreta `?type=INCOME` como `'INCOME'`; qualquer outro valor ou ausência assume `'EXPENSE'`.
    - Trocar de aba atualiza a query string (omitindo `type` para `EXPENSE`) e reseta `page` para `1`.
 2. **Árvore de 2 níveis recolhida por padrão (`CategoriesTable`):**
-   - **Desktop (`md+`):** tree-table expansível (`CategoryParentRow` + `CategoryChildRow[]`). Cada Categoria Pai com subcategorias exibe botão chevron acessível (`aria-expanded`, `aria-controls`) e pill discreta com a contagem (`1 subcategoria`, `N subcategorias`). Ao expandir, as subcategorias aparecem indentadas com guia vertical (`border-l-2 border-border`), fundo diferenciado e herança visual resolvida (`CategoryVisualBadge`), acompanhadas de uma ação discreta **`+ Subcategoria`** (`variant="ghost"`).
-   - **Mobile (`< md`):** card único `CategoryMobileCard` por Categoria Pai (**sem cards aninhados**), exibindo pill de contagem e trigger `Collapsible`. O `CollapsibleContent` interno (separado por `border-t border-border`) lista as subcategorias com ações próprias e o botão discreto **`+ Subcategoria`**.
+   - **Desktop (`md+`):** tree-table expansível com as colunas `Categoria`, `Tipo`, `Relatórios`, `Ordem`, `Status` e `Ações` (`CategoryParentRow` + `CategoryChildRow[]`). Cada Categoria Pai com subcategorias exibe botão chevron acessível (`aria-expanded`, `aria-controls`) e pill discreta com a contagem (`1 subcategoria`, `N subcategorias`). Ao expandir, as subcategorias aparecem indentadas com guia vertical (`border-l-2 border-border`), fundo diferenciado e herança visual resolvida (`CategoryVisualBadge`), seguidas de uma linha com a ação discreta **`Nova subcategoria em <Pai>`** (`variant="ghost"`). A coluna `Ações` da Categoria Pai também traz o botão discreto **`+ Subcategoria`**, visível mesmo com a árvore recolhida.
+   - **Mobile (`< md`):** card único `CategoryMobileCard` por Categoria Pai (**sem cards aninhados**). Quando há subcategorias, o `Collapsible` tem como trigger o botão com chevron e a contagem, ao lado do botão discreto **`+ Subcategoria`**; o `CollapsibleContent` interno (separado por `border-t border-border`) lista as subcategorias com ações próprias e termina com **`Nova subcategoria em <Pai>`**. Sem subcategorias, o card exibe apenas o botão `+ Subcategoria`.
+   - Nas duas versões, as ações de criar subcategoria não aparecem para categorias que não podem receber filhas (`canCreateSubcategory`) nem para a raiz ativa exibida só como contexto na visão `Arquivadas`.
    - **Estado padrão:** todas as Categorias Pai iniciam **recolhidas** na visão `Ativas` sem busca. O estado manual de expansão (`expandedIds: Set<string>`) reside localmente em `CategoriesPage`.
 3. **Auto-expansão contextual (`CategoriesPage`):**
    - **Busca ativa (`search.trim() !== ''`):** auto-expande todas as Categorias Pai retornadas que possuam `children.length > 0` para revelar imediatamente subcategorias correspondentes.
    - **Visão `Arquivadas` com raiz ativa hospedando filhas arquivadas:** auto-expande automaticamente a raiz ativa (`isContextOnlyActiveParent: true`) para dar acesso imediato às ações `Restaurar` e `Excluir` das subcategorias arquivadas.
    - **Pós-criação de subcategoria:** ao criar uma subcategoria em `CategoryFormSheet`, o callback `onCreated` adiciona `created.parentId` em `expandedIds` para confirmar visualmente o item recém-criado sob a Pai.
 4. **Busca expansível (`CategorySearch`):**
-   - Inicia recolhida como botão de lupa (destacado em `state-info` quando há termo ativo).
+   - Inicia recolhida como botão de lupa (destacado em `state-info` quando há termo ativo); ao perder o foco, o campo volta a esse botão mantendo o termo.
    - Ao digitar, `searchDraft` é aplicado a `search` após debounce de `300ms` (`CATEGORY_SEARCH_DEBOUNCE_MS`), resetando `page` para `1`.
    - Apenas termos não vazios após `trim()` são enviados no parâmetro `search` de `GET /categories` (o backend casa tanto o nome da raiz quanto de subcategorias, retornando a árvore filtrada).
 5. **Visão de arquivadas (`filterCategoryTreeForManagementView`):**
-   - Acionada pelo menu `⋮` no cabeçalho (destacado em `state-warning` quando ativo).
+   - Acionada pelo menu `⋮` no cabeçalho (`ResponsiveActionMenu`, item `Ver arquivadas` / `Ver categorias ativas`; destacado em `state-warning` quando ativo).
    - Alterna `archiveView` entre `'active'` (`includeArchived: false`) e `'archived'` (`includeArchived: true`), resetando `page` para `1`.
    - Em `'active'`, exibe apenas raízes ativas (`!root.isArchived`) com subcategorias ativas (`!child.isArchived`).
    - Em `'archived'`, exibe:
@@ -86,4 +87,4 @@ flowchart LR
 
 | Operação | Autenticação | Contrato relevante | Efeito / Cache | Erros e recuperação | Fonte |
 | --- | --- | --- | --- | --- | --- |
-| `GET /categories` | Cookie HttpOnly | Query `page`, `limit`, `type`, `includeArchived`, `search?`; retorna `CategoryListResponse` com `data: CategoryTreeItem[]` (raízes + `children[]`) | `['categories', params]` (`staleTime: 30s`, `retry < 2`) | `CATEGORY_INVALID_LIST_QUERY`, `401`, `429`, `5xx` → `ApiErrorAlert` + retry | `../docs/integrations/categories/list-categories.md` |
+| `GET /categories` | Cookie HttpOnly | Query `page`, `limit`, `type`, `includeArchived`, `search?`; retorna `CategoryListResponse` com `data: CategoryTreeItem[]` (raízes + `children[]`) | `['categories', params]` (`staleTime: 30s`, `retry < 2`) | `CATEGORY_INVALID_LIST_QUERY`, `401`, `429`, `5xx` → `ApiErrorAlert` + retry | `../api/docs/integrations/categories/list-categories.md` |

@@ -1,6 +1,6 @@
 # Module Index Template
 
-Use este modelo para estruturar o `README.md` raiz de cada módulo de domínio em `docs/<modulo>/README.md`.
+Use este modelo para estruturar o `README.md` raiz de cada módulo de domínio em `api/docs/<modulo>/README.md`.
 
 ```markdown
 ---

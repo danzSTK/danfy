@@ -5,7 +5,7 @@ description: Revisao completa de mudancas, commits ou PRs do backend Danfy. Use 
 
 # Danfy Review
 
-Revisao tecnica de alta precisao para o backend da Danfy, compativel com Codex e Claude Code.
+Revisao tecnica de alta precisao para o backend da Danfy.
 
 ## Idioma e Formato de Saida
 
@@ -20,26 +20,26 @@ Execute as etapas abaixo nesta ordem antes de emitir qualquer parecer:
 
 ### 1. Mapeamento do Diff e Descoberta de Contexto
 1. Liste os arquivos adicionados, modificados ou removidos no escopo revisado.
-2. Identifique os modulos afetados em `api/src/modules/<modulo>/`, `api/src/shared/`, `api/src/app/`, `api/src/database/`, `api/test/`, `docs/` e `.github/`.
+2. Identifique os modulos afetados em `api/src/modules/<modulo>/`, `api/src/shared/`, `api/src/app/`, `api/src/database/`, `api/test/`, `api/docs/`, `docs/` e `.github/`.
 3. Leia obrigatoriamente:
    - `api/AGENTS.md` (secao `## Code Review Rules` e invariantes aplicaveis);
    - o `api/src/modules/<modulo>/AGENTS.md` de **cada** modulo tocado;
-   - `docs/architecture/module-boundaries.md` quando houver importacoes ou interacoes entre modulos;
-   - a spec correspondente em `docs/specs/<modulo>/<feature>/specs/` (`requirements.md`, `design.md`, `decisions.md`), quando existir.
+   - `api/docs/architecture/module-boundaries.md` quando houver importacoes ou interacoes entre modulos;
+   - a spec correspondente em `api/docs/specs/<modulo>/<feature>/specs/` (`requirements.md`, `design.md`, `decisions.md`), quando existir.
 
 ### 2. Triagem para Skills Especializadas
 Ative e aplique integralmente as skills especializadas conforme o conteudo do diff:
 
-- **Mudancas de banco ou SQL** (`api/src/database/migrations/`, `*-orm.entity.ts`, `*-orm-entity.ts`, `sql/`, `queryRunner.query`, `manager.query`, `createQueryBuilder`, `docs/database/`):
-  - aplique `database-review` (comparacao com `docs/database/schema.md` e migrations historicas + validacao de modelagem logica PostgreSQL + seguranca/performance de queries);
-  - aplique `migration-rollout` para compatibilidade N/N+1 (`expand -> migrate -> contract`) e `docs/architecture/compatibility.md`.
+- **Mudancas de banco ou SQL** (`api/src/database/migrations/`, `*-orm.entity.ts`, `*-orm-entity.ts`, `queryRunner.query`, `manager.query`, `createQueryBuilder`, `api/docs/database/`):
+  - aplique `database-review` (comparacao com `api/docs/database/schema.md` e migrations historicas + validacao de modelagem logica PostgreSQL + seguranca/performance de queries);
+  - aplique `migration-rollout` para compatibilidade N/N+1 (`expand -> migrate -> contract`) e `api/docs/architecture/compatibility.md`.
 - **Seguranca** (nova feature, novos endpoints, alteracoes em guards/decorators de bypass, auth/sessoes/OAuth, leituras/mutacoes multi-tenant, DTOs, uploads/assets/R2, filas/outbox, `api/src/config/`, `.env.exemple`, `package.json`, Dockerfiles, workflows ou `.trivyignore`):
-  - aplique `security-review` e valide contra `docs/security/README.md`.
+  - aplique `security-review` e valide contra `api/docs/security/README.md`.
 - **Erros, Testes, E-mails e Observabilidade**:
-  - alteracoes em erros lancados ou filtro global -> valide contra `platform-errors` e `docs/errors/README.md`;
-  - criacao/alteracao de testes E2E ou de integracao -> valide contra `test-suite-governance` e `docs/tests/README.md`;
+  - alteracoes em erros lancados ou filtro global -> valide contra `platform-errors` e `api/docs/errors/README.md`;
+  - criacao/alteracao de testes E2E ou de integracao -> valide contra `test-suite-governance` e `api/docs/tests/README.md`;
   - alteracoes em templates HTML de e-mail -> valide contra `email-template-constructor`;
-  - alteracoes em logging, correlacao, Zero-PII, `IMetricsRecorder`, alertas operacionais/Telegram ou `/health` -> aplique `platform-observability` e valide contra `docs/platform/observability/README.md`.
+  - alteracoes em logging, correlacao, Zero-PII, `IMetricsRecorder`, alertas operacionais/Telegram ou `/health` -> aplique `platform-observability` e valide contra `api/docs/platform/observability/README.md`.
 
 ### 3. Revisao Arquitetural, Confiabilidade e Invariantes
 Leia `references/architecture-review.md` e verifique:
@@ -53,7 +53,7 @@ Leia `references/architecture-review.md` e verifique:
 ### 4. Auditoria de Alinhamento e Lag de Documentacao (Obrigatorio)
 Leia `references/documentation-alignment.md` e compare **as mudancas feitas no codigo** contra a documentacao existente no repositorio:
 - identifique **ausencia de documentacao** (ex.: nova regra de negocio, endpoint, erro publico, evento, tabela/coluna, shim de compatibilidade, variavel de ambiente ou suite de integracao sem o documento correspondente);
-- identifique **lag/drift de documentacao** (ex.: o codigo alterou comportamento, contrato, invariante, schema, guard ou limite, mas `docs/<modulo>/`, `docs/specs/`, `docs/database/schema.md`, `docs/architecture/compatibility.md`, `docs/integrations/`, `docs/configuration.md`, `.env.exemple`, `docs/tests/` ou `api/src/modules/<modulo>/AGENTS.md` continuam descrevendo o comportamento antigo).
+- identifique **lag/drift de documentacao** (ex.: o codigo alterou comportamento, contrato, invariante, schema, guard ou limite, mas `api/docs/<modulo>/`, `api/docs/specs/`, `api/docs/database/schema.md`, `api/docs/architecture/compatibility.md`, `api/docs/integrations/`, `api/docs/configuration.md`, `.env.exemple`, `api/docs/tests/` ou `api/src/modules/<modulo>/AGENTS.md` continuam descrevendo o comportamento antigo).
 - reporte cada ausencia ou lag apontando o arquivo de codigo alterado, o documento faltante ou desatualizado e o trecho/contrato que ficou divergente.
 
 ## Padrao de Cada Achado

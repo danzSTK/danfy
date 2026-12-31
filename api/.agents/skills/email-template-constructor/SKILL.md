@@ -10,9 +10,9 @@ os schemas Zod, o HTML versionado e a documentação como um único contrato.
 
 ## Fluxo Obrigatório
 
-1. Ler `docs/notifications/email-templates/template-model.md`.
-2. Ler `docs/notifications/email-templates/design-system.md` por completo.
-3. Ler a documentação da chave em `docs/notifications/email-templates/`.
+1. Ler `api/docs/notifications/email-templates/template-model.md`.
+2. Ler `api/docs/notifications/email-templates/design-system.md` por completo.
+3. Ler a documentação da chave em `api/docs/notifications/email-templates/`.
 4. Inspecionar o contrato em
    `api/src/modules/notifications/domain/templates/email-template.contract.ts` e
    o schema em

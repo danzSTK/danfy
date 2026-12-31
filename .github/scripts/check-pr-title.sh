@@ -2,7 +2,7 @@
 # Valida o titulo da PR (Conventional Commits) e o tipo contra os arquivos alterados.
 #
 # O titulo da PR vira o commit do squash em develop; o Release Please le esse tipo
-# para calcular a versao do produto (ver docs/platform/standards/commits-and-versioning.md).
+# para calcular a versao do produto (ver docs/standards/commits-and-versioning.md).
 #
 # Uso: PR_TITLE='<titulo>' check-pr-title.sh [arquivo-com-lista-de-arquivos]
 #   Sem argumento, ou com `-`, a lista (um caminho por linha) vem da entrada padrao.

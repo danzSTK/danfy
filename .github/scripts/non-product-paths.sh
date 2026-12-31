@@ -11,6 +11,7 @@ NON_PRODUCT_PATHS=(
   '.github/*'
   '.agents/*'
   '.claude/*'
+  'api/docs/*'
   'api/.agents/*'
   'api/.claude/*'
   'web/docs/*'

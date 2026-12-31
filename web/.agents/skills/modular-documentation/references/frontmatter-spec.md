@@ -54,4 +54,4 @@ superseded-by: ./nova-decisao.md        # obrigatório quando decision-status: s
 
 ### `related`
 - Lista de links relativos válidos **dentro de `web/`**.
-- **Nunca** coloque caminhos que saem de `web/` (como `../../../../docs/...`) em `related`. Para contratos do backend, cite no corpo ou em tabelas o caminho `../docs/<caminho>` (relativo a `web/`), em texto e sem link Markdown.
+- **Nunca** coloque caminhos que saem de `web/` (como `../../../../api/docs/...`) em `related`. Para contratos do backend, cite no corpo ou em tabelas o caminho `../api/docs/<caminho>` (relativo a `web/`), em texto e sem link Markdown.

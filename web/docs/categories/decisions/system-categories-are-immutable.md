@@ -23,5 +23,5 @@ Centralizar a regra de elegibilidade nos predicados `canManageCategory(category)
 ## Consequência
 
 - Previne tentativas inválidas antes da chamada HTTP, mantendo o backend como fonte final de validação.
-- Centraliza a regra entre a versão desktop (`CategoryRow`) e a versão mobile (`CategoryMobileItem`).
-- Exige manter os predicados alinhados caso novos tipos gerenciáveis (como `INVESTMENT`) sejam expostos futuramente na tela.
+- Centraliza a regra entre a versão desktop (`CategoryParentRow`/`CategoryChildRow`) e a versão mobile (`CategoryMobileCard`), ambas usando o mesmo `CategoryActionsMenu`.
+- Exige manter os predicados alinhados caso novos tipos gerenciáveis (como `INVESTMENT`) sejam expostos na tela.

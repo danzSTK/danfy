@@ -6,15 +6,18 @@ Template base para criação de novos módulos de domínio em `src/features/<mod
 
 1. Copie esta pasta `_template` e renomeie para o nome do módulo (ex.: `budgets`, `dashboard`).
 2. Crie o `AGENTS.md` local seguindo `.agents/skills/modular-documentation/references/module-agents-template.md`.
-3. Crie a documentação viva do módulo em `docs/<modulo>/` (`README.md`, `concepts/`, `flows/`, `decisions/`, `components/`, `reference/`) e registre-o em `docs/README.md` e `AGENTS.md` raiz.
+3. Crie a documentação viva do módulo em `docs/<modulo>/` (`README.md`, `concepts/`, `flows/`, `decisions/`, `components/`, `reference/`) e registre-o em `docs/README.md` e na tabela de roteamento de `AGENTS.md` (de `web/`), além da lista de módulos em "Project Context" do mesmo arquivo.
 4. Exponha apenas a API pública intencional do módulo em `index.ts` (não exporte internos, stores privadas ou helpers one-off).
 
 ## Estrutura Recomendada
 
+O template traz exemplos apenas em `api/`, `components/organisms/`, `hooks/`, `stores/` e `types/`; as demais pastas são criadas conforme a necessidade do módulo.
+
 ```text
 <modulo>/
-├── AGENTS.md           # Instruções locais, docs obrigatórios e invariantes
-├── index.ts            # API pública do módulo para consumo cross-feature
+├── AGENTS.md           # Instruções locais, docs obrigatórios e invariantes (crie; não vem no template)
+├── CLAUDE.md           # Shim com apenas `@AGENTS.md` (crie; não vem no template)
+├── index.ts            # API pública do módulo para consumo cross-feature (crie; não vem no template)
 ├── api/                # Queries e mutations (TanStack Query)
 ├── components/         # Componentes organizados por Atomic Design
 │   ├── atoms/

@@ -2,7 +2,7 @@
 area: auth
 type: decision
 status: current
-last_reviewed: 2026-11-24
+last_reviewed: 2026-12-31
 decision-id: DEC-AUTH-005
 decision-status: accepted
 related:
@@ -23,7 +23,9 @@ recursos financeiros antes de confirmar o email viola o contrato backend.
 
 `PENDING_EMAIL_VERIFICATION` permanece autenticado e pode acessar perfil,
 confirmação e reenvio. Guards direcionam recursos protegidos à página pendente.
-Erros `EMAIL_VERIFICATION_REQUIRED` disparam sincronização do usuário e redirect.
+Erros `403 EMAIL_VERIFICATION_REQUIRED` são interceptados pelo client Axios, que
+dispara o evento `auth:email-verification-required`; `AppRoutes` então
+sincroniza o usuário por `GET /users/me` e, se ele estiver pendente, redireciona.
 
 ## Consequência
 

@@ -2,7 +2,7 @@
 area: fiscal-notes
 type: flow
 status: current
-last_reviewed: 2026-12-01
+last_reviewed: 2026-12-31
 related:
   - ../README.md
   - ../concepts/nfce-ce-and-shopping-list.md
@@ -60,7 +60,7 @@ flowchart TD
    - Solicita câmera traseira (`facingMode: { ideal: 'environment' }`) em contexto seguro (`HTTPS` ou `localhost`).
    - Executa `detector.detect(video)` via `requestAnimationFrame` com throttle de `250 ms` (`FISCAL_NOTE_QR_SCANNER_THROTTLE_MS`) e guard de concorrência.
    - Ao ler o primeiro QR Code não vazio, ativa a trava single-shot (`status = 'paused'`) evitando chamadas duplicadas; oferece controles de troca de câmera e lanterna (`torch`) quando suportados e botões de fallback imediato para **Foto** ou **Manual** em erros de permissão/hardware/contexto inseguro.
-3. **Aba `image` (`FiscalNoteImageUploadPane`):** aceita `PNG`, `JPEG` ou `WebP` até `10 MB` (`FISCAL_NOTE_MAX_IMAGE_SIZE_BYTES`) por clique ou drag-and-drop e decodifica localmente via `decodeQrCodeFromImageFile`.
+3. **Aba `image` (`FiscalNoteImageUploadPane`):** aceita qualquer arquivo `image/*` (a mensagem de ajuda cita PNG, JPEG ou WebP) até `10 MB` (`FISCAL_NOTE_MAX_IMAGE_SIZE_BYTES`) por clique ou drag-and-drop e decodifica localmente via `decodeQrCodeFromImageFile`.
 4. **Aba `manual` (`FiscalNoteAccessKeyField`):** aceita URL do QR Code, payload `p` ou chave numérica de 44 dígitos (exibida em blocos de 4 dígitos).
 5. Toda entrada passa por validação estrutural em `parseFiscalNoteInput` antes do request HTTP (sem bloqueio client-side de UF); falhas locais mantêm o usuário na Etapa 1, enquanto UFs não habilitadas recebem `422 FISCAL_NOTE_UNSUPPORTED_UF` do backend.
 
@@ -70,7 +70,7 @@ flowchart TD
 - Em `FiscalNotesRoutePage` (`/fiscal-notes`), `openTransactionInPage` fecha o leitor e navega para `/transactions?openTransaction=<existingTransactionId>`.
 
 ### Etapa 2B — Importação com Staging de Anexos (`mode === 'import'`)
-1. O formulário (`fiscalNoteImportSchema`) é pré-preenchido com `suggestedTransaction` (`amountCents`, `date`, `description`, `status: 'EFFECTIVE'`), `accountId` padrão (se existir conta não arquivada com `isDefault`) e `categoryId` de despesa. Se `fiscalNote.payableAmountCents === 0`, um aviso orienta o usuário e o schema exige `amountCents >= 1`.
+1. O formulário (`fiscalNoteImportSchema`) é pré-preenchido com `suggestedTransaction` (`amountCents`, `date`, `description`, `status: 'EFFECTIVE'`), `accountId` padrão (se existir conta não arquivada com `isDefault`); a categoria de despesa começa vazia e o usuário precisa escolhê-la (`categoryId` é obrigatório). O formulário também traz a chave *Situação* (*Foi paga* = `EFFECTIVE` / *Pendente* = `PENDING`). Se `fiscalNote.payableAmountCents === 0`, um aviso orienta o usuário e o schema exige `amountCents >= 1`.
 2. O slot `renderAttachmentsField` renderiza `TransactionStagedAttachmentsField` (até 3 arquivos `PNG`/`JPEG`/`WebP` de até 5 MB com preview e reordenação).
 3. Ao confirmar, `useImportFiscalNote` envia `POST /fiscal-notes/import` com `{ input, accountId, categoryId, amountCents, date, description, status }` (sem enviar itens).
 4. Em `201 Created`, `onAfterImport(result)` envia os arquivos em staging via `uploadTransactionAttachments(result.transaction.id, files)`. Se o upload dos comprovantes falhar, um toast destrutivo avisa que **a despesa e a NFC-e foram salvas** e o sheet **fecha mesmo assim** para evitar duplicação acidental.
@@ -100,8 +100,8 @@ flowchart TD
 
 | Operação | Autenticação | Contrato relevante | Efeito / Cache | Erros e recuperação | Fonte |
 | --- | --- | --- | --- | --- | --- |
-| `POST /fiscal-notes/preview` | Cookie HttpOnly | `{ input }` | Mutation `retry: false`; sem cache persistido | `400`, `404`, `409`, `422`, `429`/`503` (countdown), `502`/`504` (`fiscal-notes.preview`) | `../docs/fiscal-notes/reference/http-and-error-contracts.md` |
-| `POST /fiscal-notes/import` | Cookie HttpOnly | `{ input, accountId, categoryId, amountCents?, date?, description?, status? }` | `setQueryData(byTransaction(tx.id))` + `setQueryData(detail(note.id))`, invalida `lists()`, `['transactions']`, `['accounts']`, `['dashboard']` | `applyApiFieldErrors`, `409` duplicata, `ApiErrorAlert` (`fiscal-notes.import`) | `../docs/fiscal-notes/flows/import-link-and-lifecycle.md` |
-| `POST /transactions/:id/fiscal-note` | Cookie HttpOnly | `{ input }` em `EXPENSE` sem nota | `setQueryData(byTransaction(id))` + `setQueryData(detail(note.id))`, invalida `lists()`, `['transactions']` e `['transactions', 'detail', id]` | `409` duplicata / já possui nota / tipo inválido, `ApiErrorAlert` (`fiscal-notes.link`) | `../docs/fiscal-notes/flows/import-link-and-lifecycle.md` |
-| `GET /transactions/:id/fiscal-note` | Cookie HttpOnly | Somente quando `hasFiscalNote === true` | `['fiscal-notes', 'transaction', id]` (`staleTime: 5 min`, sem retry em `404`) | `ApiErrorAlert` + retry (`fiscal-notes.get`) | `../docs/fiscal-notes/reference/http-and-error-contracts.md` |
-| `DELETE /transactions/:id/fiscal-note` | Cookie HttpOnly | Path `:id`; preserva transação e libera chave | `removeQueries(byTransaction(id))`, invalida `lists()`, `details()`, `['transactions']` e `['transactions', 'detail', id]` | `ApiErrorAlert` no `FiscalNoteUnlinkDialog` (`fiscal-notes.unlink`) | `../docs/fiscal-notes/flows/import-link-and-lifecycle.md` |
+| `POST /fiscal-notes/preview` | Cookie HttpOnly | `{ input }` | Mutation `retry: false`; sem cache persistido | `400`, `404`, `409`, `422`, `429`/`503` (countdown), `502`/`504` (`fiscal-notes.preview`) | `../api/docs/integrations/fiscal-notes/README.md` |
+| `POST /fiscal-notes/import` | Cookie HttpOnly | `{ input, accountId, categoryId, amountCents, date, description, status }` | `setQueryData(byTransaction(tx.id))` + `setQueryData(detail(note.id))`, invalida `lists()`, `['transactions']`, `['accounts']`, `['dashboard']`, `['budgets']` | `applyApiFieldErrors`, `409` duplicata, `ApiErrorAlert` (`fiscal-notes.import`) | `../api/docs/integrations/fiscal-notes/README.md` |
+| `POST /transactions/:id/fiscal-note` | Cookie HttpOnly | `{ input }` em `EXPENSE` sem nota | `setQueryData(byTransaction(id))` + `setQueryData(detail(note.id))`, invalida `lists()`, `['transactions']` e `['transactions', 'detail', id]` | `409` duplicata / já possui nota / tipo inválido, `ApiErrorAlert` (`fiscal-notes.link`) | `../api/docs/integrations/fiscal-notes/README.md` |
+| `GET /transactions/:id/fiscal-note` | Cookie HttpOnly | Somente quando `hasFiscalNote === true` | `['fiscal-notes', 'transaction', id]` (`staleTime: 5 min`, sem retry em `404`) | `ApiErrorAlert` + retry (`fiscal-notes.get`) | `../api/docs/integrations/fiscal-notes/README.md` |
+| `DELETE /transactions/:id/fiscal-note` | Cookie HttpOnly | Path `:id`; preserva transação e libera chave | `removeQueries(byTransaction(id))`, invalida `lists()`, `details()`, `['transactions']` e `['transactions', 'detail', id]` | `ApiErrorAlert` no `FiscalNoteUnlinkDialog` (`fiscal-notes.unlink`) | `../api/docs/integrations/fiscal-notes/README.md` |

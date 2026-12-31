@@ -2,7 +2,7 @@
 area: auth
 type: flow
 status: current
-last_reviewed: 2026-12-10
+last_reviewed: 2026-12-31
 related:
   - ../README.md
   - ../decisions/separate-profile-operations.md
@@ -14,9 +14,10 @@ related:
 # Gerenciar perfil, username e avatar
 
 `/settings/account` carrega `GET /users/me`. Nomes e username têm formulários
-separados; availability é feedback preventivo e 409 continua autoridade. Avatar
-passa por seleção/câmera, crop e validação antes do multipart. Remoção é
-idempotente. Sucessos atualizam store/query imediatamente e invalidam perfil.
+separados; availability é feedback preventivo (consulta após debounce de 700 ms) e
+409 continua autoridade. Avatar passa por seleção/câmera, validação local (JPEG,
+PNG ou WebP de até 10 MB) e crop; o cliente gera um WebP 512×512 que segue no
+multipart (o backend aceita até 5 MB). Remoção é idempotente. Sucessos atualizam store/query imediatamente e invalidam perfil.
 
 Perfil trata `USER_UPDATE_INPUT_VOID`/`INVALID_USER`; username trata
 `INVALID_USERNAME_FORMAT`/`USERNAME_ALREADY_EXISTS`; avatar trata tamanho,
@@ -39,9 +40,9 @@ segue aplicado ao campo como rede de segurança
 
 | Operação | Autenticação | Contrato relevante | Efeito/cache | Erros e recuperação | Fonte |
 | --- | --- | --- | --- | --- | --- |
-| `GET /users/me` | cookie | perfil + `avatarUrl` | fonte da página/shell | alert/retry | `backend/docs/integrations/auth/get-me.md` |
-| `PATCH /users/me` | cookie | somente nomes alterados; `firstName` 2–50 com regex do backend, `lastName` 2–255 | substitui perfil em cache/store | field errors (`VALIDATION_ERROR`) | `backend/docs/integrations/users/update-user-profile.md` |
-| `GET /users/usernames/:username/availability` | cookie | boolean de disponibilidade | query curta | permitir nova checagem | `backend/docs/integrations/users/update-username.md` |
+| `GET /users/me` | cookie | perfil + `avatarUrl` | fonte da página/shell | alert/retry | `../api/docs/integrations/auth/get-me.md` |
+| `PATCH /users/me` | cookie | somente nomes alterados; `firstName` 2–50 com regex do backend, `lastName` 2–255 | substitui perfil em cache/store | field errors (`VALIDATION_ERROR`) | `../api/docs/integrations/users/update-user-profile.md` |
+| `GET /users/usernames/:username/availability` | cookie | boolean de disponibilidade | query curta | permitir nova checagem | `../api/docs/integrations/users/update-username.md` |
 | `PUT /users/me/username` | cookie | username | substitui perfil | 409/formato/429 | mesma fonte |
-| `PUT /users/me/avatar` | cookie multipart | file até 5 MB | atualiza `avatarUrl` | tamanho/formato/processamento | `backend/docs/integrations/users/update-user-avatar.md` |
-| `DELETE /users/me/avatar` | cookie | sem body, idempotente | define avatar null | 429/401 | `backend/docs/integrations/users/remove-user-avatar.md` |
+| `PUT /users/me/avatar` | cookie multipart | file até 5 MB | atualiza `avatarUrl` | tamanho/formato/processamento | `../api/docs/integrations/users/update-user-avatar.md` |
+| `DELETE /users/me/avatar` | cookie | sem body, idempotente | define avatar null | 429/401 | `../api/docs/integrations/users/remove-user-avatar.md` |

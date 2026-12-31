@@ -1,7 +1,7 @@
 # Danfy Email Design System
 
 Use esta referência junto da documentação oficial em
-`docs/notifications/email-templates/design-system.md`. A documentação oficial é
+`api/docs/notifications/email-templates/design-system.md`. A documentação oficial é
 a fonte canônica; este arquivo contém o checklist mínimo necessário durante a
 construção.
 

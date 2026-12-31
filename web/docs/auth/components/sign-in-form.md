@@ -2,7 +2,7 @@
 area: auth
 type: component
 status: current
-last_reviewed: 2026-12-10
+last_reviewed: 2026-12-31
 related:
   - ../README.md
   - ../flows/sign-in.md
@@ -15,8 +15,8 @@ related:
 
 ## Próprios
 
-- `SignInForm` (organism): dono do RHF, field errors (`400 VALIDATION_ERROR` em `email`/`password`), mutation, redirect e do consumo único do `SignInNotice` pendente (`useSignInNoticeStore.consumeNotice`); envia só `{ email, password }`.
-- `LoginPage` (template atual): escolhe modo sign-in/sign-up e compõe o card.
+- `SignInForm` (organism): dono do RHF, field errors (`400 VALIDATION_ERROR` em `email`/`password`), mutation e do consumo único do `SignInNotice` pendente (`useSignInNoticeStore.consumeNotice`); envia só `{ email, password }`. Não navega: ao entrar o usuário no store, o `PublicRoute` (`src/app/routes/index.tsx`) desmonta o formulário e conclui o login.
+- `LoginPage` (template): escolhe o modo sign-in/sign-up (`/sign-in`, `/sign-up`) e compõe o card.
 
 ## Reutilizados
 
@@ -28,6 +28,7 @@ related:
 ## Dados e limites
 
 `signInSchema` mantém política deliberadamente simples. `useSignIn` possui os
-side effects de API/store; apresentação não acessa Axios diretamente. O fluxo
-depende de `resolvePostAuthRoute` e do contrato de sessão compartilhado com
-OAuth, verificação de email e authenticated shell.
+side effects de API/store (`POST /auth/sign-in`, `GET /users/me`, `setAuth` e
+toast); apresentação não acessa Axios diretamente. O destino pós-login depende
+de `resolvePostAuthRoute` (usada pelo `PublicRoute`) e do contrato de sessão
+compartilhado com OAuth, verificação de email e authenticated shell.

@@ -46,4 +46,4 @@ DTO validation errors should use `VALIDATION_ERROR`:
 }
 ```
 
-Document new frontend-visible codes in `docs/integrations/errors.md` when the platform starts exposing them.
+Document new frontend-visible codes in `api/docs/integrations/errors.md` when the platform starts exposing them.

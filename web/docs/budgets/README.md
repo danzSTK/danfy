@@ -2,7 +2,7 @@
 area: budgets
 type: index
 status: current
-last_reviewed: 2026-12-09
+last_reviewed: 2026-12-31
 related:
   - ../README.md
   - ../architecture/module-boundaries.md
@@ -36,7 +36,7 @@ Todo o código proprietário reside em `src/features/budgets/`, com API pública
 - [Arquitetura de Componentes de Orçamentos](./components/budget-components.md) — Árvore Atomic Design (`BudgetPacingBadge`, `BudgetProgressBar`, `BudgetSummaryHero`, `DashboardBudgetsWidget`, `BudgetItemCard`, `BudgetFormSheet`, `BudgetDeleteDialog`, `CopyBudgetsDialog`, `BudgetsPage`), API pública `index.ts`, donos de estado e schema Zod.
 
 ### Referência (`reference/`)
-- [API, Rotas, Query Keys, Invalidações e Erros de `budgets`](./reference/api-and-contracts.md) — Os 5 endpoints `/budgets`, objetos discriminados de resumo (`budget.summary.*`), query keys, invalidações cross-feature por prefixo literal (`['budgets']`) e catálogo dos 9 códigos `BUDGET_*` + 4 códigos `CATEGORY_*`.
+- [API, Rotas, Query Keys, Invalidações e Erros de `budgets`](./reference/api-and-contracts.md) — Os 5 endpoints `/budgets`, objetos discriminados de resumo (`budget.summary.*`), query keys, invalidações cross-feature por prefixo literal (`['budgets']`) e catálogo dos 9 códigos de orçamento (`INVALID_BUDGET` + `BUDGET_*`) e dos 4 códigos `CATEGORY_*`.
 
 ## Fronteiras e Dependências
 
@@ -55,14 +55,14 @@ Todo o código proprietário reside em `src/features/budgets/`, com API pública
 ## Estado Atual de Implementação
 
 ### Implementado e Documentado
-- [x] Rota privada `/budgets` (`BudgetsRoutePage` + `BudgetsPage`) com sincronização de competência em `?month=YYYY-MM` e resolução timezone-safe do mês corrente pelo backend (`users.timezone`).
-- [x] Hero adaptativo `BudgetSummaryHero` discriminando `budget.summary.current` (Safe-to-Spend + projeção + reserva `INVESTMENT` separada), `budget.summary.past` (fechamento histórico) e `budget.summary.future` (planejamento).
+- [x] Rota privada `/budgets` (`BudgetsRoutePage` + `BudgetsPage`) com sincronização de competência em `?month=YYYY-MM` (seletor de mês e botões `Mês anterior` / `Próximo mês`) e resolução timezone-safe do mês corrente pelo backend (`users.timezone`).
+- [x] Hero adaptativo `BudgetSummaryHero` discriminando `budget.summary.current` (Safe-to-Spend + projeção + reserva `INVESTMENT` separada), `budget.summary.past` (fechamento: economia ou estouro líquido) e `budget.summary.future` (saldo planejado).
 - [x] Lista hierárquica (`BudgetItemCard`) sem cards aninhados, ordenação padrão por urgência de Pacing com seletor (`pacing`, `category`, `consumed`), filtros por status com contadores e barra em 2 camadas (`BudgetProgressBar`) com marcador do dia em `CURRENT`.
 - [x] CRUD completo (`BudgetFormSheet` com dica preventiva de teto hierárquico e `BudgetDeleteDialog` sem afetar transações) e trava suave de edição retroativa em `PAST`.
 - [x] Cópia mensal idempotente (`CopyBudgetsDialog` → `POST /budgets/copy`) com relatório detalhado de `copied[]` e `skipped[]`.
 - [x] `DashboardBudgetsWidget` sincronizado com `selectedPeriod` na Dashboard e promoção de Orçamentos na barra inferior mobile (`Contas` movido para o menu `Mais`).
-- [x] Catálogo de 9 códigos `BUDGET_*` + 4 códigos `CATEGORY_*` com formatação PT-BR rica em `src/shared/errors/`, fluxo de merge para `CATEGORY_HAS_BUDGETS` em `CategoryDeleteDialogs` e invalidação cross-module de `['budgets']`.
+- [x] Catálogo de 9 códigos de orçamento (`INVALID_BUDGET` + `BUDGET_*`) e 4 códigos `CATEGORY_*` com formatação PT-BR rica em `src/shared/errors/`, fluxo de merge para `CATEGORY_HAS_BUDGETS` em `CategoryDeleteDialogs` e invalidação cross-module de `['budgets']`.
 
 ### Gaps Conhecidos / Pendente
-- [ ] Edição de `users.timezone` nas preferências do usuário (campo somente leitura na V1 do backend; apenas tipado como `timezone?: string` em `User`).
-- [ ] Rollover automático de sobras/estouros entre meses e série histórica multi-mês (fora de escopo da V1).
+- [ ] Edição de `users.timezone`: o backend devolve o campo somente leitura em `GET /users/me` (`../api/docs/integrations/users/README.md`) e o frontend apenas o tipa como `timezone?: string` em `User`, sem tela de edição.
+- [ ] Rollover de sobras/estouros entre meses e série histórica multi-mês: não existem; a cópia mensal repete exatamente o `limitCents` da origem.

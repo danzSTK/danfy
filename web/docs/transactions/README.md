@@ -2,7 +2,7 @@
 area: transactions
 type: index
 status: current
-last_reviewed: 2026-12-24
+last_reviewed: 2026-12-31
 related:
   - ../README.md
   - ../architecture/module-boundaries.md
@@ -57,14 +57,14 @@ Todo o código proprietário reside em `src/features/transactions/`, com instru�
 - [Galeria de Anexos, Staging e Lightbox](./components/attachment-gallery-and-viewer.md) — Composição da galeria viva, staging de criação e visualizador com zoom/pan.
 
 ### Referência (`reference/`)
-- [API, Rotas, Query Keys, Erros e Gaps](./reference/api-and-contracts.md) — Matriz completa dos 10 endpoints próprios + endpoints cross-feature, códigos de erro e gaps observados no código.
+- [API, Rotas, Query Keys, Erros e Gaps](./reference/api-and-contracts.md) — Matriz completa dos 11 endpoints próprios + endpoints cross-feature, chaves de cache e invalidações, códigos de erro e gaps observados no código.
 
 ## Fronteiras e Dependências
 
 - **Código proprietário:** `src/features/transactions/`
 - **API pública (`src/features/transactions/index.ts`):** exporta `BalanceAdjustmentSheet`, `BalanceAdjustmentSheetState`, `BalanceAdjustmentMode`, `TransactionAccountSelect`, `TransactionCategorySelect`, `TransactionStagedAttachmentsField`, `StagedTransactionAttachment`, `uploadTransactionAttachments`, `TRANSACTION_QUERY_KEYS` e `ATTACHMENT_MAX_FILES`.
 - **Dependências de entrada:** `api` e `AuthAppShell` de `auth` (`DT-01`, `DT-02`); `useAccounts`, `useAccountSummary`, `ACCOUNT_QUERY_KEYS`, `AccountIdentity` e `Account` de `accounts`; `useCategories`, `Category`, `CategoryTreeItem`, `CategoryCombobox`, `CategoryVisualBadge` e utilitários de árvore/herança exclusivamente via API pública `@/features/categories`; `FiscalNoteBadge`, `FiscalNoteSummaryCard`, `FiscalNoteReaderSheet`, `FiscalNoteDetailsSheet`, `FiscalNoteUnlinkDialog`, `useTransactionFiscalNote`, `FISCAL_NOTES_QUERY_KEYS` e tipos `FiscalNote*` via API pública `@/features/fiscal-notes`.
-- **Consumidores cross-feature e de rota:** `AccountsPage` (`BalanceAdjustmentSheet` via `@/features/transactions`), `FiscalNotesRoutePage` em `src/app/pages/` (seletores, staging/upload de anexos e `TRANSACTION_QUERY_KEYS` via `@/features/transactions`), `AccountCard` (`useTransactions` e `TransactionView`) e `DashboardPage` (em `auth`).
+- **Consumidores cross-feature e de rota:** `AccountsPage` (`BalanceAdjustmentSheet` via `@/features/transactions`), `FiscalNotesRoutePage` em `src/app/pages/` (seletores, staging/upload de anexos e `TRANSACTION_QUERY_KEYS` via `@/features/transactions`), `AccountCard` (`useTransactions` e `TransactionView`), `DashboardPage` e `dashboardTransactions.utils.ts` (em `auth`, via caminhos internos de `transactions`).
 
 ## Estado Atual de Implementação
 
@@ -73,13 +73,14 @@ Todo o código proprietário reside em `src/features/transactions/`, com instru�
 - [x] Listagem paginada com filtros sincronizados na URL (incluindo `includeSubcategories` para categorias pai), agrupamento por dia (`dd/MM/yyyy`), tabela desktop e cards mobile com exibição `Pai › Subcategoria` e herança visual.
 - [x] Seletor pesquisável hierárquico (`CategoryCombobox` via `@/features/categories`) no formulário, no sheet de filtros e no slot de NFC-e.
 - [x] KPIs adaptativos (`transaction_summary.overview` com 4 cards; `transaction_summary.type` com 3 cards) e trilha com scroll horizontal responsivo.
-- [x] Criação e edição (`INCOME`, `EXPENSE`, `TRANSFER`, `ADJUSTMENT`), confirmação de `PENDING` e exclusão de lançamentos elegíveis com invalidação conjunta de `transactions` e `accounts`.
+- [x] Criação e edição (`INCOME`, `EXPENSE`, `TRANSFER`, `ADJUSTMENT`), confirmação de `PENDING` e exclusão de lançamentos elegíveis com invalidação conjunta de `transactions`, `accounts` e `budgets`.
 - [x] Reajuste de saldo completo (`BalanceAdjustmentSheet` com modo por saldo alvo `POST /transactions/balance-adjustments` e ajuste manual `POST /transactions` `type=ADJUSTMENT`) e visão `ADJUSTMENT` (`?view=ADJUSTMENT`, `?create=ADJUSTMENT`).
 - [x] Galeria de anexos em detalhes e edição, staging em criação, reordenação otimista dual e lightbox com zoom/pan/teclado.
 - [x] Integração NFC-e (SEFAZ multi-UF) via `@/features/fiscal-notes`: indicador `hasFiscalNote` (`FiscalNoteBadge`), atalho **"Ler NFC-e"** (`?create=FISCAL_NOTE`, barra de ações e `TransactionFormSheet`), deep-link `?openTransaction=<id>` com sincronização automática de período, importação com staging de anexos, vínculo em despesa existente, consulta lazy no `TransactionDetailsSheet`, tipo imutável na edição (exibido como informação fixa) e aviso de remoção sincronizada no `TransactionDeleteDialog`.
 
 ### Gaps Conhecidos / Pendente
-- [ ] `TransactionAttachmentsGallery` usa `enabled: isEligible` em vez de condicionar também a `attachmentsCount > 0` em detalhes, e ainda não exibe `ApiErrorAlert` para falhas da query de listagem de anexos.
+- [ ] `TransactionAttachmentsGallery` usa `enabled: isEligible` em vez de condicionar também a `attachmentsCount > 0` em detalhes, e não exibe `ApiErrorAlert` para falhas da query de listagem de anexos.
 - [ ] Exclusão de anexo no menu `...` executa imediatamente sem modal de confirmação prévia.
+- [ ] Falha ao excluir uma transação aparece em duas superfícies: `ApiErrorAlert` no `TransactionDeleteDialog` e toast disparado por `useDeleteTransaction`.
 - [ ] `useTransaction(id)` está exportado em `api/queries.ts` sem consumidor ativo na UI (`getTransactionById` já é usado em `TransactionsPage` para recuperar despesa duplicada de NFC-e); `TransactionsPage` passa `isMutating = false` fixo para `TransactionsTable`.
 - [ ] Exports públicos de `queries`/`urlUtils` ainda são importados por caminho interno em consumidores legados (`DT-03`).

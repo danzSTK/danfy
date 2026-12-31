@@ -39,10 +39,10 @@ modules/<nome>/
 │   └── dto/
 ├── <nome>.module.ts
 ├── AGENTS.md   # OBRIGATÓRIO: instruções locais do módulo (fonte única de verdade)
-└── CLAUDE.md   # OBRIGATÓRIO: conteúdo exato `@AGENTS.md` (faz o Claude Code carregar o AGENTS.md local)
+└── CLAUDE.md   # OBRIGATÓRIO: conteúdo exato `@AGENTS.md` (para ferramentas que não leem AGENTS.md)
 ```
 
-> **Bloqueante:** um módulo novo não está pronto sem `AGENTS.md` e `CLAUDE.md`. Use os `AGENTS.md` de módulos existentes como modelo (`Documentação Obrigatória`, `Superfície do Módulo`, `Regras de Fronteira`, `Regras de Domínio e Invariantes`), apontando para `docs/<modulo>/` e `docs/specs/<modulo>/`. Nunca coloque regras no `CLAUDE.md` do módulo: ele só importa o `AGENTS.md`.
+> **Bloqueante:** um módulo novo não está pronto sem `AGENTS.md` e `CLAUDE.md`. Use os `AGENTS.md` de módulos existentes como modelo (`Documentação Obrigatória`, `Superfície do Módulo`, `Regras de Fronteira`, `Regras de Domínio e Invariantes`), apontando para `api/docs/<modulo>/` e `api/docs/specs/<modulo>/`. Nunca coloque regras no `CLAUDE.md` do módulo: ele só importa o `AGENTS.md`.
 
 ## Regras de implementação
 

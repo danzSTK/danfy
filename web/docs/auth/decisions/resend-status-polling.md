@@ -2,7 +2,7 @@
 area: auth
 type: decision
 status: current
-last_reviewed: 2026-11-24
+last_reviewed: 2026-12-31
 decision-id: DEC-AUTH-006
 decision-status: accepted
 related:
@@ -21,7 +21,7 @@ Sem consultar o status operacional do reenvio, a página `/email-verification-pe
 
 ## Decisão
 
-Consultar `GET /auth/email-verification/resend/status` via polling no TanStack Query enquanto o usuário permanecer na página pendente. Inicializar a contagem regressiva a partir do `Retry-After` / `retryAfterSeconds` do backend e redirecionar automaticamente para `/dashboard` ao receber `ALREADY_VERIFIED`.
+Consultar `GET /auth/email-verification/resend/status` via polling no TanStack Query (a cada 5 s) enquanto o usuário permanecer na página pendente. Inicializar a contagem regressiva a partir do `Retry-After` / `retryAfterSeconds` do backend e, ao receber `ALREADY_VERIFIED`, reler o usuário e seguir automaticamente (por padrão, para `/dashboard`).
 
 ## Consequência
 

@@ -2,7 +2,7 @@
 area: transactions
 type: component
 status: current
-last_reviewed: 2026-12-24
+last_reviewed: 2026-12-31
 related:
   - ../README.md
   - ../flows/list-filter-and-kpis.md
@@ -23,7 +23,7 @@ Este documento detalha a composição dos componentes de `/transactions`, o owne
 ## Árvore de Componentes (Atomic Design)
 
 ```text
-DashboardPage (src/features/auth/components/pages/DashboardPage.tsx)
+DashboardPage (src/features/auth/components/templates/DashboardPage.tsx)
 └── PendingAlertsGrid
     └── PendingAlertCard
         └── Link -> /transactions (montado por buildPendingDashboardTransactionsUrl)
@@ -31,10 +31,12 @@ DashboardPage (src/features/auth/components/pages/DashboardPage.tsx)
 TransactionsPage (pages/TransactionsPage.tsx)
 ├── AuthAppShell (cross-feature: auth)
 ├── Header & Toolbar
-│   ├── View tabs / filtro rápido de visão (ALL | INCOME | EXPENSE | TRANSFER | ADJUSTMENT)
-│   ├── Busca textual (com debounce local) + filtro de período/status/conta/categoria
+│   ├── MonthYearPicker + botões de mês anterior/próximo (shared)
+│   ├── TransactionTypeSelect (molecules/)        [seletor de visão: ALL | INCOME | EXPENSE | TRANSFER | ADJUSTMENT]
+│   ├── ExpandableSearch (shared)                 [busca com debounce de 300 ms; no mobile, MobileTransactionsSearchHeader]
 │   ├── Botão "Ler NFC-e" (desktop nas visões ALL/EXPENSE e item no menu mobile "...")
-│   └── TransactionCreateButton (molecules/)
+│   ├── Botão de filtros (desktop) / menu "Mais opções" (mobile)
+│   └── TransactionCreateButton (molecules/)      [somente nas visões EXPENSE | INCOME | TRANSFER | ADJUSTMENT]
 ├── TransactionsKpiGrid (organisms/)
 │   └── KpiScrollTrack
 │       └── TransactionKpiCard (molecules/) × 3 ou 4
@@ -50,11 +52,10 @@ TransactionsPage (pages/TransactionsPage.tsx)
 │       │   ├── TransactionAttachmentBadge (atoms/)
 │       │   ├── FiscalNoteBadge (cross-feature: fiscal-notes)
 │       │   └── TransactionActionsMenu            [inclui "Vincular NFC-e" se EXPENSE sem nota]
-│       └── TransactionMobileItem (mobile)        [valor via MoneyValue scope="detail"]
+│       └── TransactionMobileItem (mobile)        [valor via MoneyValue scope="detail"; sem menu: o toque abre TransactionDetailsSheet]
 │           ├── TransactionStatusPill (molecules/)
 │           ├── TransactionAttachmentBadge (atoms/)
-│           ├── FiscalNoteBadge (cross-feature: fiscal-notes)
-│           └── TransactionActionsMenu
+│           └── FiscalNoteBadge (cross-feature: fiscal-notes)
 ├── Sheets & Dialogs
 │   ├── TransactionFiltersSheet (organisms/)      [CategoryCombobox + switch "Incluir subcategorias"]
 │   ├── TransactionDetailsSheet (organisms/)
@@ -62,11 +63,12 @@ TransactionsPage (pages/TransactionsPage.tsx)
 │   │   └── Seção Nota fiscal [EXPENSE]: FiscalNoteSummaryCard (fiscal-notes) ou CTA "Vincular NFC-e"
 │   ├── TransactionFormSheet (organisms/)
 │   │   ├── Banner "Importar via NFC-e" [create + EXPENSE]
-│   │   ├── TransactionTypeSelect (molecules/)
+│   │   ├── TransactionAccountSelect (molecules/)
 │   │   ├── TransactionCategorySelect (molecules/) [CategoryCombobox hierárquico]
 │   │   ├── TransactionStagedAttachmentsField (organisms/)   [modo create]
 │   │   └── TransactionAttachmentsGallery (organisms/)       [modo edit]
 │   ├── BalanceAdjustmentSheet (organisms/)
+│   │   └── BalanceAdjustmentPreview (molecules/)
 │   ├── TransactionConfirmSheet (organisms/)
 │   ├── TransactionDeleteDialog (organisms/)
 │   ├── FiscalNoteReaderSheet (cross-feature: fiscal-notes)  [slots renderAccountField, renderCategoryField, renderAttachmentsField + onAfterImport + onOpenExistingTransaction]
@@ -78,38 +80,39 @@ TransactionsPage (pages/TransactionsPage.tsx)
 
 ### Páginas e Containers
 - **`TransactionsPage` (`pages/TransactionsPage.tsx`):** dona da leitura/escrita da query string via `transactionUrl.utils.ts` (incluindo `includeSubcategories`, `q` limitado a `120` caracteres enviado como `search`, `?create=FISCAL_NOTE` e `?openTransaction=<id>` consumido em uma única atualização de URL, com sincronização automática de período), do estado local dos modais/sheets abertos (`selectedTransaction`, modo `create`/`edit`, sheet de confirmação, diálogo de exclusão, sheet de filtros, `FiscalNoteReaderSheet`, `FiscalNoteDetailsSheet`, `FiscalNoteUnlinkDialog` e `stagedFiscalNoteAttachments`) e da orquestração das queries `useTransactions` (com `keepPreviousOnSearch: true`, sem filtro local — lista, paginação e KPIs vêm da resposta — e com os campos de busca, inclusive o cabeçalho mobile, sempre montados), `useAccounts`, `useAccountSummary` e `useCategories` (receitas e despesas com `includeArchived: true` para lookup histórico completo, derivando árvores ativas para seletores e lista achatada ativa para `FiscalNoteReaderSheet`), além da busca imperativa `getTransactionById` ao abrir despesa duplicada de NFC-e ou via deep-link `?openTransaction=<id>`.
-- **`DashboardPage` (`src/features/auth/components/pages/DashboardPage.tsx`):** consome `usePendingTransactionRange` para receitas e despesas e constrói os deep links de pendências via `buildPendingDashboardTransactionsUrl`.
+- **`DashboardPage` (`src/features/auth/components/templates/DashboardPage.tsx`, módulo `auth`):** consome `usePendingTransactionRange` para receitas e despesas e constrói os deep links de pendências via `buildPendingDashboardTransactionsUrl`.
 
 ### Organismos de Listagem e Estado
 - **`TransactionsKpiGrid` (`organisms/TransactionsKpiGrid.tsx`):** renderiza 4 cards para `overview` e 3 cards para visão filtrada por tipo (`INCOME`, `EXPENSE`, `TRANSFER`, `ADJUSTMENT`), usando `KpiScrollTrack` para rolagem horizontal responsiva.
 - **`TransactionsTable` (`organisms/TransactionsTable.tsx`):** agrupa itens por data civil via `groupTransactionsByDate` e exibe `TransactionDayDivider` com o total diário calculado por `getTransactionDayTotal` (desktop `align="between"`, mobile `align="center"`, renderizado com `<MoneyValue scope="balance" />`), alterna layout de tabela (`TransactionRow`) e cartões móveis (`TransactionMobileItem`) com valores em `<MoneyValue scope="detail" />`, renderiza categorias no formato `Pai › Subcategoria` com herança visual (inclusive para subcategorias arquivadas), exibe `FiscalNoteBadge` quando `transaction.hasFiscalNote` é verdadeiro e hospeda o menu contextual (`TransactionActionsMenu`) com proteção contra exclusão de `TRANSFER` e ação *"Vincular NFC-e"* para `EXPENSE` sem nota.
-- **`TransactionsEmptyState` (`organisms/TransactionsStatePanels.tsx`):** contêiner limpo sem borda nem fundo tonal decorativo; aplica a cor semântica do tipo apenas no ícone contextual e nas ações (`Limpar filtros` ou `Nova transação`).
-- **`TransactionsErrorState` (`organisms/TransactionsStatePanels.tsx`):** separado do estado vazio; exibe `ApiErrorAlert` com botão de retry.
+- **`TransactionsEmptyState` (`organisms/TransactionsStatePanels.tsx`):** contêiner limpo sem borda nem fundo tonal decorativo; aplica a cor semântica da visão apenas no ícone contextual e nas ações (`Limpar filtros` e, nas visões específicas, o `TransactionCreateButton`).
+- **`TransactionsErrorState` (`organisms/TransactionsStatePanels.tsx`):** separado do estado vazio; exibe `ApiErrorAlert` e, quando a recuperação resolvida é `retry`, o botão *Tentar novamente*.
 - **`TransactionsSkeleton` (`organisms/TransactionsSkeleton.tsx`):** placeholders alinhados ao layout da tabela e KPIs durante carregamento inicial.
 
 ### Organismos de Ação e Formulário
-- **`TransactionFiltersSheet` (`organisms/TransactionFiltersSheet.tsx`):** filtros secundários (período, conta, categoria via `CategoryCombobox` pesquisável e indentado, switch condicional **Incluir subcategorias** quando uma categoria pai está selecionada, status e ordenação) sincronizados com a URL ao aplicar.
-- **`TransactionFormSheet` (`organisms/TransactionFormSheet.tsx`):** cadastro e edição validados por `transactionFormSchema` (`schemas/transaction.schema.ts`), com entrada monetária cent-first, atalho *"Importar via NFC-e"* na criação de `EXPENSE`, exibição do tipo como informação fixa (rótulo **Tipo**, sem seletor) na edição, seleção condicional de conta destino (`TRANSFER`) ou categoria/subcategoria (`INCOME`/`EXPENSE` via `TransactionCategorySelect`), payload diff-only em `PATCH` e integração com staging/galeria de anexos.
-- **`TransactionDetailsSheet` (`organisms/TransactionDetailsSheet.tsx`):** leitura detalhada do lançamento (valores, contas, categoria em `Pai › Subcategoria` com herança visual, datas civil/efetivação, observações), galeria sob demanda de anexos, seção **Nota fiscal** para `EXPENSE` (`useTransactionFiscalNote` lazy + `FiscalNoteSummaryCard` ou CTA *"Vincular NFC-e"*) e atalhos para confirmar, editar ou excluir (quando elegível).
-- **`TransactionConfirmSheet` (`organisms/TransactionConfirmSheet.tsx`):** efetivação de `PENDING` validada por `transactionConfirmSchema`, permitindo ajustar valor, data (`DateOnly`) e conta, e exibindo o tipo fixo.
+- **`TransactionFiltersSheet` (`organisms/TransactionFiltersSheet.tsx`):** filtros secundários (período, conta, categoria via `CategoryCombobox` pesquisável e indentado, switch condicional **Incluir subcategorias** quando uma categoria pai está selecionada, e situação) sincronizados com a URL ao aplicar. Nas visões `TRANSFER` e `ADJUSTMENT` o filtro de categoria é substituído por um aviso de que a categoria é técnica.
+- **`TransactionFormSheet` (`organisms/TransactionFormSheet.tsx`):** cadastro e edição validados por `createTransactionFormSchema(originalAmountCents?)` (`schemas/transaction.schema.ts`), com entrada monetária cent-first, atalho *"Importar via NFC-e"* na criação de `EXPENSE`, exibição do tipo como informação fixa (rótulo **Tipo**, sem seletor) na edição, seleção condicional de conta destino (`TRANSFER`) ou categoria/subcategoria (`INCOME`/`EXPENSE` via `TransactionCategorySelect`), payload diff-only em `PATCH` e integração com staging/galeria de anexos.
+- **`TransactionDetailsSheet` (`organisms/TransactionDetailsSheet.tsx`):** leitura detalhada do lançamento (valor, tipo, situação, direção em `ADJUSTMENT`, data, categoria em `Pai › Subcategoria` com herança visual, conta e, em `TRANSFER`, conta de destino; a descrição é o título e o texto de criação fica no subtítulo), galeria sob demanda de anexos, seção **Nota fiscal** para `EXPENSE` (`useTransactionFiscalNote` lazy + `FiscalNoteSummaryCard` ou CTA *"Vincular NFC-e"*) e atalhos para confirmar, editar ou excluir (quando elegível).
+- **`TransactionConfirmSheet` (`organisms/TransactionConfirmSheet.tsx`):** efetivação de `PENDING` validada por `createTransactionConfirmSchema`, permitindo ajustar valor, data (`DateOnly`) e conta, e exibindo o tipo fixo.
 - **`TransactionDeleteDialog` (`organisms/TransactionDeleteDialog.tsx`):** confirmação destrutiva para exclusão de lançamentos não-`TRANSFER`, exibindo aviso de remoção sincronizada da NFC-e quando `hasFiscalNote === true` e `ApiErrorAlert` em caso de falha.
 
 ### Moléculas
-- **`TransactionAccountSelect` / `AccountSelectLabel`:** seletor de conta reutilizável com `AccountIdentity` e truncamento seguro (usado em `TransactionFormSheet`, `TransactionFiltersSheet`, `TransactionConfirmSheet`, `BalanceAdjustmentSheet` e no slot `renderAccountField` do `FiscalNoteReaderSheet`).
+- **`TransactionAccountSelect` / `AccountSelectLabel`:** seletor de conta reutilizável com `AccountIdentity` e truncamento seguro. `TransactionAccountSelect` é usado em `TransactionFormSheet` e no slot `renderAccountField` do `FiscalNoteReaderSheet`; `AccountSelectLabel` também compõe os `Select` de `TransactionFiltersSheet`, `TransactionConfirmSheet` e `BalanceAdjustmentSheet`.
 - **`TransactionCategorySelect` / `CategorySelectLabel`:** encapsula `CategoryCombobox` (`Popover + Command` pesquisável com grupos Pai + Filhas indentadas) e `CategoryVisualBadge` importados da API pública `@/features/categories` (usado em `TransactionFormSheet` e no slot `renderCategoryField` do `FiscalNoteReaderSheet`).
-- **`TransactionCreateButton`:** gatilho principal de criação (aceita tipo inicial).
-- **`TransactionKpiCard`:** card de indicador com valor formatado em `tabular-nums`, variação/legenda e cor semântica Danfy.
-- **`TransactionStatusPill`:** badge semântico para `PENDING`, `EFFECTIVE` e `OVERDUE` (derivado visualmente de `PENDING` vencida).
+- **`TransactionCreateButton`:** gatilho principal de criação; recebe a `view` (`EXPENSE`, `INCOME`, `TRANSFER` ou `ADJUSTMENT`) e define rótulo (`Nova despesa`, `Nova receita`, `Nova transferência`, `Novo ajuste`) e cor.
+- **`TransactionKpiCard`:** card de indicador com rótulo, valor (classe `numeric`, `tabular-nums`), ícone e tom semântico Danfy.
+- **`BalanceAdjustmentPreview`:** prévia do reajuste no `BalanceAdjustmentSheet` (delta em `BigInt` no modo de saldo alvo e saldo resultante no modo manual), com avisos de limite.
+- **`TransactionStatusPill`:** badge semântico para `PENDING`, `EFFECTIVE` e `OVERDUE` (derivado de `PENDING` com data vencida e sem `effectiveAt`).
 - **`TransactionTypeSelect`:** seletor de visão (`ALL`, `INCOME`, `EXPENSE`, `TRANSFER`, `ADJUSTMENT`) do topo de `TransactionsPage`; não é usado nos formulários, onde o tipo é fixo.
 
 ## Ownership de Estado e Dependências
 
-- **URL (`useSearchParams`):** fonte de verdade para `view`, `status`, `accountId`, `categoryId`, `includeSubcategories` (serializado apenas quando `false` com `categoryId` ativo), `q` (busca por descrição, até `120` caracteres), `dateFrom`, `dateTo`, `sort`, `page`, `limit` e gatilhos transitórios `?create=` e `?openTransaction=`.
+- **URL (`useSearchParams`):** fonte de verdade para `view`, `status`, `accountId`, `categoryId`, `includeSubcategories` (serializado apenas quando `false` com `categoryId` ativo), `q` (busca por descrição, até `120` caracteres), `period`, `dateFrom`, `dateTo`, `page`, `limit` e gatilhos transitórios `?create=` e `?openTransaction=`. A ordenação não vai na URL: `TransactionsPage` sempre consulta `sort=date:desc`.
 - **TanStack Query:** dono de todos os dados remotos (`useTransactions`, `usePendingTransactionRange`, `useTransactionAttachments` e mutações); não existe store Zustand em `transactions`.
-- **React Hook Form + Zod:** estado transitório dos formulários `TransactionFormSheet` (`transactionFormSchema`) e `TransactionConfirmSheet` (`transactionConfirmSchema`).
+- **React Hook Form + Zod:** estado transitório dos formulários `TransactionFormSheet` (`createTransactionFormSchema`), `TransactionConfirmSheet` (`createTransactionConfirmSchema`) e `BalanceAdjustmentSheet` (`targetBalanceAdjustmentSchema` e `manualBalanceAdjustmentSchema`).
 - **Dependências `shared`:**
   - `MoneyValue` (`@/shared/components/atoms/MoneyValue`): obrigatório em toda exibição monetária em leitura (`scope="balance"` em `TransactionsKpiGrid`, `TransactionDayDivider`, `BalanceAdjustmentPreview` e `BalanceAdjustmentSheet`; `scope="detail"` em `TransactionRow`, `TransactionMobileItem`, `TransactionDetailsSheet` e `TransactionDeleteDialog`).
-  - `CurrencyInput` (`@/shared/components/atoms/CurrencyInput`), `DateOnlyPicker` (`@/shared/components/molecules/DateOnlyPicker`), `ResponsiveActionMenu` (`@/shared/components/molecules/ResponsiveActionMenu`), `ApiErrorAlert` (`@/shared/components/molecules/ApiErrorAlert`).
+  - `CurrencyInput` (`@/shared/components/atoms/CurrencyInput`), `DateOnlyPicker` (`@/shared/components/molecules/DateOnlyPicker`), `MonthYearPicker` (`@/shared/components/molecules/MonthYearPicker`), `ExpandableSearch` (`@/shared/components/molecules/ExpandableSearch`), `ResponsiveActionMenu` (`@/shared/components/molecules/ResponsiveActionMenu`), `ApiErrorAlert` (`@/shared/components/molecules/ApiErrorAlert`).
 - **Dependências cross-feature:**
   - `accounts`: `useAccounts`, `useAccountSummary`, `ACCOUNT_QUERY_KEYS`, `AccountIdentity`, `Account`.
   - `categories` (exclusivamente via API pública `@/features/categories`): `useCategories`, `Category`, `CategoryTreeItem`, `CategoryCombobox`, `CategoryVisualBadge` e helpers de árvore/herança/formatação (`buildCategoryLookup`, `filterActiveCategoryTree`, `flattenCategoryTree`, `formatCategoryHierarchyLabel`, `resolveCategoryColorOption`, `resolveCategoryIconOption`).
@@ -120,4 +123,4 @@ TransactionsPage (pages/TransactionsPage.tsx)
 
 - Cor nunca comunica status ou estado vazio sozinha: `TransactionStatusPill` e `TransactionsEmptyState` combinam ícone, texto explícito e contraste adequado.
 - Valores monetários nos KPIs e linhas da tabela utilizam `tabular-nums` para alinhamento vertical estável.
-- Todos os tons derivam exclusivamente dos tokens Danfy Dark (`bg-surface`, `text-income`, `text-expense`, `text-warning`, etc.).
+- Todos os tons derivam exclusivamente dos tokens Danfy Dark (`state-income`, `state-expense`, `state-info`, `state-warning`, `destructive`, `brand` e as superfícies semânticas como `bg-card` e `bg-secondary`).

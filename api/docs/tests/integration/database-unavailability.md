@@ -1,3 +1,11 @@
+---
+area: tests
+type: reference
+status: current
+related:
+  - ./README.md
+---
+
 # `database-unavailability.integration-spec.ts`
 
 ## Classificação e objetivo
@@ -47,7 +55,7 @@ npm run test:integration -- --runTestsByPath test/database-unavailability.integr
 npm run test:integration
 ```
 
-- Job de CI: `Integration tests` (Docker disponível; sem mudança de pipeline).
+- Job de CI: `Integration tests` (Docker disponível).
 - Falhas de ambiente conhecidas: os cenários de boot dependem de `dist/main.js` e `dist/worker.js`; builds concorrentes no mesmo diretório (`deleteOutDir`) podem removê-los durante a execução local.
 
 ## Quando atualizar

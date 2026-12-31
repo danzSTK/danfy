@@ -2,7 +2,7 @@
 area: fiscal-notes
 type: index
 status: current
-last_reviewed: 2026-11-30
+last_reviewed: 2026-12-31
 related:
   - ../README.md
   - ../transactions/README.md
@@ -32,7 +32,7 @@ Arquiteturalmente, o módulo preserva duas fronteiras estritas: (1) desacoplamen
 - [Import, Link and Lifecycle](./flows/import-link-and-lifecycle.md) — Importação atômica, vínculo em despesa existente sem sobrescrita, listagem paginada e detalhe direto (`GET /fiscal-notes`, `GET /fiscal-notes/:id`), consulta por transação, desvínculo via soft delete, concorrência `23505` e ciclo de vida sincronizado com `transactions`.
 
 ### Decisões
-- [HTML Scraping SEFAZ-CE Without Raw Storage](./decisions/html-scraping-sefaz-ce-without-raw-storage.md) — Uso de `cheerio/slim` sobre HTML da SEFAZ-CE sem armazenar HTML bruto nem dados de consumidor, e exclusão da NF-e modelo `55` no MVP.
+- [HTML Scraping SEFAZ-CE Without Raw Storage](./decisions/html-scraping-sefaz-ce-without-raw-storage.md) — Uso de `cheerio/slim` sobre HTML da SEFAZ-CE sem armazenar HTML bruto nem dados de consumidor, e exclusão da NF-e modelo `55`.
 - [Fiscal Notes Core Module Boundary](./decisions/fiscal-notes-core-module-boundary.md) — Separação `FiscalNotesCoreModule` vs `FiscalNotesModule` e portas bidirecionais para manter o grafo acíclico com `TransactionsModule`.
 - [Reusable Redis Circuit Breaker](./decisions/reusable-redis-circuit-breaker.md) — Circuit Breaker distribuído no Redis com cooldown progressivo em `shared/circuit-breaker`, fail-open e isolado de `/health`.
 - [SEFAZ BR Relay Architecture](./decisions/sefaz-br-relay-architecture.md) — Por que todas as UFs suportadas saem por um relay autenticado em São Paulo em produção (geo-blocking da SEFAZ-PI), envelope `ok`/`failureOrigin`, deploy acoplado à release e caminho para AWS Lambda (`#148`).
@@ -55,9 +55,8 @@ Arquiteturalmente, o módulo preserva duas fronteiras estritas: (1) desacoplamen
 - [x] Distinção `failureOrigin` (`relay` | `sefaz`), alerta `FISCAL_NOTE_RELAY_MISCONFIGURED` e métrica `fiscal_notes.unsupported_uf.total{uf}`.
 - [x] Cache Redis (`RedisFiscalNoteCache`), rate limiter Lua (`RedisFiscalNoteRateLimiter`) e `FiscalNoteQueryService` com métricas e alertas.
 - [x] Casos de uso (`Preview`, `Import`, `Link`, `List`, `Get`, `GetTransactionFiscalNote`, `Unlink`) e controllers HTTP em `/fiscal-notes` (listagem, detalhe, preview, import) e `/transactions/:id/fiscal-note`.
-- [x] Integração com `transactions` (`hasFiscalNote`, soft delete sincronizado na mesma transação e bloqueio de troca de `type`).
+- [x] Integração com `transactions` (`hasFiscalNote` e soft delete sincronizado na mesma transação; o `type` da transação é imutável, então uma despesa com nota ativa continua `EXPENSE`).
 - [x] Suítes automatizadas unitárias, E2E (`api/test/fiscal-notes.e2e-spec.ts`) e de integração (`api/test/fiscal-notes.integration-spec.ts`).
 
 ### Pendente
-- [ ] Expansão para as demais UFs, guiada pelo protocolo da [matriz de UFs](./reference/uf-support-matrix.md) e pela métrica `fiscal_notes.unsupported_uf.total`.
-- [ ] Migração do relay para AWS Lambda `sa-east-1` (Issue `#148`), mantendo o contrato `v1`.
+- [ ] Migração do relay para AWS Lambda `sa-east-1` (Issue `#148`, aberta), mantendo o contrato `v1`.

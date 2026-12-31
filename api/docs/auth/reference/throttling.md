@@ -24,6 +24,8 @@ A rota declara o perfil com `@AuthThrottle('signin' | 'signup')` e o
 `AuthThrottlerGuard` global aplica os valores resolvidos em `throttleConfig`;
 os defaults vivem apenas em `AUTH_CONSTANTS.throttles`.
 
+As demais rotas de `/auth` (callbacks do Google, sessões, logout, vínculo de providers, alteração de senha e consulta de status) seguem o throttler global `default`: 20 requisições por 60 segundos por padrão (`THROTTLE_DEFAULT_LIMIT` e `THROTTLE_DEFAULT_TTL`). Os contadores ficam no Redis. `POST /auth/password/change` tem ainda o limitador técnico próprio (`PasswordChangeCostGuard`: 6 requisições por minuto por sessão e 30 por minuto por IP), descrito em [Limitador técnico separado da policy](../change-password/decisions/technical-cost-limiter.md).
+
 O contador é por IP (`request.ip`) e por rota. A chave depende de `trust proxy = 1`
 e do proxy à frente da API entregar o IP do cliente como última entrada de
 `X-Forwarded-For` (veja [Deploy](../../deploy.md#headers-obrigatórios) e

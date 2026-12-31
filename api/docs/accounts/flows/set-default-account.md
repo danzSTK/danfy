@@ -15,9 +15,11 @@ Define a account padrão do usuário.
 ## Fluxo Atual
 
 1. Busca account por `accountId + userId`.
-2. Se não existir, retorna `404`.
-3. Se estiver arquivada, retorna conflito.
-4. Se já for default, retorna conflito.
-5. Remove default atual do usuário.
+2. Se não existir, retorna `404 ACCOUNT_NOT_FOUND`.
+3. Se já for default, retorna `409 ACCOUNT_ALREADY_DEFAULT`.
+4. Se estiver arquivada, retorna `409 ACCOUNT_CANNOT_BE_DEFAULT`.
+5. Remove a marcação de default das accounts do usuário.
 6. Marca a account como default.
-7. Salva a alteração.
+7. Salva a alteração e atualiza o cache.
+
+Os passos 5 e 6 são duas escritas, fora de uma transação explícita.

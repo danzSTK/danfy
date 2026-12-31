@@ -26,6 +26,7 @@ Não há body de resposta. A operação é idempotente: se o usuário já estive
 | Status | Code                | Quando                              |
 | -----: | ------------------- | ----------------------------------- |
 |  `401` | `UNAUTHORIZED`      | Sessão ausente ou inválida          |
+|  `403` | `EMAIL_VERIFICATION_REQUIRED` | Usuário ainda está em `PENDING_EMAIL_VERIFICATION` |
 |  `404` | `USER_NOT_FOUND`    | Usuário autenticado não existe mais |
 |  `429` | `TOO_MANY_REQUESTS` | Limite de tentativas excedido       |
 

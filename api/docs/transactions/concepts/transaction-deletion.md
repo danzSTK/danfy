@@ -1,11 +1,12 @@
 ---
 area: transactions
 type: concept
-status: draft
+status: current
 related:
   - ./transaction.md
   - ./transaction-status.md
   - ../decisions/transactions-can-be-deleted.md
+  - ../flows/delete-transaction.md
   - ../reference/invariants.md
 ---
 
@@ -38,7 +39,7 @@ Arquivar uma transaction criaria ambiguidade:
 - ainda aparece em histórico?
 - some apenas da tela principal?
 
-Por isso, na V0, transaction não deve ser arquivada.
+Por isso, transaction não é arquivada: não existe rota nem campo de arquivamento.
 
 ## Comportamento De Produto
 
@@ -56,11 +57,14 @@ Regra:
 
 O comportamento de produto é delete.
 
-A implementação pode usar soft delete internamente para preservar rastreabilidade técnica.
+A implementação usa soft delete: preenche `deleted_at` e todas as leituras e cálculos ignoram linhas com `deleted_at` preenchido.
 
-O schema legado já possui `is_active` e `deactivated_at`.
+Mesmo com soft delete, a transaction excluída é tratada como removida do histórico ativo do usuário. Excluir de novo uma transaction já excluída responde `404 TRANSACTION_NOT_FOUND`.
 
-Mesmo usando soft delete, a transaction excluída deve ser tratada como removida do histórico ativo do usuário.
+Na mesma transação de banco, o delete também:
+
+- marca os assets dos anexos ativos como `DELETE_PENDING` (a remoção física no storage é do reconciliador de assets);
+- faz soft delete da nota fiscal ativa vinculada, se houver ([Fiscal notes](../../fiscal-notes/README.md)).
 
 ## Transactions Efetivadas
 
@@ -85,9 +89,9 @@ Como pendência não afeta saldo atual, excluir uma pendência não deve alterar
 
 ## Transferências
 
-Transactions `TRANSFER` não devem ser deletadas pelo usuário na V0.
+Transactions `TRANSFER` não podem ser deletadas, pendentes ou efetivadas: o domínio lança `TRANSACTION_CANNOT_DELETE_TRANSFER` (`409`) e a constraint `CHK_transactions_transfer_not_deleted` bloqueia no banco.
 
-Uma transferência representa uma movimentação efetiva entre accounts próprias.
+Uma transferência representa uma movimentação entre accounts próprias.
 
 Se o usuário quiser desfazer uma transferência, deve registrar uma nova transferência no sentido contrário.
 
@@ -100,18 +104,7 @@ Isso preserva histórico e evita apagar uma movimentação interna já realizada
 
 ## Recorrência
 
-Recorrência fica fora da V0.
-
-Quando existir recorrência, excluir uma occurrence deve exigir uma decisão explícita do usuário.
-
-Possibilidades futuras:
-
-- excluir somente esta occurrence;
-- excluir esta e as próximas;
-- encerrar a recorrência;
-- remover histórico passado apenas com ação avançada e confirmação explícita.
-
-Essas regras devem ser documentadas quando o módulo de recorrência for implementado.
+Não existe recorrência em transactions. Excluir remove apenas o lançamento indicado.
 
 ## Regra Central
 

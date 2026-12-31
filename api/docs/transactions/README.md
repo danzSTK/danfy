@@ -6,15 +6,21 @@ related:
   - ../accounts/README.md
   - ../categories/README.md
   - ../database/schema.md
+  - ../integrations/transactions/README.md
+  - ../fiscal-notes/README.md
+  - ../assets/README.md
+  - ../storage/README.md
 ---
 
 # Transactions
 
 Este diretório documenta as regras de negócio, decisões arquiteturais e fluxos internos do domínio de transactions.
 
-Na V0, `transactions` registra lançamentos financeiros simples do usuário autenticado.
+`transactions` registra os lançamentos financeiros do usuário autenticado: receitas, despesas, transferências entre accounts próprias e ajustes de saldo.
 
-O módulo atual cobre criação, listagem, busca por id, atualização, confirmação de pendência e delete de lançamentos não-transferência.
+O módulo cobre criação, listagem com resumo, busca por id, atualização, confirmação de pendência, delete de lançamentos que não sejam transferência, reajuste de saldo por saldo alvo e a galeria de comprovantes (anexos) de receitas e despesas.
+
+Para o contrato HTTP consumido pelo frontend, use [Transactions integration](../integrations/transactions/README.md).
 
 ## Mapa
 
@@ -33,6 +39,7 @@ O módulo atual cobre criação, listagem, busca por id, atualização, confirma
 - [Create transaction](./flows/create-transaction.md)
 - [Update transaction](./flows/update-transaction.md)
 - [Delete transaction](./flows/delete-transaction.md)
+- [Archive transaction (descontinuado)](./flows/archive-transaction.md)
 - [Confirm pending transaction](./flows/confirm-pending-transaction.md)
 - [Balance adjustment](./flows/balance-adjustment.md)
 - [Add transaction attachments (Upload e Otimização)](./flows/add-transaction-attachment.md)
@@ -53,27 +60,24 @@ O módulo atual cobre criação, listagem, busca por id, atualização, confirma
 
 - [Invariants](./reference/invariants.md)
 - [Schema](./reference/schema.md)
+- [Open questions](./reference/open-questions.md)
 
 ## Estado Atual
 
 Implementado:
 
-- tabela `transactions` no schema atual;
-- vínculo com `users`, `accounts` e `categories`;
-- `amount_cents > 0` protegido por constraint;
+- tabela `transactions` com vínculo a `users`, `accounts` e `categories`;
+- `amount_cents > 0` protegido por constraint, e tetos de valor por lançamento e de volume por account aplicados no domínio ([Amount and volume limits](./decisions/amount-and-volume-limits.md));
 - types `INCOME`, `EXPENSE`, `TRANSFER` e `ADJUSTMENT`, imutáveis depois da criação;
-- listagem com filtros por status, type, account, category e período, e busca textual `search` na descrição (aplicada também ao `summary`);
-- status `PENDING` e `EFFECTIVE`;
-- soft delete técnico por `deleted_at`;
-- tabela `transaction_attachments` com galeria ordenada de até 3 comprovantes privados por transação (`INCOME`/`EXPENSE`), Presigned URLs e otimização assíncrona via BullMQ;
-- reajuste automático de saldo por saldo alvo (`POST /transactions/balance-adjustments`) com cálculo de delta e lock transacional na account;
+- status `PENDING` e `EFFECTIVE`, com confirmação de pendência (`PATCH /transactions/:id/confirm`);
+- `GET /transactions` com paginação, ordenação por data, filtros por status, type, account (origem ou destino), category (com subcategorias por padrão) e período, busca textual `search` na descrição e `summary` calculado sobre o mesmo filtro; sem `type`, a listagem traz só `INCOME` e `EXPENSE`;
+- `GET /transactions/:id`, `PATCH /transactions/:id` e `DELETE /transactions/:id` (soft delete por `deleted_at`; `TRANSFER` não pode ser deletada);
+- reajuste automático de saldo por saldo alvo (`POST /transactions/balance-adjustments`), com cálculo do delta e lock transacional na account;
+- tabela `transaction_attachments` com galeria ordenada de até 3 comprovantes privados por transação (`INCOME`/`EXPENSE`): upload, listagem com Presigned URLs, reordenação (`PATCH /transactions/:id/attachments/positions`), remoção individual e otimização assíncrona via BullMQ;
+- `attachmentsCount` e `hasFiscalNote` na resposta de transação; `DELETE /transactions/:id` também marca a nota fiscal ativa da despesa como removida (veja [Fiscal notes](../fiscal-notes/README.md));
 - endpoints HTTP protegidos em `TransactionsController` e `TransactionAttachmentsController`.
 
-Planejado:
-
-- ampliar testes de use case;
-- integrar transactions aos cálculos de saldo e relatórios;
-- evoluir features futuras como recorrência, parcelamento e cartão de crédito.
+Não existem em transactions: arquivamento, recorrência, parcelamento, fatura de cartão e estorno.
 
 ## Limite Desta Documentação
 

@@ -83,8 +83,8 @@ GET /budgets?yearMonth=2026-12
       "category": {
         "id": "5f6b18c6-1fd9-4e8f-99a8-4a7b65ef56e2",
         "displayName": "Alimentação",
-        "colorToken": "ORANGE",
-        "iconKey": "UTENSILS",
+        "colorToken": "orange",
+        "iconKey": "utensils",
         "isArchived": false,
         "parent": null
       },
@@ -110,14 +110,14 @@ GET /budgets?yearMonth=2026-12
           "category": {
             "id": "a2c8e1f0-4b3a-4e2f-9d10-1b2c3d4e5f60",
             "displayName": "Energéticos",
-            "colorToken": "AMBER",
-            "iconKey": "ZAP",
+            "colorToken": "amber",
+            "iconKey": "lightbulb",
             "isArchived": false,
             "parent": {
               "id": "5f6b18c6-1fd9-4e8f-99a8-4a7b65ef56e2",
               "displayName": "Alimentação",
-              "colorToken": "ORANGE",
-              "iconKey": "UTENSILS",
+              "colorToken": "orange",
+              "iconKey": "utensils",
               "isArchived": false
             }
           },
@@ -287,7 +287,7 @@ Todos os totais monetários de orçamento usam apenas os **envelopes de topo ($E
 | `averageTicketCents` | `integer` | Centavos ($\ge 0$) | Se `transactionCount === 0`: `0`. Caso contrário: `Math.round(consumedTotalCents / transactionCount)`. |
 | `subcategoriesAllocatedCents` | `integer \| null` | Centavos ou `null` | Para Categoria Raiz: soma de `limitCents` das subcategorias orçadas no mês (`0` se nenhuma). Para Subcategoria: `null`. |
 | `subcategoriesUnallocatedCents` | `integer \| null` | Centavos ou `null` | Para Categoria Raiz: `limitCents - subcategoriesAllocatedCents` ($\ge 0$). Para Subcategoria: `null`. |
-| `category` | `object` | `BudgetCategoryProjectionDto` | Projeção mínima da categoria (`id`, `displayName`, `colorToken`, `iconKey`, `isArchived`, `parent`). |
+| `category` | `object` | `BudgetCategoryProjectionDto` | Projeção mínima da categoria (`id`, `displayName`, `colorToken`, `iconKey`, `isArchived`, `parent`). `colorToken` e `iconKey` são os tokens crus da categoria (minúsculos, como em [`GET /categories/metadata`](../categories/get-category-metadata.md)) e podem ser `null`. |
 | `category.parent` | `object \| null` | `BudgetCategoryParentProjectionDto \| null` | Projeção mínima da categoria pai (`id`, `displayName`, `colorToken`, `iconKey`, `isArchived`) quando o item for subcategoria; `null` quando for raiz. |
 | `subcategories` | `array` | `BudgetOverviewItemDto[]` | Subcategorias orçadas aninhadas sob esta categoria raiz (sempre `[]` quando o item for subcategoria ou quando não houver filhas orçadas). |
 | `createdAt` | `string` | ISO 8601 UTC | Instante de criação do orçamento. |

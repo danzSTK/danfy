@@ -12,9 +12,11 @@ Para regras de negócio e decisões arquiteturais, use [Categories architecture]
 
 ## Autenticação
 
-Todas as rotas exigem sessão autenticada por cookies HttpOnly. Use `credentials: 'include'` no `fetch` ou `withCredentials: true` no `axios`.
+Todas as rotas exigem sessão autenticada por cookies HttpOnly e e-mail verificado (`403 EMAIL_VERIFICATION_REQUIRED` enquanto a verificação estiver pendente). Use `credentials: 'include'` no `fetch` ou `withCredentials: true` no `axios`.
 
-O `userId` sempre vem da sessão autenticada. Clientes não devem enviar `userId` no body.
+O `userId` sempre vem da sessão autenticada. Clientes não devem enviar `userId` no body: campos fora do contrato retornam `400 VALIDATION_ERROR`.
+
+Rotas mutáveis (`POST`, `PATCH` e `DELETE`) passam pela validação de origem (`CSRF_ALLOWED_ORIGINS`).
 
 ## Endpoints
 
@@ -77,6 +79,21 @@ Categorias suportam uma hierarquia fixa de **2 níveis** (**Categoria Raiz -> Su
 | `CATEGORY_HAS_ACTIVE_SUBCATEGORIES` | `409` | Tentativa de arquivar categoria raiz que possui ao menos uma subcategoria ativa. |
 | `CATEGORY_HAS_SUBCATEGORIES` | `409` | Tentativa de `DELETE /categories/:id` ou `POST /categories/:id/delete-with-merge` em categoria raiz que possui subcategorias (ativas ou arquivadas). |
 | `CATEGORY_NAME_ALREADY_EXISTS` | `409` | Nome canônico duplicado no escopo ativo `(userId, type, parentId, name)`. |
+
+## Códigos De Erro Do Ciclo De Vida Com Orçamentos
+
+Categorias com orçamentos mensais ([Budgets](../budgets/README.md)) têm bloqueios próprios, todos `409`:
+
+| Código | Rota | Quando ocorre | `details` |
+| --- | --- | --- | --- |
+| `CATEGORY_HAS_BUDGETS` | `DELETE /categories/:id` | A categoria possui orçamento em qualquer `yearMonth`. Avaliado depois de `CATEGORY_HAS_SUBCATEGORIES` e `CATEGORY_HAS_TRANSACTIONS`. | `{ budgetsCount }` |
+| `CATEGORY_MERGE_BUDGET_CONFLICT` | `POST /categories/:id/delete-with-merge` | Origem e destino possuem orçamento no mesmo `yearMonth`. Os limites nunca são somados. | `{ conflictingYearMonths: string[] }` |
+| `CATEGORY_MERGE_BUDGET_LIMIT_EXCEEDED` | `POST /categories/:id/delete-with-merge` | Mover os orçamentos da origem faria a soma das subcategorias passar do limite do pai no destino (ou o limite da raiz destino ficaria abaixo da soma das subcategorias já orçadas). | `{ conflicts: BudgetHierarchyConflict[] }` |
+| `CATEGORY_MOVE_BUDGET_LIMIT_EXCEEDED` | `PATCH /categories/:id` (mudança de `parentId`) | Em algum `yearMonth`, o orçamento da categoria movida somado ao das irmãs ultrapassaria o limite do novo pai. | `{ conflicts: BudgetHierarchyConflict[] }` |
+
+Cada item de `conflicts` tem o formato `{ yearMonth, parentCategoryId, parentLimitCents, projectedChildrenSumCents }`, com valores em centavos inteiros.
+
+Arquivar uma categoria com orçamentos é permitido. Os orçamentos dela passam a recusar criação e edição (`409 BUDGET_CATEGORY_ARCHIVED` em `POST /budgets` e `PATCH /budgets/:id`), mas continuam visíveis em `GET /budgets` e podem ser excluídos.
 
 ## Tipos
 

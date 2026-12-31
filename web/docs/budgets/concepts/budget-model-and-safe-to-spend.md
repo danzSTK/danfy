@@ -2,7 +2,7 @@
 area: budgets
 type: concept
 status: current
-last_reviewed: 2026-12-08
+last_reviewed: 2026-12-31
 related:
   - ../README.md
   - ../flows/manage-and-copy-budgets.md
@@ -22,7 +22,7 @@ Um **orçamento mensal** na Danfy representa um limite de despesa (`limitCents >
   - **Backend (TanStack Query):** `GET /budgets` / `GET /budgets?yearMonth=YYYY-MM` é a fonte canônica de `yearMonth` corrente, `periodType`, `calendar`, `summary` e `items`.
   - **URL query string (`?month=YYYY-MM`):** governa qual competência o usuário está inspecionando em `/budgets`. Quando ausente ou inválida (`!isValidYearMonthString`), o cliente omite `yearMonth` na chamada e adota o `overview.yearMonth` devolvido pelo backend.
   - **Estado derivado local:** ordenação (`sortBy`), filtro de status (`statusFilter`), expansão de subcategorias (`expandedOverrides`) e desbloqueio temporário de edição retroativa (`isPastEditingUnlocked`).
-- **Regra de representação monetária e temporal:** todos os valores chegam e são enviados em centavos inteiros (`*Cents`), formatados com `formatCurrencyFromCents` e renderizados com a classe `.numeric` (`tabular-nums`). Competências usam sempre `YYYY-MM` (`BUDGET_YEAR_MONTH_REGEX`) e nunca objetos `Date` nativos com fuso local para deslocamento de mês.
+- **Regra de representação monetária e temporal:** todos os valores chegam e são enviados em centavos inteiros (`*Cents`), exibidos com `<MoneyValue />` (que respeita o modo de privacidade monetária) e com a classe `.numeric` (`tabular-nums`). Competências usam sempre `YYYY-MM` (`BUDGET_YEAR_MONTH_REGEX`) e nunca objetos `Date` nativos com fuso local para deslocamento de mês.
 - **Elegibilidade de categorias:** apenas categorias com `type === 'EXPENSE'`, `!isArchived`, `!isSystem`, `isEditable` e `isVisibleInManagement` podem receber novos orçamentos. O cliente nunca envia `userId` no payload.
 
 ## Estados Temporais da Competência (`BudgetPeriodType`)
@@ -32,8 +32,8 @@ O backend classifica cada `yearMonth` em relação à data de referência no fus
 | `periodType` | `summary.object` | Significado no produto | Comportamento no frontend |
 | --- | --- | --- | --- |
 | `CURRENT` | `budget.summary.current` | Mês em andamento | Hero **Livre para gastar hoje** (`safeToSpendCents`), barra com marcador vertical do dia (`calendar.timeElapsedRatio`), cota diária (`dailyAllowanceCents`) e edição livre. |
-| `PAST` | `budget.summary.past` | Mês encerrado | Hero de **Fechamento histórico** (`netVarianceCents`, `exceededBudgetsCount / budgetsCount`), sem marcador do dia e sem cota diária; ações mutáveis bloqueadas atrás da trava suave *\"Desbloquear edição retroativa\"*. |
-| `FUTURE` | `budget.summary.future` | Mês futuro em planejamento | Hero de **Planejamento** (`plannedBalanceCents`, `pendingIncomeCents`, `plannedOutflowCents`), badge `Planejamento`, sem marcador do dia e edição livre para planejar ou copiar meses. |
+| `PAST` | `budget.summary.past` | Mês encerrado | Hero de fechamento (**Economia líquida** ou **Estouro líquido**, conforme o sinal de `netVarianceCents`, com o selo `Todos dentro do limite` ou `N de M estourados` a partir de `exceededBudgetsCount` / `budgetsCount`), badge `Mês encerrado`, sem marcador do dia e sem cota diária; ações mutáveis bloqueadas atrás da trava suave *\"Desbloquear edição retroativa\"*. |
+| `FUTURE` | `budget.summary.future` | Mês futuro em planejamento | Hero **Saldo planejado** (`plannedBalanceCents`, com selo `Déficit planejado` quando negativo) e tiles de `pendingIncomeCents`, `plannedOutflowCents`, `totalBudgetedCents` e `pendingExpensesCents`; badge `Planejamento`, sem marcador do dia e edição livre para planejar ou copiar meses. |
 
 ## Fórmula e Decomposição do `Safe-to-Spend` (`CURRENT`)
 
@@ -54,8 +54,8 @@ $$
 Regras visuais e semânticas preservadas no cliente (`BudgetSummaryHero` e `DashboardBudgetsWidget`):
 
 1. **Separação estrita do dinheiro livre:** `safeToSpendCents` destaca-se em `text-state-income` quando `>= 0` e em `text-state-expense` com badge de déficit (`Déficit a cobrir` no Hero / `Déficit` no widget) quando `< 0`.
-2. **Receitas pendentes nunca inflam o saldo livre de hoje:** `pendingIncomeCents` e `projectedSafeToSpendCents` aparecem em bloco secundário separado (*\"Projetado c/ receitas pendentes\"*), deixando claro que ainda não entraram em conta.
-3. **Reserva (`INVESTMENT`) sempre isolada:** `reserveBalanceCents` aparece em bloco informativo separado por borda (`border-border`), em tom neutro (`text-foreground`) e com rótulo explícito *\"Fora do saldo livre\"* (`Reserva (Investimentos)`).
+2. **Receitas pendentes nunca inflam o saldo livre de hoje:** `projectedSafeToSpendCents` aparece em um tile separado (*\"Projetado c/ receitas\"*), com `pendingIncomeCents` como complemento (`+R$ X pendentes`), deixando claro que ainda não entraram em conta.
+3. **Reserva (`INVESTMENT`) sempre isolada:** `reserveBalanceCents` aparece em um tile informativo próprio, em tom neutro (`text-foreground`), rotulado *\"Reserva (Investimentos)\"* no Hero e *\"Reserva (fora do livre)\"* no widget, e nunca entra em `safeToSpendCents`.
 
 ## Progresso em 2 Camadas e Marcador do Dia
 
@@ -64,16 +64,16 @@ Cada orçamento expõe `spentEffectiveCents` (despesas efetivadas), `committedPe
 - **Camada 1 (efetivado):** barra sólida proporcional a `spentEffectiveCents / limitCents` (limitada visualmente a 100%).
 - **Camada 2 (pendente):** segmento translúcido (`*/45` do mesmo token semântico) imediatamente após a camada sólida, limitado ao espaço restante até 100% da largura.
 - **Legenda de decomposição:** quando `committedPendingCents > 0` na barra expandida, exibe `R$ X pagos` + `R$ Y pendentes` e, em `CURRENT`, `Dia X de Y (Z% do mês)`.
-- **Marcador vertical do dia (`timeElapsedRatio`):** renderizado **apenas** quando `periodType === 'CURRENT'` e `0 < calendar.timeElapsedRatio <= 1`, posicionado em `left: ${timeElapsedRatio * 100}%` para permitir comparação imediata entre % consumida e % decorrida do mês.
+- **Marcador vertical do dia (`timeElapsedRatio`):** renderizado **apenas** quando `periodType === 'CURRENT'` e `0 < calendar.timeElapsedRatio <= 1`, posicionado em `left: ${timeElapsedRatio * 100}%` para permitir comparação imediata entre % consumida e % decorrida do mês. `timeElapsedRatio` serve apenas à exibição; o backend não o usa na classificação de Pacing.
 
 ## Regras de Pacing e Ordenação por Urgência
 
-O backend classifica cada orçamento em 4 estados (`BudgetPacingStatus`), sempre pareados no frontend com ícone + texto PT-BR + token semântico Danfy Dark (nunca dependendo apenas de cor):
+O backend classifica cada orçamento em 4 estados (`BudgetPacingStatus`), avaliados na ordem `EXCEEDED`, `LIMIT_REACHED`, `WARNING`, `ON_TRACK` (contrato em `../api/docs/integrations/budgets/get-budgets-overview.md`). O frontend os pareia sempre com ícone + texto PT-BR + token semântico Danfy Dark (nunca dependendo apenas de cor):
 
 | `status` | Rótulo na UI | Token semântico | Regra / Semântica de produto |
 | --- | --- | --- | --- |
 | `EXCEEDED` | `Estourado` | `state-expense` | `consumedTotalCents > limitCents` (`exceededCents > 0`). |
-| `WARNING` | `Atenção` ou `Ritmo acelerado` | `state-warning` | Próximo do teto (`>= 80%`) ou queimando acima do ritmo do mês. Quando `periodType === 'CURRENT'` e `consumedRatio < 0.8` (`isBudgetAcceleratingWarning`), o badge expandido exibe `Ritmo acelerado`. |
+| `WARNING` | `Atenção` ou `Ritmo acelerado` | `state-warning` | Consumo `>= 80%` do limite ou, em `CURRENT`, consumo `>= 30%` com `consumedRatio >= dayOfMonth / daysInMonth + 0.20` (queima acima do ritmo do mês). Quando `periodType === 'CURRENT'` e `consumedRatio < 0.8` (`isBudgetAcceleratingWarning`), o badge expandido exibe `Ritmo acelerado`; a variante `compact` mantém `Atenção`. |
 | `ON_TRACK` | `No ritmo` | `state-income` | Consumo dentro do ritmo esperado para a altura do mês. |
 | `LIMIT_REACHED` | `Limite atingido` | `state-info` | `consumedTotalCents === limitCents` (100% exato, sem estouro). **Nunca** usa `state-expense` ou `destructive` — atingir exatamente o limite planejado (ex.: aluguel fixo) não é erro nem estouro. |
 
@@ -81,9 +81,9 @@ O backend classifica cada orçamento em 4 estados (`BudgetPacingStatus`), sempre
 
 - **Padrão (`'pacing'` — `Urgência (Pacing)`):** ordena por prioridade `EXCEEDED (0) → WARNING (1) → ON_TRACK (2) → LIMIT_REACHED (3)`.
   - Para Categorias Pai com subcategorias orçadas, a prioridade efetiva do bloco (`getEffectivePacingPriority`) é a **maior urgência** entre o próprio Pai e todas as suas subcategorias — garantindo que uma subcategoria estourada ou em atenção suba seu grupo para o topo.
-  - Desempates: prioridade própria do item → maior `consumedRatio` → ordem original devolvida pelo backend (estável).
+  - Desempates: prioridade própria do item → maior `consumedRatio` → ordem original devolvida pelo backend (estável). O backend ordena `items[]` por `category.sortOrder`, `category.displayName` e `createdAt`.
   - As subcategorias internas de cada Pai são ordenadas recursivamente pelo mesmo critério.
-- **Alternativas selecionáveis:** `'category'` (*Ordem das categorias*, preserva a ordem original do backend) e `'consumed'` (*Maior consumo*, maior `consumedRatio`, desempate por maior `consumedTotalCents`).
+- **Alternativas selecionáveis:** `'category'` (*Ordem das categorias*, preserva a ordem original do backend) e `'consumed'` (*Maior consumo*, maior `consumedRatio`, desempate por maior `consumedTotalCents` e depois pela ordem original). As subcategorias de cada Pai seguem o mesmo critério selecionado.
 
 ## Hierarquia Pai → Subcategorias, Filhas Avulsas e Categorias Arquivadas
 

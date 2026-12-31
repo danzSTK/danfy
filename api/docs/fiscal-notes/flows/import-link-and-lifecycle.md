@@ -19,11 +19,11 @@ Este documento descreve a persistência de `FiscalNote` na etapa de confirmaçã
 
 ### Pré-condições
 - Usuário autenticado, conta (`accountId`) ativa e pertencente ao usuário, categoria (`categoryId`) ativa, pertencente ao usuário e compatível com `EXPENSE`.
-- Valor efetivo (`amountCents` override ou `parsed.payableAmountCents`) deve ser inteiro positivo dentro de `TRANSACTION_AMOUNT_CENTS_MAX` (`100_000_000_000`, R$ 1 bilhão; se a nota tiver `payableAmountCents === 0` sem override positivo, falha com `400 INVALID_TRANSACTION` antes de abrir transação no banco). A criação delega a `CreateTransactionUseCase` e, se o volume da account passar de `Number.MAX_SAFE_INTEGER`, a importação inteira falha com `422 ACCOUNT_AMOUNT_LIMIT_EXCEEDED` sem persistir nota nem transação.
+- Valor efetivo (`amountCents` override ou `parsed.payableAmountCents`) deve ser inteiro positivo dentro de `TRANSACTION_AMOUNT_CENTS_MAX` (`100_000_000_000`, R$ 1 bilhão); se a nota tiver `payableAmountCents === 0` sem override positivo, a criação da despesa falha com `400 INVALID_TRANSACTION` e a transação PostgreSQL sofre rollback sem persistir nada. A criação delega a `CreateTransactionUseCase` e, se o volume da account passar de `Number.MAX_SAFE_INTEGER`, a importação inteira falha com `422 ACCOUNT_AMOUNT_LIMIT_EXCEEDED` sem persistir nota nem transação.
 
 ### Passo a Passo Observável
 1. Resolve os dados da nota via `FiscalNoteQueryService.resolve(input, userId)` (cache ou SEFAZ; nunca confia em itens/totais enviados no corpo HTTP).
-2. Calcula os valores efetivos da transação com fallback para os dados da nota: `amountCents ?? payableAmountCents`, `date ?? issuedDate`, `description ?? issuerName` (truncado ao limite de descrição), `status ?? EFFECTIVE`.
+2. Calcula os valores efetivos da transação com fallback para os dados da nota: `amountCents ?? payableAmountCents`, `date ?? issuedDate`, `description` omitida -> `issuerName` (truncado ao limite de descrição; `description: null` explícito mantém a despesa sem descrição), `status ?? EFFECTIVE`.
 3. Abre transação curta PostgreSQL (`dataSource.transaction`):
    - Verifica se já existe `FiscalNote` ativa para `(userId, accessKey)`. Se existir, aborta com `409 FISCAL_NOTE_ALREADY_IMPORTED` contendo `details: { existingTransactionId, existingFiscalNoteId }`.
    - Delega ao `TransactionFiscalNotePort.createExpenseWithinTransaction` (que delega ao `CreateTransactionUseCase.execute(..., options)` dentro do mesmo `EntityManager`) o lock de saldo da conta (`AccountBalanceLockPort`), validação de conta/categoria e persistência da `Transaction (EXPENSE)`.
@@ -47,7 +47,7 @@ Este documento descreve a persistência de `FiscalNote` na etapa de confirmaçã
 ## 3. Listagem Paginada, Consulta Direta e Desvínculo Independente
 
 - **Listagem Paginada (`GET /fiscal-notes`):**
-  - Valida e normaliza filtros e paginação (`page >= 1`, `limit` `1..100`), rejeitando faixas inconsistentes (`issuedFrom > issuedTo` ou `minAmountCents > maxAmountCents`) com `400 FISCAL_NOTE_INVALID_INPUT`.
+  - Valida e normaliza filtros e paginação (`page` `1..10000`, `limit` `1..100`), rejeitando faixas inconsistentes (`issuedFrom > issuedTo` ou `minAmountCents > maxAmountCents`) com `400 FISCAL_NOTE_INVALID_INPUT`.
   - Consulta apenas notas ativas (`deleted_at IS NULL`) pertencentes ao usuário autenticado (`userId`), utilizando o índice composto parcial `idx_fiscal_notes_user_issued_at_active` (`(user_id, issued_at DESC) WHERE deleted_at IS NULL`).
   - Converte filtros civis `issuedFrom` e `issuedTo` (`DateOnly`) para limites `timestamptz` no fuso `-03:00` (`[issuedFrom 00:00:00.000-03:00, nextDay(issuedTo) 00:00:00.000-03:00)`) sem envolver `issued_at` em funções SQL, preservando o uso do índice B-Tree.
   - Aplica filtros opcionais combináveis (`AND`): `issuerCnpj` (normalizado para 14 dígitos), `sourceUf` (2 dígitos), `minAmountCents`/`maxAmountCents` sobre `payable_amount_cents` e `search` (até `120` caracteres, trimado e com escape de `\`, `%` e `_`) em `issuer_name` ou `fiscal_note_items.raw_description` via `EXISTS` — evitando multiplicação de linhas na paginação e dupla contagem no `summary`.

@@ -27,9 +27,11 @@ Todos os campos são opcionais, mas pelo menos um deve ser enviado.
 Também podem ser enviados:
 
 - `accountId`;
-- `destinationAccountId`;
+- `destinationAccountId`, somente para `TRANSFER`;
 - `categoryId`, somente para `INCOME`/`EXPENSE`;
 - `direction`, somente para `ADJUSTMENT`.
+
+Os campos têm as mesmas regras de [Create transaction](./create-transaction.md#campos) (`amountCents` de `1` a `100000000000`, `description` com até `500` caracteres). `description: null` limpa a descrição, exceto em `ADJUSTMENT`, que exige descrição. Os demais campos não aceitam `null`.
 
 O `type` é imutável depois da criação: enviar `type` nesta rota retorna `400 VALIDATION_ERROR`. Para corrigir o tipo de um lançamento, exclua-o e crie outro com o tipo certo. Uma `TRANSFER` não pode ser excluída; corrija-a com uma transferência reversa.
 
@@ -43,11 +45,11 @@ Retorna o modelo atualizado.
 
 ## Erros Esperados
 
-- `VALIDATION_ERROR` (inclui o envio de `type`)
-- `TRANSACTION_NOT_FOUND`
-- `TRANSACTION_UPDATE_EMPTY`
-- `INVALID_TRANSACTION`
-- `TRANSACTION_ACCOUNT_UNAVAILABLE`
-- `TRANSACTION_CATEGORY_UNAVAILABLE`
-- `TRANSACTION_CATEGORY_INCOMPATIBLE`
+- `VALIDATION_ERROR` (`400`; inclui o envio de `type`)
+- `TRANSACTION_NOT_FOUND` (`404`)
+- `TRANSACTION_UPDATE_EMPTY` (`409`): nenhum campo enviado.
+- `INVALID_TRANSACTION` (`400`)
+- `TRANSACTION_ACCOUNT_UNAVAILABLE` (`409`)
+- `TRANSACTION_CATEGORY_UNAVAILABLE` (`400`)
+- `TRANSACTION_CATEGORY_INCOMPATIBLE` (`400`)
 - `ACCOUNT_AMOUNT_LIMIT_EXCEEDED` (`422`)

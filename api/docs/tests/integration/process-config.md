@@ -1,9 +1,18 @@
+---
+area: tests
+type: reference
+status: current
+related:
+  - ./README.md
+---
+
 # `process-config.integration-spec.ts`
 
 ## Objetivo e cobertura
 
 Valida contratos de bootstrap compilados para API e worker: configurações mínimas,
-separação de secrets, mappings Brevo, roles incompatíveis e BullMQ dedicado.
+separação de secrets, mappings Brevo, roles incompatíveis, BullMQ dedicado e
+chave de cifragem dos parâmetros de e-mail (obrigatória e com 32 bytes).
 
 ## Dependências
 

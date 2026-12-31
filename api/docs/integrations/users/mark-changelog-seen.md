@@ -40,7 +40,8 @@ Este endpoint **não recebe body**. O timestamp é gerado exclusivamente pelo re
 ## Idempotência e Comportamento Monotônico
 
 - O endpoint é idempotente e monotônico: chamadas repetidas ou concorrentes nunca retrocedem `lastChangelogSeenAt` para um instante anterior ao já persistido.
-- Após o `200`, o cache do usuário é atualizado imediatamente e chamadas subsequentes a `GET /users/me` retornam o novo `lastChangelogSeenAt`.
+- O `200` devolve o valor persistido, que é o mais recente entre o já gravado e o instante atual do servidor.
+- Após o `200`, o cache do usuário é invalidado e chamadas subsequentes a `GET /users/me` retornam o novo `lastChangelogSeenAt`.
 
 ## Erros
 

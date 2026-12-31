@@ -5,6 +5,7 @@ status: current
 related:
   - ../../database/schema.md
   - ./invariants.md
+  - ../concepts/transaction-attachment.md
 ---
 
 # Schema
@@ -17,7 +18,7 @@ A fonte de detalhe completa é [Schema do Banco](../../database/schema.md).
 
 A tabela `transactions` representa lançamentos financeiros do usuário.
 
-Ela suporta na V0:
+Ela suporta:
 
 - `INCOME`;
 - `EXPENSE`;
@@ -50,21 +51,35 @@ Ela também diferencia:
 - `amount_cents > 0`;
 - `PENDING` exige `effective_at IS NULL`;
 - `EFFECTIVE` exige `effective_at IS NOT NULL`;
-- `TRANSFER` exige `destination_account_id`;
+- `TRANSFER` exige `destination_account_id` diferente de `account_id`;
 - não-`TRANSFER` exige `destination_account_id IS NULL`;
 - `ADJUSTMENT` exige `direction IS NOT NULL`;
 - não-`ADJUSTMENT` exige `direction IS NULL`;
 - `ADJUSTMENT` exige `description IS NOT NULL` e não vazia;
-- `TRANSFER` não pode ser soft-deletada na V0.
+- `TRANSFER` não pode ser soft-deletada (`CHK_transactions_transfer_not_deleted`);
+- `type` e `status` restritos aos valores do domínio (`CHK_transactions_type`, `CHK_transactions_status`).
 
 ## Índices Relevantes
 
-- listagem por usuário/data/id;
-- filtro por status;
-- cálculo por account principal efetivada;
-- cálculo por destination account efetivada;
-- consulta por category.
+Todos parciais em `deleted_at IS NULL`:
 
+- listagem por usuário/data/id (`idx_transactions_user_date_id`);
+- filtro por status (`idx_transactions_user_status_date`);
+- cálculo por account principal efetivada (`idx_transactions_account_effective`);
+- cálculo por destination account efetivada (`idx_transactions_destination_account_effective`);
+- consulta por category (`idx_transactions_category_date`).
+
+## `transaction_attachments`
+
+Associação da galeria de comprovantes: uma linha por anexo, ligando uma transaction a um asset do bucket privado.
+
+- `id`, `transaction_id`, `asset_id`, `position` (`smallint`), `created_at`, `updated_at`;
+- `transaction_id -> transactions.id ON DELETE CASCADE` e `asset_id -> assets.id ON DELETE RESTRICT`;
+- `UQ_transaction_attachments_transaction_asset`: o mesmo asset não entra duas vezes na mesma transaction;
+- `UQ_transaction_attachments_transaction_position`: posição única por transaction (`DEFERRABLE INITIALLY DEFERRED`, para trocar posições de uma vez);
+- `CHK_transaction_attachments_position`: `position` de `0` a `2`.
+
+O limite de 3 anexos decorre desse `CHECK`; a regra "só `INCOME`/`EXPENSE`" é do domínio. Veja [Transaction attachment](../concepts/transaction-attachment.md).
 ## Observação
 
-O banco protege invariantes estruturais, mas as regras de ownership, account arquivada, category arquivada e compatibilidade category/type pertencem à aplicação/domínio.
+O banco protege invariantes estruturais, mas as regras de ownership, account arquivada, category arquivada, compatibilidade category/type e os tetos de valor e de volume por account pertencem à aplicação/domínio.

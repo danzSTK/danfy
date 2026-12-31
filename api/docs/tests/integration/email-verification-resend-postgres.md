@@ -1,3 +1,11 @@
+---
+area: tests
+type: reference
+status: current
+related:
+  - ./README.md
+---
+
 # `email-verification-resend-postgres.integration-spec.ts`
 
 ## Classificação e objetivo
@@ -31,8 +39,8 @@
 | PostgreSQL  | `16-alpine`                      | Testcontainers, porta efêmera | sim         |
 | Docker      | versão disponível no host/runner | daemon local ou CI            | sim         |
 
-PostgreSQL/Testcontainers já existiam no projeto e no job de integração. Não há
-nova imagem, secret, porta fixa, acesso de produção ou alteração de pipeline.
+Não usa secret, porta fixa nem acesso de produção. O job `Integration tests`
+fornece o Docker necessário.
 
 ## Isolamento e cleanup
 

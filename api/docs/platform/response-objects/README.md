@@ -2,7 +2,7 @@
 area: platform
 type: index
 status: current
-last_reviewed: 2026-10-30
+last_reviewed: 2026-12-31
 related:
   - ./response-objects.md
   - ../../integrations/response-objects.md

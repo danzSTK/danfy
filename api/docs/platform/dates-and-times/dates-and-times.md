@@ -110,6 +110,20 @@ Exemplos:
 
 Campos como `date`, `dateFrom`, `dateTo` e `projectedUntil` normalmente são `DateOnly`.
 
+## Helpers e Validação
+
+Em `api/src/common/utils/date-only.ts`:
+
+- `DateOnlyString`: tipo marcado (branded) para `YYYY-MM-DD`.
+- `isValidDateOnly(value)`: confere o formato e se a data existe no calendário (`2026-02-30` é inválida).
+- `toDateOnly(value)`: valida e devolve `DateOnlyString`; lança `Error` se inválido.
+- `dateOnlyFromDatabase(value)`: converte o valor lido de coluna `date` (`string` ou `Date` do driver) para `DateOnlyString`.
+- `todayDateOnly(now?)`: dia UTC de `now` (padrão: agora). Não considera `users.timezone`.
+
+Na borda HTTP, o decorator `@IsDateOnly()` (`api/src/common/decorators/is-date-only.decorator.ts`) aplica `isValidDateOnly` em DTOs; valor inválido vira `VALIDATION_ERROR`.
+
+O "hoje" e o mês corrente do orçamento usam o fuso do usuário (`users.timezone`, catálogo em `api/src/common/models/constants/user-timezone.constants.ts`), no calculador de calendário de `budgets`. Veja [Date and time contract](../../integrations/date-and-time.md).
+
 ## Anti-padrões
 
 Não fazer:

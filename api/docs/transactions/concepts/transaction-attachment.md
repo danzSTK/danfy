@@ -8,6 +8,9 @@ related:
   - ../../storage/README.md
   - ../decisions/private-bucket-and-presigned-urls.md
   - ../decisions/attachment-limits-and-types.md
+  - ../flows/add-transaction-attachment.md
+  - ../flows/delete-transaction-attachment.md
+  - ../../integrations/transactions/README.md
 ---
 
 # Transaction Attachment
@@ -39,3 +42,18 @@ A arquitetura adota uma separação rigorosa de responsabilidades entre três en
 - **Unicidade de Vínculo:** Uma mesma transação não pode vincular o mesmo asset duas vezes (`UQ_transaction_attachments_transaction_asset`).
 - **Unicidade de Posição:** Não podem existir duas imagens ocupando a mesma posição na galeria (`UQ_transaction_attachments_transaction_position`).
 - **Reordenação Atômica:** A troca de posições é realizada em transação PostgreSQL, sem alterar storage keys ou dados físicos no R2.
+
+## Operações
+
+Todas sob `/transactions/:id/attachments`, autenticadas e restritas a transações do usuário (transação inexistente, deletada ou de outro usuário responde `404 TRANSACTION_NOT_FOUND`):
+
+- `GET`: lista os anexos cujo asset está `READY`, ordenados por `position`, cada um com Presigned URL de leitura (`url`, `expiresAt`, `cacheMaxAgeSeconds`);
+- `POST` (multipart, campo `files`, 1 a 3 arquivos): [Add transaction attachments](../flows/add-transaction-attachment.md);
+- `DELETE /:attachmentId`: [Delete transaction attachments](../flows/delete-transaction-attachment.md);
+- `PATCH /positions`: reordena a galeria.
+
+### Reordenação
+
+O body é `{ "positions": [{ "id": "<attachmentId>", "position": <n> }] }` e deve listar **todos** os anexos da transação, sem repetir `id` nem `position`, com posições de `0` a `N-1` (N = quantidade de anexos). Lista vazia é rejeitada na validação do DTO (`400 VALIDATION_ERROR`); qualquer outra violação responde `400 INVALID_ATTACHMENT_POSITION`. Sucesso responde `204 No Content`. A operação roda sob lock da transação e a unicidade de posição é verificada só no fim do commit (`UQ_transaction_attachments_transaction_position` é `DEFERRABLE INITIALLY DEFERRED`), o que permite trocar duas posições de uma vez.
+
+Contratos completos em [Transactions integration](../../integrations/transactions/README.md).

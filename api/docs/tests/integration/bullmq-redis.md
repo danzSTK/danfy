@@ -1,3 +1,11 @@
+---
+area: tests
+type: reference
+status: current
+related:
+  - ./README.md
+---
+
 # `bullmq-redis.integration-spec.ts`
 
 ## Objetivo e cobertura

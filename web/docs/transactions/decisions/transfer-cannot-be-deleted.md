@@ -2,7 +2,7 @@
 area: transactions
 type: decision
 status: current
-last_reviewed: 2026-11-24
+last_reviewed: 2026-12-31
 decision-id: DEC-TRX-005
 decision-status: accepted
 related:
@@ -24,8 +24,8 @@ No domínio da Danfy, uma transação do tipo `TRANSFER` representa uma moviment
 
 Espelhar preventivamente as invariantes de domínio na UI de `transactions`:
 
-1. **Bloqueio de exclusão:** ocultar ou desabilitar a ação de excluir em `TransactionActionsMenu` e `TransactionDetailsSheet` quando `transaction.type === 'TRANSFER'` (ou `ADJUSTMENT`), mantendo `TransactionDeleteDialog` como rede de segurança caso `TRANSACTION_CANNOT_DELETE_TRANSFER` seja retornado pelo backend.
-2. **Inelegibilidade de anexos:** não renderizar `TransactionAttachmentsGallery`, `TransactionStagedAttachmentsField` nem `TransactionAttachmentBadge` para `TRANSFER` (nem para `ADJUSTMENT`), verificando `isEligible = type === 'INCOME' || type === 'EXPENSE'`.
+1. **Bloqueio de exclusão:** substituir a ação de excluir por um aviso para corrigir com uma transferência no sentido contrário em `TransactionActionsMenu` e `TransactionDetailsSheet` quando `transaction.type === 'TRANSFER'`, mantendo `TransactionDeleteDialog` (com o botão desabilitado) como rede de segurança caso `TRANSACTION_CANNOT_DELETE_TRANSFER` seja retornado pelo backend. `ADJUSTMENT` pode ser excluído normalmente.
+2. **Inelegibilidade de anexos:** não renderizar `TransactionAttachmentsGallery` (seção **Comprovantes** em `TransactionDetailsSheet` e `TransactionFormSheet`) nem `TransactionStagedAttachmentsField` para `TRANSFER` e `ADJUSTMENT`; a galeria usa `isEligible = type === 'INCOME' || type === 'EXPENSE'`.
 3. **Sem categoria:** o campo `categoryId` é ocultado e removido do payload em formulários de `TRANSFER`.
 
 ## Consequência

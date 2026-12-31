@@ -2,7 +2,7 @@
 area: auth
 type: legacy
 status: historical
-last_reviewed: 2026-07-23
+last_reviewed: 2026-12-31
 superseded_by:
   - ./README.md
 ---

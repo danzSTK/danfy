@@ -17,7 +17,10 @@ related:
 | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------: |
 | DTO inválido                                                                                                                                                |                                                                                                `400` |
 | Credenciais inválidas                                                                                                                                       |                                                                                                `401` |
+| Access token ausente, inválido, expirado, revogado ou de versão antiga (`UNAUTHORIZED`)                                                                     |                                                                                                `401` |
+| Logout sem cookie `refreshToken` (`UNAUTHORIZED`) ou com refresh token inválido ou de outro usuário (`INVALID_REFRESH_TOKEN`)                               |                                                                                                `401` |
 | Refresh token sem sessão Redis (logout, revogada ou expirada; `INVALID_REFRESH_TOKEN`)                                                                      |                                                                                                `401` |
+| `DELETE /auth/sessions/:jti` com `jti` inexistente para o usuário (`SESSION_NOT_FOUND`)                                                                     |                                                                                                `404` |
 | Refresh token já rotacionado reapresentado (`POTENTIAL_SESSION_HIJACKING`; revoga todas as sessões)                                                         |                                                                                                `401` |
 | E-mail ou username duplicado                                                                                                                                |                                                                                                `409` |
 | Provider já vinculado ou em conflito                                                                                                                        |                                                                                                `409` |
@@ -26,6 +29,7 @@ related:
 | Login Google sem e-mail verificado (`GOOGLE_EMAIL_NOT_VERIFIED`; vira redirect no callback)                                                                 |                                                                                                `403` |
 | `state` OAuth Google ausente/inválido/expirado/reutilizado, cookie de navegador ausente ou divergente, ou (vínculo) sessão diferente da que iniciou o fluxo | redirect `302` (login: `google_oauth_failed`; vínculo: `missing_state`/`invalid_state`), nunca `500` |
 | Falha na troca do código OAuth Google (login ou vínculo)                                                                                                    |                                                  redirect `302` (`google_oauth_failed`), nunca `500` |
+| Usuário bloqueado tentando verificar o e-mail (`EMAIL_VERIFICATION_USER_BLOCKED`)                                                                           |                                                                                                `409` |
 | Token de verificação inválido                                                                                                                               |                                                                                                `400` |
 | Token de verificação expirado                                                                                                                               |                                                                                                `410` |
 | Cooldown/limite/mutação concorrente do reenvio de verificação                                                                                               |                                                                                `429` + `Retry-After` |
@@ -57,7 +61,7 @@ O callback `GET /auth/google/callback` não devolve JSON de erro: recusas viram
 | --------------------------- | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `account_link_required`     | `ACCOUNT_LINK_REQUIRED`                     | `googleId` não vinculado e e-mail verificado já pertence a uma conta (qualquer status)                                                                                                                 |
 | `google_email_not_verified` | `GOOGLE_EMAIL_NOT_VERIFIED`                 | `googleId` não vinculado e o perfil não traz e-mail com `verified === true`                                                                                                                            |
-| `google_oauth_failed`       | — (falha OAuth do Passport, não de domínio) | `state`/cookie de navegador ausente, divergente, expirado ou reutilizado; ou troca do código OAuth rejeitada (código inválido/expirado/reutilizado, consentimento negado, falha ao falar com o Google) |
+| `google_oauth_failed`       | — (falha OAuth do Passport, não de domínio) | `state`/cookie de navegador ausente, divergente, expirado ou reutilizado; callback sem `code` nem `error`; ou troca do código OAuth rejeitada (código inválido/expirado/reutilizado, consentimento negado, falha ao falar com o Google) |
 
 Erros não mapeados (ex.: indisponibilidade do banco) seguem o tratamento global.
 `google_oauth_failed` não: vira redirect, sem `500` e sem alerta `CRITICAL`.
@@ -73,5 +77,5 @@ Erros conhecidos:
 
 - `missing_state`: callback do vínculo sem `state`;
 - `invalid_state`: `state` desconhecido, expirado ou reutilizado, cookie de navegador ausente ou divergente, ou sessão diferente da que iniciou o vínculo (ou sem sessão);
-- `google_provider_conflict`;
-- `google_oauth_failed` (troca do código OAuth falhou; sem `500`).
+- `google_provider_conflict`: Google já vinculado à mesma conta ou a outra conta, ou usuário do `state` inexistente;
+- `google_oauth_failed` (troca do código OAuth falhou, ou callback sem `code` nem `error`; sem `500`).

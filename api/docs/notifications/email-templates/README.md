@@ -23,7 +23,9 @@ Cada template deve documentar:
 - observações de segurança.
 
 O ID de um provider não faz parte da identidade do template. A infraestrutura
-resolve `template_key + template_version` usando configuração do ambiente.
+resolve `template_key + template_version` usando configuração do ambiente
+(`BREVO_TEMPLATE_<CHAVE>_V<VERSÃO>_ID`). A versão ativa de cada chave, usada em
+novas intenções, é definida em `ActiveEmailTemplateVersion`.
 
 ## Templates
 

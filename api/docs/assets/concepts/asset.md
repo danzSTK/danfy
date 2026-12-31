@@ -12,7 +12,7 @@ related:
 
 Um asset é o registro interno de um objeto armazenado fora do banco relacional.
 
-Ele existe para responder:
+Ele existe para responder (os purposes existentes estão em [Asset purpose](./asset-purpose.md)):
 
 - quem é o proprietário do objeto;
 - por que o objeto existe;
@@ -33,6 +33,6 @@ A presença de um `userId` dentro da key não substitui a coluna `user_id` nem d
 
 ## Relação Com Outros Módulos
 
-Módulos consumidores guardam somente o `assetId` referente ao objeto atual. Por exemplo, `users.avatar_asset_id` aponta para o avatar corrente, enquanto assets antigos continuam com ciclo de vida próprio.
+Módulos consumidores guardam somente o `assetId` referente ao objeto atual. Por exemplo, `users.avatar_asset_id` aponta para o avatar corrente, enquanto assets antigos continuam com ciclo de vida próprio. Para anexos, `transaction_attachments.asset_id` liga cada comprovante à sua transação (com `ON DELETE RESTRICT`: a linha de asset não some enquanto houver vínculo).
 
 A relação ORM é unidirecional: `UserOrmEntity` navega para seu avatar atual. `AssetOrmEntity` não expõe uma relação inversa para “usuário que usa este avatar”, porque ser o avatar atual é responsabilidade de users, não do asset.

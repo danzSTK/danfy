@@ -13,15 +13,15 @@ related:
 
 # Orçamentos Mensais, Pacing e Saldo Livre (`Safe-to-Spend`)
 
-Este documento consolida todas as decisões de produto, arquitetura, banco de dados e matemática numérica da entrega **V1 de Orçamentos Mensais (`budgets`)** (Issue `#159`), servindo como referência viva do módulo.
+Este documento consolida todas as decisões de produto, arquitetura, banco de dados e matemática numérica da entrega de **Orçamentos Mensais (`budgets`)** (Issue `#159`), servindo como referência viva do módulo.
 
 ---
 
 ## Decisões Consolidadas (`DEC-001` a `DEC-012`)
 
-### DEC-001 — Escopo V1 exclusivo para categorias `EXPENSE`, sem rollover e explícito por `year_month`
+### DEC-001 — Escopo exclusivo para categorias `EXPENSE`, sem rollover e explícito por `year_month`
 
-- **Decisão:** Orçamentos na V1 aplicam-se exclusivamente a categorias gerenciáveis (`isSystem = false`) e ativas (`isArchived = false`) de tipo `EXPENSE` (categoria raiz ou subcategoria). Cada orçamento é persistido explicitamente por competência `year_month` (`YYYY-MM`), sem rollover automático de sobras ou estouros entre meses.
+- **Decisão:** Orçamentos aplicam-se exclusivamente a categorias gerenciáveis (`isSystem = false`) e ativas (`isArchived = false`) de tipo `EXPENSE` (categoria raiz ou subcategoria). Cada orçamento é persistido explicitamente por competência `year_month` (`YYYY-MM`), sem rollover automático de sobras ou estouros entre meses.
 - **Motivos:**
   - Teto de gasto (`EXPENSE`) tem semântica distinta de meta de receita (`INCOME`) ou meta de aporte (`INVESTMENT`).
   - Persistência explícita por `year_month` congela automaticamente o histórico: ajustar o teto de janeiro nunca distorce o fechamento de dezembro.
@@ -33,7 +33,7 @@ Este documento consolida todas as decisões de produto, arquitetura, banco de da
 - **Decisão:** Adicionar `timezone varchar(64) NOT NULL DEFAULT 'America/Sao_Paulo'` à tabela `users` na migration de Expand da feature, expor o campo em modo **somente leitura** em `GET /users/me` e manter o catálogo/allowlist oficial de fusos IANA (`SUPPORTED_USER_TIMEZONES` / `USER_TIMEZONE_CATALOG`) exclusivamente sob governança do backend. No banco, criar `CHK_users_timezone_format` (`^[A-Za-z0-9_+-]+(/[A-Za-z0-9_+-]+){0,2}$`) como `NOT VALID` na migration de Expand, com validação posterior (`VALIDATE CONSTRAINT`) em transação/migration separada (`DB-COMPAT-004` em [`api/docs/architecture/compatibility.md`](../../architecture/compatibility.md)), em vez de uma lista `IN (...)` rígida.
 - **Motivos:**
   - Determinar `"hoje"` em UTC faria o dia e o mês virarem às 21h de Brasília (em 31/12 às 21:30 BRT, o painel `Safe-to-Spend` de dezembro encerraria 3 horas antes da virada real do mês).
-  - Manter a allowlist no backend impede que clientes enviem strings arbitrárias; quando a futura tela de preferências permitir edição, o frontend apenas selecionará opções servidas pelo backend.
+  - Manter a allowlist no backend impede que valores arbitrários cheguem ao cálculo de calendário; o fuso é somente leitura na API.
   - Criar `CHK_users_timezone_format` como `NOT VALID` executa em $O(1)$ (metadata-only) sem full-table scan sob `ACCESS EXCLUSIVE` em `users` já populada, protegendo imediatamente todos os novos `INSERT`/`UPDATE`; a validação posterior (`ALTER TABLE "users" VALIDATE CONSTRAINT "CHK_users_timezone_format"`) roda sob `SHARE UPDATE EXCLUSIVE` sem bloquear leituras ou escritas.
   - O `CHECK` sintático no banco evita novas migrations ao ampliar o catálogo IANA no backend, enquanto a leitura defensiva (`resolveSupportedUserTimezone`) aplica fallback seguro para `'America/Sao_Paulo'` inclusive em payloads legados do cache Redis `users:id:*` durante rollout N/N+1.
 - **Impacto:** `User`, `UserOrmEntity`, `UserMapper`, `CachedUserRepository` e `UserProfileResponseDto` passam a carregar `timezone` com compatibilidade total para instâncias antigas (`DB-COMPAT-004`).
@@ -55,13 +55,13 @@ Este documento consolida todas as decisões de produto, arquitetura, banco de da
 - **Motivos:** Elimina ciclos de dependência (zero `forwardRef()`), preserva fronteiras estritas entre bounded contexts e garante atomicidade transacional no lifecycle compartilhado.
 - **Impacto:** Grafo de módulos estritamente acíclico (`ApiModule` importa `BudgetsModule`).
 
-### DEC-005 — Sem cache Redis em `budgets` na V1
+### DEC-005 — Sem cache Redis em `budgets`
 
-- **Decisão:** Não introduzir camada de cache Redis para `GET /budgets` na V1; executar consultas SQL agregadas em tempo real via `BudgetOverviewQueryRepository`.
+- **Decisão:** Não há camada de cache Redis para `GET /budgets`; as consultas SQL agregadas rodam em tempo real via `BudgetOverviewQueryRepository`.
 - **Motivos:**
   - O painel `Safe-to-Spend` depende simultaneamente de mutações em `accounts`, `transactions` (`EFFECTIVE` e `PENDING`), `categories` e `budgets`. Cachear esse read-model exigiria invalidação cross-module em toda escrita de transações, contas e categorias, aumentando o risco de leitura financeira obsoleta (*stale cache*).
   - Seguindo o padrão já validado por `AccountBalanceRepository`, as queries reutilizam índices parciais existentes (`idx_transactions_user_date_id`, `idx_transactions_user_status_date`, `idx_transactions_category_date`) e o novo `idx_budgets_user_month`.
-- **Impacto:** Leitura sempre consistente com o último commit no PostgreSQL; estratégia de cache poderá ser avaliada em etapa futura com base em telemetria real.
+- **Impacto:** Leitura sempre consistente com o último commit no PostgreSQL.
 
 ### DEC-006 — Aritmética inteira em centavos + `BigInt` para Pacing e regras explícitas de arredondamento
 
@@ -93,24 +93,24 @@ Este documento consolida todas as decisões de produto, arquitetura, banco de da
 
 ### DEC-009 — `POST /budgets/copy` pula conflitos hierárquicos com relatório detalhado e processa Pais antes de Filhas
 
-- **Decisão:** Na cópia de `sourceYearMonth` para `targetYearMonth`, processar primeiro os orçamentos de **Categorias Raiz** (ordenados por `categoryId ASC`) e depois os de **Subcategorias** (`categoryId ASC`). Ao encontrar categoria arquivada (`ARCHIVED_CATEGORY`), orçamento já existente no destino (`ALREADY_EXISTS`) ou conflito hierárquico (`PARENT_LIMIT_EXCEEDED` / `LIMIT_BELOW_SUBCATEGORIES_SUM`), pular apenas o item conflitante, continuar copiando os demais itens válidos e retornar `200 OK` com `budget.copy_result`.
+- **Decisão:** Na cópia de `sourceYearMonth` para `targetYearMonth`, processar primeiro os orçamentos de **Categorias Raiz** (ordenados por `categoryId ASC`) e depois os de **Subcategorias** (`categoryId ASC`). Ao encontrar categoria arquivada ou que deixou de ser elegível (`ARCHIVED_CATEGORY`), orçamento já existente no destino (`ALREADY_EXISTS`) ou conflito hierárquico (`PARENT_LIMIT_EXCEEDED` / `LIMIT_BELOW_SUBCATEGORIES_SUM`), pular apenas o item conflitante, continuar copiando os demais itens válidos e retornar `200 OK` com `budget.copy_result`.
 - **Motivos:** Abortar a cópia inteira por causa de um único orçamento editado manualmente no destino prejudicaria a experiência do usuário; ordenar Pais antes de Filhas garante que uma Pai vinda da origem já esteja registrada antes da validação de suas Filhas.
 - **Impacto:** Cópia parcial segura, idempotente (nunca sobrescreve tetos existentes no destino) e altamente transparente para a UI.
 
 ### DEC-010 — Serialização de concorrência por lock `FOR UPDATE` na família de categorias + triggers de defesa em profundidade
 
-- **Decisão:** Todas as transações que mutam `budgets` ou alteram a hierarquia ligada a orçamentos (`POST /budgets`, `PATCH /budgets/:id`, `POST /budgets/copy`, `PATCH /categories/:id` com mudança de `parentId` e `POST /categories/:id/delete-with-merge`) adquirem locks `FOR UPDATE` em `categories` (incluindo a Categoria Pai da família) em **ordem estrita crescente de UUID (`ORDER BY id ASC`)** antes de ler ou gravar `budgets`. Como segunda linha de defesa no PostgreSQL, `trg_budgets_validate_integrity` e `trg_categories_validate_budget_integrity` aplicam o mesmo lock e validam todas as invariantes no banco.
+- **Decisão:** Todas as transações que criam ou alteram limites de `budgets` ou alteram a hierarquia ligada a orçamentos (`POST /budgets`, `PATCH /budgets/:id`, `POST /budgets/copy`, `PATCH /categories/:id` com mudança de `parentId` e `POST /categories/:id/delete-with-merge`) adquirem locks `FOR UPDATE` em `categories` (incluindo a Categoria Pai da família) em **ordem estrita crescente de UUID (`ORDER BY id ASC`)** antes de ler ou gravar `budgets` (em `PATCH /budgets/:id` a leitura inicial só descobre a categoria; o orçamento é relido com `FOR UPDATE` depois dos locks). `DELETE /budgets/:id` trava apenas a linha do orçamento, pois remover um teto nunca viola a invariante hierárquica. Como segunda linha de defesa no PostgreSQL, `trg_budgets_validate_integrity` e `trg_categories_validate_budget_integrity` aplicam o mesmo lock e validam todas as invariantes no banco.
 - **Motivos:** Sob `READ COMMITTED`, `FOR SHARE` na Categoria Pai não impediria *write-skew* quando duas requisições concorrentes inserissem orçamentos em subcategorias irmãs simultaneamente; o lock `FOR UPDATE` na família serializa a família específica sem bloquear outros usuários, e a ordenação por `id ASC` elimina deadlocks por inversão de lock.
 - **Impacto:** Integridade garantida sob concorrência real no PostgreSQL 16.
 
-### DEC-011 — Modelo transparente de `CREDIT_CARD` e exclusão de `TRANSFER` `PENDING` no `Safe-to-Spend` da V1
+### DEC-011 — Modelo transparente de `CREDIT_CARD` e exclusão de `TRANSFER` `PENDING` no `Safe-to-Spend`
 
 - **Decisão:**
-  1. Despesas `EXPENSE` lançadas em contas `CREDIT_CARD` consomem o orçamento da categoria normalmente, mas contas `CREDIT_CARD` não entram em `operationalBalanceCents` nem em `pendingExpensesCents` na V1.
-  2. `pendingExpensesCents` e `pendingIncomeCents` consideram estritamente `type = 'EXPENSE'` e `type = 'INCOME'` com `status = 'PENDING'` em contas operacionais elegíveis (`BANK` / `CASH`, `is_archived = false`, `include_in_total = true`), excluindo `TRANSFER` e `ADJUSTMENT` `PENDING` na V1.
+  1. Despesas `EXPENSE` lançadas em contas `CREDIT_CARD` consomem o orçamento da categoria normalmente, mas contas `CREDIT_CARD` não entram em `operationalBalanceCents` nem em `pendingExpensesCents`.
+  2. `pendingExpensesCents` e `pendingIncomeCents` consideram estritamente `type = 'EXPENSE'` e `type = 'INCOME'` com `status = 'PENDING'` em contas operacionais elegíveis (`BANK` / `CASH`, `is_archived = false`, `include_in_total = true`), excluindo `TRANSFER` e `ADJUSTMENT` `PENDING`.
   3. No resumo `PAST`, todos os totais monetários agregados usam apenas os envelopes de topo ($E_{\text{top}}$), enquanto `budgetsCount` e `exceededBudgetsCount` contabilizam todos os orçamentos exibidos na competência (pais + subcategorias).
 - **Motivos:** Preserva fechamento exato e auditável de todas as equações exibidas na tela (`committedTotalCents === pendingExpensesCents + unspentBudgetsCents` e `safeToSpendCents === operationalBalanceCents - committedTotalCents`) sem números ocultos, e mantém `exceededBudgetsCount` alinhado aos badges vermelhos de `EXCEEDED` visíveis nos cards.
-- **Impacto:** Ressalva documentada explicitamente até a chegada do módulo dedicado de faturas de cartão de crédito.
+- **Impacto:** Ressalva documentada explicitamente: não existe módulo de faturas de cartão de crédito.
 
 ### DEC-012 — `CHECK` de `year_month` bloqueia ano `0000` (`^[1-9][0-9]{3}-(0[1-9]|1[0-2])$`)
 
@@ -288,10 +288,10 @@ Todos os totalizadores monetários do resumo (`summary`) iteram **exclusivamente
 
 ---
 
-### 5. Ressalva Transparente sobre `CREDIT_CARD` e Exclusão de `TRANSFER` `PENDING` na V1
+### 5. Ressalva Transparente sobre `CREDIT_CARD` e Exclusão de `TRANSFER` `PENDING`
 
-- **`CREDIT_CARD`:** Uma despesa `EXPENSE` lançada em conta `CREDIT_CARD` entra normalmente no consumo do orçamento da categoria (`spentEffectiveCents` / `committedPendingCents`), reduzindo `remainingCents` e `unspentBudgetsCents`. Entretanto, contas `CREDIT_CARD` não entram em `operationalBalanceCents` nem em `pendingExpensesCents` na V1. Isso garante coerência aritmética absoluta entre os números da tela (`unspentBudgetsCents === SUM(topLevelEnvelopes.remainingCents)`). A compensação automática por fatura consolidada pertence ao futuro módulo de faturas de cartão.
-- **`TRANSFER` e `ADJUSTMENT` `PENDING`:** Apenas transações `EXPENSE` e `INCOME` com `status = 'PENDING'` em $A_{\text{op}}$ compõem `pendingExpensesCents` e `pendingIncomeCents` na V1.
+- **`CREDIT_CARD`:** Uma despesa `EXPENSE` lançada em conta `CREDIT_CARD` entra normalmente no consumo do orçamento da categoria (`spentEffectiveCents` / `committedPendingCents`), reduzindo `remainingCents` e `unspentBudgetsCents`. Entretanto, contas `CREDIT_CARD` não entram em `operationalBalanceCents` nem em `pendingExpensesCents`. Isso garante coerência aritmética absoluta entre os números da tela (`unspentBudgetsCents === SUM(topLevelEnvelopes.remainingCents)`). Não há compensação automática por fatura consolidada.
+- **`TRANSFER` e `ADJUSTMENT` `PENDING`:** Apenas transações `EXPENSE` e `INCOME` com `status = 'PENDING'` em $A_{\text{op}}$ compõem `pendingExpensesCents` e `pendingIncomeCents`.
 
 ---
 
@@ -319,6 +319,6 @@ Todos os totalizadores monetários do resumo (`summary`) iteram **exclusivamente
 
 ## Trade-offs e Riscos Aceitos
 
-- **Sem cache Redis na V1:** prioriza consistência imediata após qualquer transação ou ajuste de orçamento em troca de executar queries agregadas diretamente no PostgreSQL (mitigado por índices compostos parciais e skip da query de consumo quando o mês não tem orçamentos).
+- **Sem cache Redis:** prioriza consistência imediata após qualquer transação ou ajuste de orçamento em troca de executar queries agregadas diretamente no PostgreSQL (mitigado por índices compostos parciais e skip da query de consumo quando o mês não tem orçamentos).
 - **Edição retroativa liberada na API:** exige atenção na UX do frontend para sinalizar meses passados fechados, evitando exclusões ou alterações acidentais sem bloquear correções legítimas.
-- **Compensação de `CREDIT_CARD` adiada para módulo de faturas:** documentada explicitamente nos contratos de resposta e nos guias de integração para evitar expectativa incorreta sobre compras no crédito no `Safe-to-Spend`.
+- **Sem compensação de `CREDIT_CARD` por fatura:** documentado explicitamente nos contratos de resposta e nos guias de integração para evitar expectativa incorreta sobre compras no crédito no `Safe-to-Spend`.

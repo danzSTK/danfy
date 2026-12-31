@@ -174,7 +174,9 @@ const ERROR_STATUS_BY_CODE: Record<string, HttpStatus> = {
 };
 ```
 
-Se o code for exposto ao frontend, atualize também [Error contract](../integrations/errors.md).
+`code` sem entrada em `ERROR_STATUS_BY_CODE` responde `400`. Se o code for exposto ao frontend, atualize também [Error contract](../integrations/errors.md).
+
+`HttpException` do Nest (guards, `ThrottlerGuard`, `ForbiddenException` do `OriginGuard`, rota inexistente) mantém o status da exceção e usa `code` do corpo, quando existe; sem ele, o `code` é o nome do status em `UPPER_SNAKE_CASE` (`UNAUTHORIZED`, `FORBIDDEN`, `NOT_FOUND`, `TOO_MANY_REQUESTS`).
 
 ### Erros De Cliente Antes Do Roteamento
 
@@ -272,8 +274,8 @@ O catálogo completo de erros e contratos HTTP de NFC-e está em [HTTP and Error
 | `FISCAL_NOTE_SEFAZ_NOT_FOUND` | `404` | `ApplicationError` — nota não encontrada ou QR inválido na SEFAZ |
 | `FISCAL_NOTE_ALREADY_IMPORTED` | `409` | `ApplicationError` — `details: { existingTransactionId, existingFiscalNoteId }` |
 | `TRANSACTION_ALREADY_HAS_FISCAL_NOTE` | `409` | `ApplicationError` — `details: { existingFiscalNoteId }` |
-| `TRANSACTION_TYPE_DOES_NOT_SUPPORT_FISCAL_NOTE` | `409` | `DomainError` (`transactions`) — vínculo ou troca de `type` não-`EXPENSE` com nota ativa |
-| `FISCAL_NOTE_UNSUPPORTED_UF` | `422` | `DomainError` — UF sem provedor suportado na V1 |
+| `TRANSACTION_TYPE_DOES_NOT_SUPPORT_FISCAL_NOTE` | `409` | `DomainError` (`transactions`) — nota vinculada a transação que não é `EXPENSE` |
+| `FISCAL_NOTE_UNSUPPORTED_UF` | `422` | `DomainError` — UF sem provedor suportado (apenas PI e CE) |
 | `FISCAL_NOTE_HOMOLOGATION_NOT_ALLOWED` | `422` | `DomainError` — ambiente de homologação rejeitado |
 | `FISCAL_NOTE_CANCELLED_OR_DENIED` | `422` | `ApplicationError` — nota cancelada ou denegada na SEFAZ |
 | `FISCAL_NOTE_RATE_LIMIT_EXCEEDED` | `429` | `RetryAfterApplicationError` — `details: { retryAfterSeconds }` + header `Retry-After` |

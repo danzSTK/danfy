@@ -29,9 +29,9 @@ Descreve o ciclo de vida completo de comprovantes na galeria de uma transação:
 2. Ao abrir `TransactionDetailsSheet` ou `TransactionFormSheet` (`edit`) para uma transação elegível, `TransactionAttachmentsGallery` consulta `GET /transactions/:id/attachments` (`staleTime: 240_000`) e renderiza as miniaturas ordenadas por `position` (`0..2`).
 
 ### 2. Upload (Detalhes, Edição e Criação)
-1. Enquanto houver menos de `3` anexos, `TransactionAttachmentUploadCard` permite clicar ou arrastar arquivos (`PNG`, `JPG`, `JPEG`, `WebP`, até `5 MB`). Violações de quantidade, MIME ou tamanho disparam toast destrutivo ainda no cliente.
+1. Enquanto houver menos de `3` anexos, `TransactionAttachmentUploadCard` permite clicar ou arrastar arquivos (`PNG`, `JPG`, `JPEG`, `WebP`, até `5 MB`). Violações de quantidade (o lote inteiro é recusado se passar das vagas restantes), MIME ou tamanho disparam toast destrutivo ainda no cliente.
 2. Em detalhes e edição, `useAddTransactionAttachments` envia imediatamente `POST /transactions/:id/attachments` como `multipart/form-data` (campo `files`) e invalida `['transaction-attachments', id]` e `['transactions']`.
-3. Na criação, `TransactionStagedAttachmentsField` mantém prévias locais (`URL.createObjectURL`) que são enviadas após o `POST /transactions`. Se o upload falhar após a criação, um toast orienta o usuário e o sheet fecha para evitar duplicação da transação.
+3. Na criação, `TransactionStagedAttachmentsField` mantém prévias locais (`URL.createObjectURL`) que são enviadas em uma única requisição (`uploadTransactionAttachments`) após o `POST /transactions`. Se o upload falhar após a criação, um toast orienta o usuário e o sheet fecha para evitar duplicação da transação. O mesmo campo é usado na importação de NFC-e (`?create=FISCAL_NOTE`), com envio após a importação; se esse envio falhar, a despesa e a nota ficam salvas e um toast informa que os comprovantes podem ser enviados nos detalhes da despesa.
 
 ### 3. Reordenação Dual
 1. O usuário pode arrastar uma miniatura (HTML5 drag-and-drop) ou acionar o menu `...` → `Mover para esquerda` / `Mover para direita`.
@@ -43,7 +43,7 @@ Descreve o ciclo de vida completo de comprovantes na galeria de uma transação:
 2. Suporta zoom `1x`–`3x` (botões `+`/`-`, duplo clique `1x ↔ 2.2x`, reset), arraste com pointer-capture quando ampliado, navegação anterior/próximo (botões ou `ArrowLeft`/`ArrowRight`), `Escape` para fechar e contador `X de Y`.
 
 ### 5. Exclusão de Anexo
-1. No menu `...` da miniatura, `Excluir comprovante` remove imediatamente:
+1. No menu `...` da miniatura, `Excluir comprovante` remove imediatamente, sem confirmação:
    - na galeria viva: `DELETE /transactions/:id/attachments/:attachmentId` (invalida galeria e transações + toast);
    - no staging: remove do array local e revoga o `ObjectURL`.
 
@@ -55,7 +55,7 @@ Descreve o ciclo de vida completo de comprovantes na galeria de uma transação:
 
 | Operação | Autenticação | Contrato relevante | Efeito / Cache | Erros e recuperação | Fonte |
 | --- | --- | --- | --- | --- | --- |
-| `GET /transactions/:id/attachments` | Cookie HttpOnly | Lista ordenada por `position` com presigned URLs (`300s`) | `['transaction-attachments', id]` (`staleTime: 240s`, `retry < 2`) | Contexto `transactions.attachments.list` *(gap: erro ainda não exibido em `ApiErrorAlert` na galeria)* | `../api/docs/integrations/transactions/list-transaction-attachments.md` |
+| `GET /transactions/:id/attachments` | Cookie HttpOnly | Lista ordenada por `position` com presigned URLs (`300s`) | `['transaction-attachments', id]` (`staleTime: 240s`, `retry < 2`) | O contexto `transactions.attachments.list` existe em `resolveApiError`, mas a galeria não o usa *(gap: o erro não é exibido em `ApiErrorAlert`)* | `../api/docs/integrations/transactions/list-transaction-attachments.md` |
 | `POST /transactions/:id/attachments` | Cookie HttpOnly | `multipart/form-data` (`files`, máx. 3 arquivos / 5 MB) | Invalida `['transaction-attachments', id]` e `['transactions']` | `TRANSACTION_ATTACHMENT_LIMIT_EXCEEDED`, `ATTACHMENT_FILE_TOO_LARGE`, `UNSUPPORTED_ATTACHMENT_FILE`, `ATTACHMENT_DIMENSIONS_EXCEEDED`, `TRANSACTION_TYPE_DOES_NOT_SUPPORT_ATTACHMENTS` → `showApiErrorToast` | `../api/docs/integrations/transactions/add-transaction-attachments.md` |
 | `PATCH /transactions/:id/attachments/positions` | Cookie HttpOnly | `{ positions: [{ id, position }] }` | Update otimista + rollback em erro + invalida em `onSettled` | `INVALID_ATTACHMENT_POSITION`, `TRANSACTION_ATTACHMENT_NOT_FOUND` → rollback + `showApiErrorToast` | `../api/docs/integrations/transactions/reorder-transaction-attachments.md` |
 | `DELETE /transactions/:id/attachments/:attachmentId` | Cookie HttpOnly | Path `:id`, `:attachmentId` | Invalida `['transaction-attachments', id]` e `['transactions']` + toast | `TRANSACTION_ATTACHMENT_NOT_FOUND` → `showApiErrorToast` | `../api/docs/integrations/transactions/delete-transaction-attachment.md` |

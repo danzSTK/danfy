@@ -15,7 +15,7 @@ O refresh token é um JWT de vida mais longa usado para renovar a sessão.
 
 Características:
 
-- Assinado com secret diferente do access token.
+- Assinado com secret diferente do access token (`JWT_REFRESH_SECRET`) e válido por 7 dias por padrão (`JWT_REFRESH_EXPIRES_IN`).
 - Enviado em cookie HttpOnly `refreshToken`.
 - Persistido no Redis como sessão stateful.
 - Identificado por `jti` e por `fid`, a família do token: um `fid` por login, preservado em todas as rotações da cadeia.

@@ -1,3 +1,11 @@
+---
+area: tests
+type: reference
+status: current
+related:
+  - ./README.md
+---
+
 # `outbox-postgres.integration-spec.ts`
 
 ## Objetivo e cobertura

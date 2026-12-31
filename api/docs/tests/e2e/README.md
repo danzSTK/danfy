@@ -2,7 +2,7 @@
 area: tests
 type: index
 status: current
-last_reviewed: 2026-12-17
+last_reviewed: 2026-12-31
 related:
   - ../README.md
   - ./jwt-edge-hardening.md
@@ -13,7 +13,7 @@ related:
 
 As suítes E2E atuais inicializam uma aplicação HTTP NestJS com Supertest, mas não
 dependem de Docker ou serviços persistentes. Elas executam no job
-`Unit and E2E tests` por `npm run test:e2e`.
+`Unit and E2E tests` por `npm run test:e2e -- --runInBand`.
 
 | Suíte                                                       | Responsabilidade principal                    | Dependência externa |
 | ----------------------------------------------------------- | --------------------------------------------- | ------------------- |

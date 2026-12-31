@@ -2,7 +2,7 @@
 area: architecture
 type: compatibility-register
 status: current
-last_reviewed: 2026-12-17
+last_reviewed: 2026-12-31
 related:
   - ../database/schema.md
   - ../database/migration-rollout.md
@@ -67,12 +67,12 @@ release em que ele foi introduzido.
 | `DB-COMPAT-001` | default de `email_verification_challenges.origin` para code N (`v0.1.3`)                     | `v0.2.0` (PR #85)     | Aposentada na `v0.3.0` (`1789100000000-ContractEmailVerificationOriginDefault`)         | `RETIRED`   |
 | `DB-COMPAT-002` | colunas físicas `accounts.color`/`icon` `nullable` para rollback da `v0.2.0` (Fase 1 na `v0.3.0`; Fase 2 na `v0.4.0`) | `v0.2.0` (issue #91)  | Aposentada na `v0.4.0` (`1789400000000-ContractAccountsDropLegacyVisualColumns`)         | `RETIRED`   |
 | `DB-COMPAT-003` | `POSTGRES_SSL` para migração Amazon RDS → PostgreSQL auto-hospedado no Compose               | `v0.2.0`              | Aposentada na `v0.3.0` (`v0.1.3` fora de `previous.env`)                                | `RETIRED`   |
-| `DB-COMPAT-004` | `users.timezone` (`DEFAULT 'America/Sao_Paulo'`) + `CHK_users_timezone_format` `NOT VALID` e fallback de cache Redis `users:id:*` | issue `#159` (PR #161) | Validação posterior (`VALIDATE CONSTRAINT`) em migration/transação separada + remoção de fallback após saída de code N de `previous.env` | `EXPAND_ACTIVE` |
-| `DB-COMPAT-005` | dual-read de `email_messages.template_params` sensível (envelope `enc:v1:` ou valor legado em claro); a API sempre grava cifrado (sem flag, DEC-005) | issue `#182` (R1 da spec `email-params-encryption`) | Remover a leitura em claro em R2 quando não houver mensagem não terminal com valor em claro e R1 for o mínimo de rollback (gate SQL na seção do contrato) | `EXPAND_ACTIVE` |
-| `DB-COMPAT-006` | leitura tolerante de `email_messages.template_params.first_name` no envio: valor fora da allowlist vira `cliente` em vez de `FAILED_PERMANENT` | issue `#180` | Remover `parseForDelivery` quando não houver `email_messages` não terminal criada antes do release da #180 e o release da #180 for o mínimo de rollback (gate SQL na seção do contrato) | `EXPAND_ACTIVE` |
-| `DB-COMPAT-007` | coexistência do índice `ZSET` versionado `auth:sessions:v2:{userId}` (ordenado por `loginAt`) com o `SET` legado `auth:sessions:{userId}`, com dual-read e dual-cleanup | issue `#172` | Remover leitura/limpeza do `SET` legado após expiração das chaves `auth:sessions:*` (`>= 7` dias de `JWT_REFRESH_EXPIRES_IN`, contagem `0` no Redis) e saída de code N de `previous.env` | `EXPAND_ACTIVE` |
-| `DB-COMPAT-008` | transição da claim `typ` (`'access'` \| `'refresh'`) em JWTs com `HS256` explícito: tokens sem `typ` (`undefined`) seguem aceitos na janela de transição; `typ` presente incompatível retorna `401` | issue `#175` | Tornar `typ` obrigatório em todos os verificadores após pelo menos `14` dias do deploy em produção e saída de code N de `previous.env` | `EXPAND_ACTIVE` |
-| `DEPLOY-COMPAT-001` | imagem de runtime endurecida sem `npm`/`npx`/`corepack`/`yarn` e rollout coordenado em 2 passos no `danfy-infra` (`node` direto para migrations e worker health) | issue `#179` | Pré-requisito obrigatório antes do release para `main`/produção: atualizar `danfy-backend-deploy` e `compose.production.yml` no `danfy-infra` e aplicar `provision-backend-host`; encerrar após release estável em produção | `EXPAND_ACTIVE` |
+| `DB-COMPAT-004` | `users.timezone` (`DEFAULT 'America/Sao_Paulo'`) + `CHK_users_timezone_format` `NOT VALID` e fallback de cache Redis `users:id:*` | issue `#159` (PR #161), `v0.4.0` | Validação posterior (`VALIDATE CONSTRAINT`) em migration/transação separada + remoção de fallback após saída de code N de `previous.env` | `EXPAND_ACTIVE` |
+| `DB-COMPAT-005` | dual-read de `email_messages.template_params` sensível (envelope `enc:v1:` ou valor legado em claro); a API sempre grava cifrado (sem flag, DEC-005) | issue `#182` (R1 da spec `email-params-encryption`), `v0.4.2` | Remover a leitura em claro em R2 quando não houver mensagem não terminal com valor em claro e R1 for o mínimo de rollback (gate SQL na seção do contrato) | `EXPAND_ACTIVE` |
+| `DB-COMPAT-006` | leitura tolerante de `email_messages.template_params.first_name` no envio: valor fora da allowlist vira `cliente` em vez de `FAILED_PERMANENT` | issue `#180`, `v0.4.2` | Remover `parseForDelivery` quando não houver `email_messages` não terminal criada antes do release da #180 e o release da #180 for o mínimo de rollback (gate SQL na seção do contrato) | `EXPAND_ACTIVE` |
+| `DB-COMPAT-007` | coexistência do índice `ZSET` versionado `auth:sessions:v2:{userId}` (ordenado por `loginAt`) com o `SET` legado `auth:sessions:{userId}`, com dual-read e dual-cleanup | issue `#172`, `v0.4.2` | Remover leitura/limpeza do `SET` legado após expiração das chaves `auth:sessions:*` (`>= 7` dias de `JWT_REFRESH_EXPIRES_IN`, contagem `0` no Redis) e saída de code N de `previous.env` | `EXPAND_ACTIVE` |
+| `DB-COMPAT-008` | transição da claim `typ` (`'access'` \| `'refresh'`) em JWTs com `HS256` explícito: tokens sem `typ` (`undefined`) seguem aceitos na janela de transição; `typ` presente incompatível retorna `401` | issue `#175`, `v0.4.2` | Tornar `typ` obrigatório em todos os verificadores após pelo menos `14` dias do deploy em produção e saída de code N de `previous.env` | `EXPAND_ACTIVE` |
+| `DEPLOY-COMPAT-001` | imagem de runtime endurecida sem `npm`/`npx`/`corepack`/`yarn` e rollout coordenado em 2 passos no `danfy-infra` (`node` direto para migrations e worker health) | issue `#179`, `v0.4.2` | Aposentada: `danfy-infra` atualizado (PR `danfy-infra#13`) e releases sem `npm` em produção até a `v0.4.5` | `RETIRED` |
 
 ### DB-COMPAT-001 - Default legado de `email_verification_challenges.origin` (`RETIRED` na `v0.3.0`)
 
@@ -310,30 +310,26 @@ Se a contagem for maior que 0, executar a limpeza (`UPDATE "email_messages" SET 
 
 **Limpeza exata do contract.** Alterar `JwtPayloadDto.typ` para obrigatório, remover a tolerância `payload.typ !== undefined` em `JwtStrategy`, `JwtRefreshStrategy`, `RefreshTokenValidationService` e `LogoutUseCase` (passando a exigir `payload.typ === JwtTokenType.ACCESS` / `JwtTokenType.REFRESH`), ajustar os testes unitários/E2E de token sem `typ` para esperar `401` (`INVALID_TOKEN_TYPE` / `InvalidRefreshTokenError`), atualizar `api/docs/security/README.md` e marcar este registro como `RETIRED`. Ausência de evidência mantém o contrato ativo.
 
-### DEPLOY-COMPAT-001 - Imagem de runtime endurecida sem `npm` e rollout em 2 passos no `danfy-infra` (`EXPAND_ACTIVE`)
+### DEPLOY-COMPAT-001 - Imagem de runtime endurecida sem `npm` e rollout em 2 passos no `danfy-infra` (`RETIRED`)
 
-**Contexto.** A issue `#179` (spec [`runtime-image-hardening`](../specs/platform/runtime-image-hardening/specs/design.md)) endurece `api/Dockerfile` em 3 estágios e remove `npm`, `npx`, `corepack` e `yarn` do estágio final de produção (mantendo `/app/dist` e `/app/node_modules` somente leitura para `USER app` e eliminando `.trivyignore`). No host de produção provisionado pelo repositório `danfy-infra`, o script `danfy-backend-deploy` e o `compose.production.yml` executavam `npm run migration:run:prod` e `npm run health:worker` dentro dos containers — comandos que falhariam assim que a imagem endurecida fosse ativada.
+**Contexto.** A issue `#179` (spec [`runtime-image-hardening`](../specs/platform/runtime-image-hardening/specs/design.md)) endurece `api/Dockerfile` em 3 estágios e remove `npm`, `npx`, `corepack` e `yarn` do estágio final de produção (mantendo `/app/dist` e `/app/node_modules` somente leitura para `USER app` e eliminando as exceções de CVE do `npm` global que existiam em `.trivyignore`). A imagem sem `npm` foi publicada na `v0.4.2`. No host de produção provisionado pelo repositório `danfy-infra`, o script `danfy-backend-deploy` e o `compose.production.yml` executavam `npm run migration:run:prod` e `npm run health:worker` dentro dos containers — comandos que falhariam assim que a imagem endurecida fosse ativada.
 
-**Pré-requisito obrigatório de rollout em 2 passos (antes do próximo release para `main`/produção).**
+**Pré-requisito obrigatório de rollout em 2 passos (antes do release com a imagem endurecida para `main`/produção).**
 - **Passo 1 (`danzSTK/danfy-infra`, obrigatório antes do release):** atualizar `danfy-backend-deploy` e `compose.production.yml` para invocar o runtime `node` diretamente e aplicar `provision-backend-host` na VM de produção:
   - migrations: `node node_modules/typeorm/cli.js migration:run -d dist/database/data-source.js`
   - healthcheck do worker: `node dist/worker-health.js`
-- **Passo 2 (`danfy`):** publicar o release com a imagem endurecida sem `npm` (e sem `.trivyignore`) para `main`/produção.
+- **Passo 2 (`danfy`):** publicar o release com a imagem endurecida sem `npm` (e sem as exceções do `npm` global em `.trivyignore`) para `main`/produção.
 
-Ambos os comandos `node` são **100% compatíveis** tanto com a imagem atual (`v0.4.x`, code N) quanto com a imagem endurecida sem `npm` (code N+1), preservando deploy zero-downtime e rollback imediato para `v0.4.x` sem reverter infraestrutura.
+Ambos os comandos `node` são **100% compatíveis** tanto com a imagem anterior à `#179` (`v0.4.1` e anteriores, code N) quanto com a imagem endurecida sem `npm` (code N+1), preservando deploy zero-downtime e rollback imediato para `v0.4.1` sem reverter infraestrutura.
 
 | Combinação | Compatível? | Motivo/ordem |
 | --- | --- | --- |
-| `danfy-infra` antigo (`npm run ...`) + code N (`v0.4.x`) | sim | baseline anterior |
+| `danfy-infra` antigo (`npm run ...`) + code N (`v0.4.1` e anteriores) | sim | baseline anterior |
 | `danfy-infra` antigo (`npm run ...`) + code N+1 (sem `npm`) | **não** | container de produção não possui binário `npm`; Passo 1 é pré-requisito bloqueante |
-| `danfy-infra` atualizado (`node ...`) + code N (`v0.4.x`) | sim | `v0.4.x` já possui `node`, `dist/worker-health.js` e `node_modules/typeorm/cli.js`; rollback 100% preservado |
+| `danfy-infra` atualizado (`node ...`) + code N (`v0.4.1` e anteriores) | sim | essas imagens já possuem `node`, `dist/worker-health.js` e `node_modules/typeorm/cli.js`; rollback 100% preservado |
 | `danfy-infra` atualizado (`node ...`) + code N+1 (sem `npm`) | sim | estado alvo endurecido |
 
-**Gate objetivo de encerramento.** Confirmar:
-1. PR no `danfy-infra` mergeada e `provision-backend-host` executado na VM de produção;
-2. Release contendo a `#179` promovido para `main`/produção com migrations e healthcheck do worker executando via `node` com sucesso.
-
-Após comprovação dos dois itens, marcar este registro como `RETIRED` com a versão de release. Ausência de evidência mantém o pré-requisito ativo.
+**Encerramento (`RETIRED`).** O `danfy-infra` passou a chamar `node` diretamente na PR `danfy-infra#13`, e a produção opera com a imagem sem `npm`, com migrations e healthcheck do worker funcionando, até a `v0.4.5`. O host não pode voltar a usar comandos `npm` dentro dos containers.
 
 ## Registro De Novos Contratos
 

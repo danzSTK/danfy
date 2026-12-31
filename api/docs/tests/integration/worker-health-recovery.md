@@ -1,3 +1,11 @@
+---
+area: tests
+type: reference
+status: current
+related:
+  - ./README.md
+---
+
 # `worker-health-recovery.integration-spec.ts`
 
 ## Objetivo e cobertura

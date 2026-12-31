@@ -1,3 +1,11 @@
+---
+area: tests
+type: reference
+status: current
+related:
+  - ./README.md
+---
+
 # `email-verification-resend.e2e-spec.ts`
 
 ## Classificação e objetivo
@@ -14,6 +22,8 @@
 - status bloqueado retorna causa operacional, contador e header sincronizado;
 - status já verificado retorna a forma terminal com `retryAfterSeconds: null` e
   sem o header `Retry-After`;
+- estado de verificação indisponível no status retorna `503
+  EMAIL_VERIFICATION_STATE_UNAVAILABLE`, sem `Retry-After`;
 - resend aceito retorna `202` e DTO próprio;
 - bloqueio do resend retorna `429`, código estável, detalhes e `Retry-After`.
 

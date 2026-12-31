@@ -1,3 +1,11 @@
+---
+area: tests
+type: reference
+status: current
+related:
+  - ./README.md
+---
+
 # `budgets-postgres.integration-spec.ts`
 
 ## Classificação e objetivo
@@ -56,7 +64,7 @@ npx jest --config ./test/jest-integration.json --runInBand test/budgets-postgres
 npm run test:integration
 ```
 
-- Job de CI: `Integration tests` (sem alteração de pipeline ou nova imagem).
+- Job de CI: `Integration tests`.
 - Falhas de ambiente conhecidas: erro `Could not find a working container runtime strategy` antes dos testes indica Docker indisponível para o processo.
 
 ## Quando atualizar

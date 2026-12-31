@@ -2,7 +2,7 @@
 area: platform
 type: reference
 status: current
-last_reviewed: 2026-12-17
+last_reviewed: 2026-12-31
 related:
   - ./getting-started.md
   - ./deploy.md
@@ -16,9 +16,9 @@ related:
 
 Esta é a referência das variáveis de ambiente do Danfy Backend. O arquivo [`.env.exemple`](../../.env.exemple) contém valores locais seguros e a união das configurações da API e do worker.
 
-O schema Joi em [`api/src/config/config.module.ts`](../src/config/config.module.ts) é a fonte de verdade para validação, defaults e requisitos condicionais. Duas variáveis operacionais ficam fora dele:
+O schema Joi em [`api/src/config/config.module.ts`](../src/config/config.module.ts) é a fonte de verdade para validação, defaults e requisitos condicionais. Algumas variáveis operacionais ficam fora dele:
 
-- `APP_VERSION`, interpretada pelo Docker Compose antes do bootstrap do NestJS;
+- `APP_VERSION`, `API_ENV_FILE` e `WORKER_ENV_FILE`, interpretadas pelo Docker Compose antes do bootstrap do NestJS;
 - `WORKER_INSTANCE_ID`, lida diretamente pelo worker e substituída pelo hostname quando ausente.
 
 ## Como interpretar as tabelas
@@ -44,6 +44,8 @@ No desenvolvimento local, um único `.env` contém todas as seções. Em ambient
 | -------------- | ----------- | ------- | ----------------------------------------------------------- |
 | `APP_VERSION`  | Operacional | —       | tag/versão da imagem exigida pelo Docker Compose            |
 | `PROCESS_ROLE` | Default     | `api`   | seleciona o bootstrap e a validação condicional do processo |
+| `API_ENV_FILE` | Operacional | `.env`  | env file carregado pelo serviço `api` do Docker Compose     |
+| `WORKER_ENV_FILE` | Operacional | `.env` | env file carregado pelo serviço `worker` do Docker Compose |
 
 O serviço Compose do worker e os scripts `start:worker:*` definem `PROCESS_ROLE=worker`. Não reutilize `api` para iniciar um consumidor.
 
@@ -76,7 +78,7 @@ Todas opcionais, lidas somente via `ConfigService`; os defaults (por `PROCESS_RO
 
 Toda sessão também usa `keepAlive` e `application_name` `danfy-api` ou `danfy-worker`.
 
-Sem `POSTGRES_SSL`, a aplicação e a CLI de migrations usam TLS (com `rejectUnauthorized: false`) somente quando `NODE_ENV=production`. Um valor explícito prevalece sobre esse padrão em qualquer ambiente, e valores diferentes de `true` e `false` impedem o início do processo. Em produção, o Compose fixa `POSTGRES_SSL=false` porque o PostgreSQL roda na rede interna `app-network`; consulte [`deploy.md`](./deploy.md).
+Sem `POSTGRES_SSL`, a aplicação e a CLI de migrations usam TLS (com `rejectUnauthorized: false`) somente quando `NODE_ENV=production`. Um valor explícito prevalece sobre esse padrão em qualquer ambiente, e valores diferentes de `true` e `false` impedem o início do processo. Em produção, os env files de API e worker definem `POSTGRES_SSL=false` porque o PostgreSQL roda na rede interna `app-network`; consulte [`deploy.md`](./deploy.md).
 
 ### Redis de cache e sessões
 
@@ -86,6 +88,8 @@ Sem `POSTGRES_SSL`, a aplicação e a CLI de migrations usam TLS (com `rejectUna
 | `REDIS_PORT`     | Obrigatória | —       | porta do Redis principal                |
 | `REDIS_PASSWORD` | Obrigatória | —       | senha do Redis principal                |
 | `REDIS_TTL`      | Default     | `3600`  | TTL padrão do cache, em segundos        |
+
+O serviço `redis` do Compose inicia com `--requirepass ${REDIS_PASSWORD}`. Como a interpolação do Compose não lê `API_ENV_FILE`/`WORKER_ENV_FILE`, `REDIS_PASSWORD` precisa estar no `.env` da raiz, em `--env-file` ou no shell que executa o Compose.
 
 ### BullMQ Redis e política dos jobs
 
@@ -131,7 +135,7 @@ Use credenciais com privilégio mínimo e acesso somente aos buckets necessário
 | `FRONTEND_URL`                               | Obrigatória | —                                | base de redirecionamentos e links transacionais |
 | `NODE_ENV`                                   | Default     | `development`                    | ambiente `development`, `production` ou `test`  |
 | `NOTIFICATIONS_EMAIL_VERIFICATION_PATH`      | Default     | `/verification-email`            | rota do frontend usada no link de verificação   |
-| `EMAIL_VERIFICATION_TOKEN_TTL_MINUTES`       | Default     | `15`                             | validade do token de verificação                |
+| `EMAIL_VERIFICATION_TOKEN_TTL_MINUTES`       | Default     | `15`                             | validade do token de verificação; inteiro, no mínimo `15` (cooldown máximo de reenvio de 600 s mais 300 s de uso útil) |
 | `SUPPORT_URL`                                | Condicional | `http://localhost:5173/support`¹ | link de suporte incluído nas mensagens          |
 
 ¹ `SUPPORT_URL` é obrigatória quando `MAIL_ENABLED=true`. O default só é aplicado quando o envio está desabilitado.
@@ -152,7 +156,7 @@ Intenções de e-mail com parâmetro sensível (hoje, `verification_url` de `ema
 - `EMAIL_TEMPLATE_PARAMS_ENCRYPTION_KEY` é validada no boot: precisa existir e decodificar para exatamente 32 bytes; a mensagem de erro nunca ecoa o valor. Gere com `openssl rand -base64 32`.
 - **API e worker precisam da mesma chave.** A API cifra e o worker decifra. O worker sem a chave correta (ou com `keyId` desconhecido) não consegue decifrar: a intenção vira `FAILED_PERMANENT` com o código `EMAIL_TEMPLATE_PARAMS_DECRYPTION_FAILED`.
 - O worker lê envelopes e valores legados em claro (dual-read) enquanto o shim `DB-COMPAT-005` estiver ativo.
-- **Produção.** O valor da chave fica no Bitwarden Secrets Manager, projeto `Danfy Production`, segredo `EMAIL_TEMPLATE_PARAMS_ENCRYPTION_KEY`. Ele é injetado nos env files de API e worker pelo repositório `danfy-infra`, que deve ser atualizado **antes** do deploy desta versão (sem a chave os processos não sobem). O valor nunca é comitado nem documentado; em desenvolvimento local use uma chave descartável gerada com `openssl rand -base64 32`.
+- **Produção.** O valor da chave fica no Bitwarden Secrets Manager, projeto `Danfy Production`, segredo `EMAIL_TEMPLATE_PARAMS_ENCRYPTION_KEY`. Ele é injetado nos env files de API e worker pelo repositório `danfy-infra` (sem a chave os processos não sobem). O valor nunca é comitado nem documentado; em desenvolvimento local use uma chave descartável gerada com `openssl rand -base64 32`.
 - **Rotação (ordem obrigatória).** (1) O worker recebe primeiro `_KEY`/`_KEY_ID` com a chave nova e `_PREVIOUS_KEY`/`_PREVIOUS_KEY_ID` com a anterior, com ids **distintos**; (2) só depois a API passa a escrever com a nova chave (`_KEY`/`_KEY_ID` novos). **Nunca atualize a API antes do worker:** um envelope com `keyId` que o worker ainda não conhece falha na decifragem, e essa falha é permanente (`FAILED_PERMANENT` com `EMAIL_TEMPLATE_PARAMS_DECRYPTION_FAILED`, sem retry), perdendo a intenção de e-mail. Remova a chave anterior quando não existir mais mensagem não terminal cifrada com ela. Não há rotação automática.
 
 ### Observabilidade (logging e alertas operacionais)
@@ -197,7 +201,7 @@ As variáveis marcadas como condicionais abaixo são obrigatórias quando `PROCE
 | `GOOGLE_CLIENT_SECRET`     | Condicional | —       | client secret OAuth                                      |
 | `GOOGLE_CALLBACK_URL`      | Condicional | —       | callback do login Google                                 |
 | `GOOGLE_LINK_CALLBACK_URI` | Condicional | —       | callback para vincular Google a uma sessão autenticada   |
-| `CSRF_ALLOWED_ORIGINS`     | Condicional | —       | lista CSV de origins completas aceitas pelo Origin Guard |
+| `CSRF_ALLOWED_ORIGINS`     | Condicional | —       | lista CSV de origins completas (esquema, host e porta, sem path) aceitas pelo Origin Guard |
 
 Invariantes de boot dos segredos de autenticação (`api/src/config/auth-secrets-env.schema.ts`, aplicáveis somente quando `PROCESS_ROLE=api`; o `worker` não exige esses segredos):
 
@@ -277,6 +281,19 @@ O relay é ativado **somente** quando `FISCAL_NOTES_BR_RELAY_URL` e `FISCAL_NOTE
 | `WORKER_HEARTBEAT_TTL_MS`             | Default     | `30000`  | idade máxima aceita pelo health check           |
 | `WORKER_INSTANCE_ID`                  | Operacional | hostname | identidade única da réplica                     |
 
+### Reconciliação de assets
+
+Somente worker; todas opcionais e validadas no Joi. Veja [Reconciliação de assets](./assets/flows/reconcile-assets.md).
+
+| Variável                                  | Regra   | Default   | Validação Joi    | Uso                                                                                       |
+| ----------------------------------------- | ------- | --------- | ---------------- | ----------------------------------------------------------------------------------------- |
+| `ASSET_RECONCILER_INTERVAL_MS`            | Default | `60000`   | inteiro `>= 1000` | intervalo entre ciclos do reconciliador                                                  |
+| `ASSET_RECONCILER_BATCH_SIZE`             | Default | `50`      | inteiro `>= 1`   | assets processados por ciclo                                                              |
+| `ASSET_RECONCILER_DELETE_GRACE_PERIOD_MS` | Default | `30000`   | inteiro `>= 0`   | carência, desde a última atualização, antes de um asset `DELETE_PENDING` ser removido do R2 |
+| `ASSET_RECONCILER_STALE_PENDING_MS`       | Default | `7200000` | inteiro `>= 1000` | inatividade após a qual um upload em `PENDING_UPLOAD` é marcado como falho (2 horas)     |
+
+### Relações entre as variáveis do worker
+
 O bootstrap rejeita configurações que violem estas relações:
 
 - `OUTBOX_LEASE_RENEW_INTERVAL_MS < OUTBOX_LEASE_MS`;
@@ -301,7 +318,7 @@ Somente worker; todas opcionais e validadas no Joi. Veja [Monitor de dependênci
 | ---------------------------------------------- | ----------- | -------------------------- | ----------------------------------------------- |
 | `MAIL_ENABLED`                                 | Default     | `false`                    | habilita chamadas ao provider externo           |
 | `MAIL_PROVIDER`                                | Default     | `noop`                     | provider `noop` ou `brevo`                      |
-| `MAIL_DEFAULT_FROM_EMAIL`                      | Condicional | —                          | remetente padrão de e-mails sem template        |
+| `MAIL_DEFAULT_FROM_EMAIL`                      | Condicional | —                          | remetente padrão de e-mails sem template; obrigatória no worker com `MAIL_ENABLED=true` |
 | `MAIL_DEFAULT_FROM_NAME`                       | Opcional    | —                          | nome do remetente padrão                        |
 | `BREVO_API_KEY`                                | Condicional | —                          | obrigatória com worker, mail habilitado e Brevo |
 | `BREVO_API_BASE_URL`                           | Default     | `https://api.brevo.com/v3` | endpoint do provider                            |
@@ -328,9 +345,9 @@ em `email_messages`.
 
 ## Auditoria do exemplo
 
-Na revisão desta referência:
+Estado desta referência:
 
-- o schema Joi declarou 124 variáveis;
+- o schema Joi declara 124 variáveis;
 - as 124 variáveis aparecem em `.env.exemple` (incluindo `SWAGGER_ENABLED` e as demais opcionais de pool, readiness e monitor, comentadas com o comportamento/default);
 - `.env.exemple` contém ainda `APP_VERSION` e `WORKER_INSTANCE_ID`, consumidas fora do schema;
 - nenhuma variável exigida pelo Joi ficou ausente;

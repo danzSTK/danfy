@@ -1,7 +1,7 @@
 ---
 area: transactions
 type: concept
-status: draft
+status: current
 related:
   - ./transaction.md
   - ./transaction-date.md
@@ -22,7 +22,7 @@ O usuário pode cadastrar algo que já aconteceu ou algo que ainda vai acontecer
 
 O domínio deve tratar esses dois casos de forma diferente.
 
-## Status Planejados Para V0
+## Status
 
 ### `PENDING`
 
@@ -45,7 +45,7 @@ Regra:
 - pode ser confirmada depois;
 - continua existindo no histórico como previsão enquanto não for efetivada.
 
-Uma transaction com data futura deve nascer como `PENDING`, porque a data informada representa quando o lançamento deve acontecer, não que ele já aconteceu.
+Na criação, `status` é opcional e o padrão é `EFFECTIVE`. A API não deriva o status da data: para registrar algo que ainda vai acontecer, o cliente deve enviar `status = PENDING` (uma data futura sozinha não torna a transaction pendente).
 
 ### `EFFECTIVE`
 
@@ -71,7 +71,7 @@ Regra:
 
 Uma transaction `PENDING` pode ter estados lógicos derivados a partir da data financeira.
 
-Esses estados não precisam ser enums persistidos na V0.
+Esses estados não são persistidos.
 
 ### Pendente futura
 
@@ -100,15 +100,15 @@ Regra:
 - continua `PENDING`;
 - pode aparecer como atraso;
 - não afeta saldo atual;
-- pode gerar alerta, notificação ou destaque visual no futuro.
+- pode ser destacada pelo cliente como atrasada, comparando `date` com a data de hoje.
 
-## Por Que Não Criar `OVERDUE` Na V0
+## Por Que Não Existe `OVERDUE`
 
 `OVERDUE` é um estado derivado do tempo.
 
 Se fosse persistido como status, o sistema precisaria atualizar transactions automaticamente quando a data passasse.
 
-Na V0, é melhor calcular esse estado em leitura:
+É melhor calcular esse estado em leitura:
 
 ```text
 status = PENDING
@@ -130,15 +130,11 @@ Exemplo:
 - uma despesa recorrente cadastrada para o dia 15 pode ser paga no dia 3;
 - o valor pago pode ser diferente do valor originalmente registrado, por desconto ou negociação.
 
-Nesse momento, o usuário pode alterar:
+Nesse momento, o usuário pode alterar os mesmos campos editáveis do update (valor, data financeira, account, category, descrição, e `destinationAccountId`/`direction` conforme o type). O `type` não muda.
 
-- valor;
-- data financeira;
-- outros campos relevantes.
+O sistema substitui os valores originais pelos valores confirmados, sem armazenar o valor planejado separadamente.
 
-Na V0, o sistema pode simplesmente substituir os valores originais pelos valores confirmados, sem necessidade de armazenar o valor planejado separadamente.
-
-Essa decisão mantém o domínio mais simples e atende o objetivo principal de refletir a realidade financeira.
+Essa escolha mantém o domínio mais simples e atende o objetivo principal de refletir a realidade financeira.
 
 Quando confirmada, a transaction passa a afetar o saldo atual conforme seu type.
 
@@ -150,7 +146,7 @@ A modelagem exata entre `date` e `effectiveAt` deve ser detalhada em [Transactio
 
 ## Regra Central
 
-Na V0, transaction status deve ter apenas dois estados persistidos:
+Transaction status tem apenas dois estados persistidos:
 
 - `PENDING`;
 - `EFFECTIVE`.

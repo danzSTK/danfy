@@ -11,7 +11,7 @@ related:
 
 O backend expõe `MailService` como fachada para envio de e-mails transacionais.
 
-Essa infraestrutura não cria módulo `notifications`, fila, worker, consumer ou template de negócio. Ela apenas fornece uma porta estável para que módulos futuros possam solicitar envio de e-mail.
+Essa infraestrutura não decide quando enviar, não cria filas e não monta parâmetros de negócio. Ela fornece uma porta estável de envio. O consumidor é o módulo [notifications](../../notifications/README.md): `MailModule` é carregado somente no worker, por `NotificationsWorkerModule`, e o envio parte do caso de uso `SendEmailMessageUseCase`. A API não carrega `MailModule`.
 
 ## Código
 
@@ -28,34 +28,38 @@ api/src/shared/mail/adapters/noop-mail.provider.ts
 
 ## Providers
 
-Providers suportados nesta etapa:
+Providers suportados:
 
-- `noop`: não chama serviço externo;
-- `brevo`: usa o SDK `@getbrevo/brevo`.
+- `noop`: não chama serviço externo; é usado quando `MAIL_ENABLED=false` ou `MAIL_PROVIDER=noop`;
+- `brevo`: usa o SDK `@getbrevo/brevo`; é usado quando `MAIL_ENABLED=true` e `MAIL_PROVIDER=brevo`.
 
-A troca futura de provider deve acontecer por adapter/classe ligada à porta `MailProvider`. Consumidores devem continuar chamando `MailService` com referência lógica de template.
+A troca de provider acontece por adapter ligado à porta `MailProvider`. Consumidores continuam chamando `MailService` com referência lógica de template.
 
 ## Configuração
 
 ```text
 MAIL_ENABLED=false
 MAIL_PROVIDER=noop
-MAIL_DEFAULT_FROM_EMAIL=no-reply@seu-dominio.com
-MAIL_DEFAULT_FROM_NAME=Personal Finance
-BREVO_API_KEY=your_brevo_api_key
+MAIL_DEFAULT_FROM_EMAIL=no-reply@example.com
+MAIL_DEFAULT_FROM_NAME=Danfy
+BREVO_API_KEY=<chave-da-api-brevo>
 BREVO_API_BASE_URL=https://api.brevo.com/v3
 BREVO_API_TIMEOUT_MS=10000
 BREVO_API_MAX_RETRIES=2
-BREVO_TEMPLATE_WELCOME_EMAIL_V1_ID=<inteiro-positivo>
-BREVO_TEMPLATE_EMAIL_VERIFICATION_V1_ID=<inteiro-positivo>
-BREVO_TEMPLATE_PASSWORD_CHANGED_V1_ID=<inteiro-positivo>
-BREVO_TEMPLATE_PASSWORD_CHANGE_BLOCKED_V1_ID=<inteiro-positivo>
+BREVO_TEMPLATE_WELCOME_EMAIL_V1_ID=<id-do-template>
+BREVO_TEMPLATE_EMAIL_VERIFICATION_V1_ID=<id-do-template>
+BREVO_TEMPLATE_PASSWORD_CHANGED_V1_ID=<id-do-template>
+BREVO_TEMPLATE_PASSWORD_CHANGE_BLOCKED_V1_ID=<id-do-template>
 ```
 
-Quando o worker usa `MAIL_ENABLED=true` e `MAIL_PROVIDER=brevo`, a API key, o
-remetente padrão e os mappings das versões ativas são obrigatórios. API HTTP e
-provider `noop` não exigem mappings Brevo. O remetente padrão atende mensagens
-HTML/texto sem template; templates hospedados mantêm seu próprio remetente.
+No worker com `MAIL_ENABLED=true`, `MAIL_DEFAULT_FROM_EMAIL` é obrigatório. Se
+também `MAIL_PROVIDER=brevo`, a API key e os mappings das versões ativas são
+obrigatórios. A API HTTP e o provider `noop` não exigem mappings Brevo. O
+remetente padrão atende mensagens HTML/texto sem template; templates hospedados
+mantêm seu próprio remetente.
+
+`BREVO_API_TIMEOUT_MS` e `BREVO_API_MAX_RETRIES` são repassados ao cliente do
+SDK; o timeout é arredondado para cima em segundos inteiros.
 
 ## Contrato De Template
 
@@ -98,10 +102,15 @@ MAIL_PROVIDER_UNKNOWN
 MAIL_TEMPLATE_MAPPING_MISSING
 ```
 
-`MailError.retryable` indica se uma fila/worker futuro pode tentar novamente.
-Mapping ausente é configuração permanente para aquela tentativa e não deve gerar
-retry automático.
+`MailError.retryable` indica se a falha é transitória. `MAIL_PROVIDER_UNAVAILABLE`,
+`MAIL_PROVIDER_TIMEOUT` e `MAIL_PROVIDER_UNKNOWN` são transitórios: o
+`SendEmailMessageUseCase` marca a intenção como `FAILED_RETRYABLE` e relança o
+erro para a fila tentar de novo. `MAIL_INVALID_PAYLOAD`, `MAIL_PROVIDER_REJECTED`
+e `MAIL_TEMPLATE_MAPPING_MISSING` são permanentes e marcam `FAILED_PERMANENT`,
+sem retry automático.
 
 ## Fora Do Escopo
 
-Esta infraestrutura não decide quando enviar e-mail. Consumers, filas, workers, eventos e templates pertencem a specs de features futuras.
+Esta infraestrutura não decide quando enviar e-mail. Intenções persistidas, fila
+`notifications.email`, eventos, catálogo e templates pertencem ao módulo
+[notifications](../../notifications/README.md).

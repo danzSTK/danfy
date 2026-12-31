@@ -32,7 +32,7 @@ Templates institucionais são globais e compartilhados entre usuários. Selecion
 - A API nova recebe um objeto discriminado `template` e retorna `templateId` e os metadados do template.
 - Templates institucionais não são personalizáveis nesta fase.
 - Templates customizados devem respeitar ownership do usuário autenticado.
-- `accounts.color` e `accounts.icon` são exceções temporárias de compatibilidade, não parte do modelo final.
+- `accounts.color` e `accounts.icon` foram exceções temporárias de compatibilidade e não existem mais no banco (veja [Rollout](./account-template-rollout-preserves-v0-3.md)).
 
 ## Fora Desta Decisão
 

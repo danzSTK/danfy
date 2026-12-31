@@ -29,7 +29,7 @@ GET /account-templates
 ]
 ```
 
-O frontend interpreta `colorToken` e renderiza `logoUrl`. Não derive URL, bucket ou storage key e não consulte BrasilAPI/CDN. Template inativo deixa de aparecer aqui, mas pode continuar presente no response de uma account já vinculada.
+A lista vem ordenada por `name` crescente. O frontend interpreta `colorToken` e renderiza `logoUrl`. Não derive URL, bucket ou storage key e não consulte BrasilAPI/CDN. Template inativo deixa de aparecer aqui, mas pode continuar presente no response de uma account já vinculada. A lista não inclui templates `CUSTOM`, que só aparecem dentro da account que os usa.
 
 | Status | Quando |
 | ---: | --- |

@@ -45,11 +45,11 @@ bloqueio já ativo não geram outro e-mail.
 | ------------------ | --------------------- | -------------------------------- | ----------------------- |
 | `first_name`       | nome válido (2–50)    | usuário; fallback seguro         | não                     |
 | `blocked_until`    | `DD/MM/AAAA às HH:mm` | término convertido para Brasília | não                     |
-| `ip_address`       | string não vazia      | contexto sanitizado ou fallback  | dado pessoal            |
-| `location`         | string não vazia      | contexto sanitizado ou fallback  | dado pessoal aproximado |
-| `browser`          | string não vazia      | contexto sanitizado ou fallback  | não                     |
-| `operating_system` | string não vazia      | contexto sanitizado ou fallback  | não                     |
-| `device`           | string não vazia      | contexto sanitizado ou fallback  | não                     |
+| `ip_address`       | string não vazia      | contexto sanitizado; ausente vira `Não identificado` | dado pessoal            |
+| `location`         | string não vazia      | contexto sanitizado; ausente vira `Não identificado` | dado pessoal aproximado |
+| `browser`          | string não vazia      | contexto sanitizado; ausente vira `Não identificado` | não                     |
+| `operating_system` | string não vazia      | contexto sanitizado; ausente vira `Não identificado` | não                     |
+| `device`           | string não vazia      | contexto sanitizado; ausente vira `Não identificado` | não                     |
 | `support_url`      | URL absoluta          | `SUPPORT_URL`                    | não                     |
 
 ## Conteúdo V1

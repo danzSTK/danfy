@@ -57,7 +57,7 @@ Com projeção:
 
 `currentCents` representa o saldo atual real das accounts selecionadas.
 
-`projectedCents` só aparece quando `projectedUntil` é enviado. Ele representa a leitura até a data informada, considerando pendências com `date <= projectedUntil`.
+`projectedCents` só aparece quando `projectedUntil` é enviado. Ele é o saldo inicial das accounts selecionadas somado às transactions `EFFECTIVE` e `PENDING` com `date <= projectedUntil`.
 
 Os parâmetros `includeArchived` e `includeExcludedFromTotal` alteram apenas o conjunto de accounts somadas. A fórmula de saldo permanece a mesma.
 
@@ -66,6 +66,6 @@ Os parâmetros `includeArchived` e `includeExcludedFromTotal` alteram apenas o c
 | Status | Quando |
 |---:|---|
 | `200` | Summary retornado |
-| `400` | Query inválida |
-| `422` | `AGGREGATE_AMOUNT_OUT_OF_RANGE`: soma das contas fora da faixa de inteiro seguro |
+| `400` | Query inválida (`VALIDATION_ERROR`) |
 | `401` | Sessão ausente ou inválida |
+| `422` | `AGGREGATE_AMOUNT_OUT_OF_RANGE`: soma das contas fora da faixa de inteiro seguro |

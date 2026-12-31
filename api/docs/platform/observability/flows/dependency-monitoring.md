@@ -2,7 +2,7 @@
 area: platform
 type: flow
 status: current
-last_reviewed: 2026-12-15
+last_reviewed: 2026-12-31
 related:
   - ../README.md
   - ../concepts/alerting-layers.md
@@ -54,7 +54,7 @@ flowchart TB
 3. **Worker sonda.** Uma vez por ciclo, por dependência, com limite de `DEPENDENCY_MONITOR_PROBE_TIMEOUT_MS` (padrão 2000): `SELECT 1` no PostgreSQL e `PING` nos dois Redis. Um ciclo só começa depois que o anterior termina.
 4. **Transição.** A máquina de estados com histerese decide `DOWN` e `UP` (diagrama abaixo). Só a transição gera log e alerta; ciclos sem transição são silenciosos.
 5. **Pollers.** Enquanto `postgres` está `DOWN` ou `RECUPERANDO`, outbox e reconciliadores pulam o ciclo sem log. Após falhas dos próprios pollers aplica-se backoff exponencial. Veja [Monitor de dependências e backoff](../../workers/dependency-monitor-and-poller-backoff.md).
-6. **Readiness.** `GET /health/readiness` devolve `503` com corpo mínimo enquanto PostgreSQL ou Redis estiverem fora (cache de 5 s). O heartbeat externo deixa de pingar e o Healthchecks.io alerta após o _grace_.
+6. **Readiness.** `GET /health/readiness` devolve `503` com corpo mínimo enquanto o PostgreSQL ou o Redis de cache estiverem fora (cache de 5 s; cada sonda tem limite de 1 s). O Redis do BullMQ não entra na readiness: com ele fora, quem para de pingar é o healthcheck do worker, que o heartbeat externo exige `healthy`. Nos dois casos o Healthchecks.io alerta após o _grace_.
 
 ## Máquina de Estados do Monitor
 
@@ -81,8 +81,8 @@ stateDiagram-v2
 | --- | --- | --- |
 | Log `DEPENDENCY_UNAVAILABLE` | `{ dependency, consecutiveFailures }`, sem mensagem bruta do driver | uma vez, na transição para `DOWN` |
 | Log `DEPENDENCY_RECOVERED` | `{ dependency, consecutiveSuccesses }` | uma vez, na volta para `UP` |
-| Log `WORKER_POLLER_FAILING` | identifica o poller; `{ errorName, errorCode }` (somente SQLSTATE/errno, sem mensagem do driver) | primeira falha de uma sequência de falhas do poller e a cada 10ª falha seguida da mesma sequência |
-| Log `WORKER_POLLER_RECOVERED` | identifica o poller | uma vez, no primeiro sucesso depois dessa sequência |
+| Log `WORKER_POLLER_FAILING` | `{ poller, consecutiveFailures, nextAttemptInMs, errorName, errorCode }` (somente SQLSTATE/errno, sem mensagem do driver) | primeira falha de uma sequência de falhas do poller (`error`) e a cada 10ª falha seguida da mesma sequência (`warn`) |
+| Log `WORKER_POLLER_RECOVERED` | `{ poller, previousConsecutiveFailures }` | uma vez, no primeiro sucesso depois dessa sequência |
 | Log `BOOTSTRAP_FAILED` | sem segredos | falha de boot (API ou worker), seguida de `process.exit(1)` |
 | Alerta `CRITICAL` | `alertKey` `worker:dependency:postgres`, `worker:dependency:redis-cache` ou `worker:dependency:redis-bullmq` | transição para `DOWN` |
 | Alerta `RESOLVED` | mesma `alertKey` | transição para `UP`; limpa o cooldown da chave |

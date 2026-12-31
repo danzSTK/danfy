@@ -16,6 +16,6 @@ Tipos suportados:
 - `CREDIT_CARD`
 - `INVESTMENT`
 
-Na V0, o produto trabalha principalmente com `CASH` e `BANK`.
+O módulo de accounts trata todos os tipos da mesma forma, com uma exceção: `CASH` é única por usuário (índice único parcial `UQ_accounts_user_cash`).
 
-`CREDIT_CARD` e `INVESTMENT` existem no enum e no schema, mas ainda não concentram regras de negócio profundas nesta fase.
+O único consumidor que distingue os tipos é o overview de [budgets](../../budgets/README.md): `BANK` e `CASH` formam o saldo operacional, `INVESTMENT` forma a reserva e `CREDIT_CARD` fica fora desses saldos.

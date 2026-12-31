@@ -1,3 +1,11 @@
+---
+area: tests
+type: reference
+status: current
+related:
+  - ./README.md
+---
+
 # `change-password.e2e-spec.ts`
 
 ## Classificação e objetivo
@@ -12,7 +20,9 @@
 
 - sucesso retorna `auth.password_change` e expira os dois cookies;
 - bloqueio retorna `429`, código de plataforma, detalhes e `Retry-After`;
-- campos inválidos ou desconhecidos são rejeitados antes do caso de uso.
+- campos inválidos ou desconhecidos são rejeitados antes do caso de uso;
+- `newPassword` acima de 72 bytes UTF-8 retorna `400 VALIDATION_ERROR` antes do
+  caso de uso;
 - status disponível retorna somente o contrato booleano, sem `Retry-After`;
 - status indisponível retorna `200`, booleano falso e `Retry-After`, sem causa.
 

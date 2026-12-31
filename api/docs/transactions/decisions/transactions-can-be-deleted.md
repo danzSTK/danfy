@@ -1,11 +1,12 @@
 ---
 area: transactions
 type: decision
-status: draft
+status: current
 related:
   - ../concepts/transaction-deletion.md
   - ../concepts/transaction-status.md
   - ../concepts/transaction-type.md
+  - ../flows/delete-transaction.md
   - ../reference/invariants.md
 ---
 
@@ -13,7 +14,7 @@ related:
 
 ## Decisão
 
-Transactions podem ser excluídas pelo usuário, com exceção de transactions `TRANSFER` na V0.
+Transactions podem ser excluídas pelo usuário, com exceção de transactions `TRANSFER`.
 
 Transactions não devem ser arquivadas.
 
@@ -32,7 +33,7 @@ Por isso, o domínio deve permitir correção do histórico ativo.
 - Dá controle ao usuário sobre o próprio histórico financeiro.
 - Permite corrigir cadastros errados.
 - Evita criar complexidade de auditoria antes da hora.
-- Mantém o produto simples para V0.
+- Mantém o produto simples.
 - Evita o conceito ambíguo de archive em transactions.
 
 ## Delete Vs Archive
@@ -49,9 +50,7 @@ Se ela não deve mais existir no histórico ativo, o comportamento correto é de
 
 O produto deve tratar a ação como delete.
 
-A persistência pode usar soft delete internamente.
-
-Se soft delete for usado, a transaction excluída deve deixar de participar de:
+A persistência usa soft delete (`deleted_at`). A transaction excluída deixa de participar de:
 
 - saldo atual;
 - saldo previsto;
@@ -71,7 +70,7 @@ Ao excluir uma transaction `PENDING`:
 
 ## Transactions `EFFECTIVE`
 
-Transactions efetivadas podem ser excluídas, exceto `TRANSFER` na V0.
+Transactions efetivadas podem ser excluídas, exceto `TRANSFER`.
 
 Ao excluir uma transaction `EFFECTIVE`, seus efeitos devem sair dos cálculos.
 
@@ -94,9 +93,9 @@ Isso é comportamento esperado em um app de finanças pessoais.
 
 ## Transferências
 
-Transactions `TRANSFER` não devem ser deletadas pelo usuário na V0.
+Transactions `TRANSFER` não podem ser deletadas, pendentes ou efetivadas.
 
-Transferência representa uma movimentação interna efetivada entre accounts próprias.
+Transferência representa uma movimentação interna entre accounts próprias.
 
 Se o usuário quiser desfazer ou corrigir uma transferência, deve criar uma nova transferência no sentido contrário.
 
@@ -122,26 +121,22 @@ Isso pode alterar o saldo atual da account.
 
 ## Recorrência
 
-Recorrência fica fora da V0.
+Não existe recorrência em transactions; excluir remove só o lançamento indicado.
 
-Quando transactions recorrentes existirem, excluir uma occurrence deverá exigir decisão explícita do usuário.
+## Efeitos Colaterais
 
-Possibilidades futuras:
+Ao excluir, na mesma transação de banco:
 
-- excluir somente esta occurrence;
-- excluir esta e as próximas;
-- encerrar a recorrência;
-- remover histórico passado apenas com ação avançada e confirmação explícita.
-
-Essas regras devem ser documentadas junto da implementação de recorrência.
+- anexos ativos têm seus assets marcados como `DELETE_PENDING`, para limpeza assíncrona do storage;
+- a nota fiscal ativa vinculada recebe soft delete.
 
 ## Regra Técnica
 
-O domínio deve impedir delete de transaction `TRANSFER` na V0.
+O domínio impede delete de transaction `TRANSFER` (`TRANSACTION_CANNOT_DELETE_TRANSFER`, `409`), e o banco reforça com `CHK_transactions_transfer_not_deleted`.
 
-O domínio deve permitir delete de `INCOME`, `EXPENSE` e `ADJUSTMENT`, respeitando ownership e estado ativo da transaction.
+O domínio permite delete de `INCOME`, `EXPENSE` e `ADJUSTMENT`, respeitando ownership e estado ativo da transaction.
 
-Transaction deletada não deve participar de cálculos ou leituras comuns.
+Transaction deletada não participa de cálculos ou leituras comuns.
 
 ## Regra Central
 

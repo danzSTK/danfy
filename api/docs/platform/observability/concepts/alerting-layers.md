@@ -2,7 +2,7 @@
 area: platform
 type: concept
 status: current
-last_reviewed: 2026-12-15
+last_reviewed: 2026-12-31
 related:
   - ../README.md
   - ./metrics-and-alerts.md

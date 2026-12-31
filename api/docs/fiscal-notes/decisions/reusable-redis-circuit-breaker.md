@@ -27,7 +27,7 @@ Implementar o Circuit Breaker como componente transversal reutilizável em `api/
    - *Alternativa descartada — Acoplar a máquina de estados dentro de `SefazCeProvider`:* futuras integrações externas (novas UFs, provedores financeiros ou APIs externas) demandam o mesmo padrão de proteção. Isolar em `api/src/shared/circuit-breaker/` permite reuso sem dependências de domínio de `fiscal-notes`.
 3. **Proteção Contra Falsos Positivos em `/health`:**
    - *Alternativa descartada — Expor status da SEFAZ no `/health/readiness`:* indisponibilidades temporárias do portal estadual da SEFAZ não significam que a API da Danfy está inoperante. Acoplar terceiros não críticos ao readiness faria orquestradores/proxies retirarem a API inteira de rotação e impediria consultas em cache hit.
-4. **Classificação Seletiva de Falhas:** Erros de negócio retornados pela SEFAZ (`{ "erro": ... }`, nota inexistente, cancelada ou homologação) indicam que o serviço estadual respondeu normalmente e **não** incrementam falhas do Circuit Breaker; apenas falhas de infraestrutura (timeout, rede, HTTP `5xx`, resposta `> 1 MB`) e quebras estruturais de parser abrem o circuito.
+4. **Classificação Seletiva de Falhas:** Erros de negócio retornados pela SEFAZ (`{ "erro": ... }`, nota inexistente, cancelada ou homologação) indicam que o serviço estadual respondeu normalmente e **não** incrementam falhas do Circuit Breaker; apenas falhas de infraestrutura (timeout, rede, HTTP não-2xx da SEFAZ, falha do relay, resposta `> 1 MB`) e quebras estruturais de parser abrem o circuito.
 
 ## Trade-offs e Riscos Aceitos
 

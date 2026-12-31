@@ -22,8 +22,8 @@ O valor é normalizado com `trim()` e lowercase antes da validação de domínio
 ```text
 UsersController
   -> UpdateUsernameUseCase
-  -> UserName.create
   -> IUserRepository.findByIdForUpdate
+  -> UserName.create
   -> IUserRepository.findByUserName
   -> User.changeUserName
   -> IUserRepository.save
@@ -38,7 +38,9 @@ UsersController
 - Se o username normalizado for igual ao atual, a operação retorna sucesso sem salvar novamente.
 - Se outro usuário já possuir o username, o fluxo retorna conflito.
 - Se uma corrida passar pela checagem de disponibilidade e o banco rejeitar a unicidade, o erro é convertido para `USERNAME_ALREADY_EXISTS`.
-- O cache de perfil invalida tanto o username antigo quanto o novo.
+- O cache de perfil invalida tanto o username antigo quanto o novo (`users:v2:id:<id>` e os índices `users:email-index:*`, `users:username-index:*` e `users:username-exists:*`).
+- O DTO da borda também normaliza (`trim` e lowercase) e exige texto não vazio entre 3 e 50 caracteres.
+- A resposta é o perfil completo, com `avatarUrl` resolvida como em `GET /users/me`.
 
 ## Throttling
 
@@ -51,6 +53,7 @@ UsersController
 - `USERNAME_ALREADY_EXISTS`: username já pertence a outro usuário.
 - `USER_NOT_FOUND`: usuário autenticado não existe mais.
 - `UNAUTHORIZED`: sessão ausente ou inválida.
+- `EMAIL_VERIFICATION_REQUIRED`: usuário ainda em `PENDING_EMAIL_VERIFICATION`.
 - `TOO_MANY_REQUESTS`: limite de tentativas excedido.
 
 Endpoint e contrato HTTP: [Change username integration](../../integrations/users/update-username.md).

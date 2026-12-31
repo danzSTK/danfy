@@ -15,7 +15,7 @@ Antes de planejar ou alterar código neste módulo, leia:
 
 ## Superfície do Módulo (Endpoints, Use Cases e Repositório)
 
-- **Endpoints HTTP (`/api/v1`):**
+- **Endpoints HTTP (sem prefixo global de caminho):**
   - `GET /fiscal-notes` (`ListFiscalNotesUseCase`) — listagem paginada leve (`fiscal_note.list` / `fiscal_note.summary` / `fiscal_note.summary_totals`) com filtros combináveis, ordenação allowlisted e `summary` agregado;
   - `GET /fiscal-notes/:id` (`GetFiscalNoteUseCase`) — detalhe direto por UUID (`fiscal_note.item`) com isolamento por `(id, userId)`;
   - `POST /fiscal-notes/preview` (`PreviewFiscalNoteUseCase`), `POST /fiscal-notes/import` (`ImportFiscalNoteUseCase`), `POST /transactions/:id/fiscal-note` (`LinkFiscalNoteUseCase`), `GET /transactions/:id/fiscal-note` (`GetTransactionFiscalNoteUseCase`), `DELETE /transactions/:id/fiscal-note` (`UnlinkTransactionFiscalNoteUseCase`).

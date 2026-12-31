@@ -2,7 +2,7 @@
 area: transactions
 type: component
 status: current
-last_reviewed: 2026-11-24
+last_reviewed: 2026-12-31
 related:
   - ../README.md
   - ../concepts/transaction-attachments-model.md
@@ -26,7 +26,7 @@ Listagem (TransactionRow / TransactionMobileItem)
 TransactionDetailsSheet / TransactionFormSheet (modo edit)
 └── TransactionAttachmentsGallery (organisms/)
     ├── TransactionAttachmentThumbnail (molecules/) × N (0..3)
-    │   └── Menu acessível ("...") [Mover esquerda | Mover direita | Excluir]
+    │   └── Menu acessível ("...") [Mover para esquerda | Mover para direita | Excluir comprovante]
     ├── TransactionAttachmentUploadCard (molecules/)  [quando attachments.length < 3]
     └── TransactionAttachmentImageViewer (organisms/) [portal fullscreen]
 
@@ -41,19 +41,19 @@ TransactionFormSheet (modo create)
 
 ### 1. `TransactionAttachmentBadge` (Atom)
 - **Responsabilidade:** exibir na listagem (`TransactionRow` e `TransactionMobileItem`) a quantidade de anexos vinculados (`X anexo(s)`).
-- **Semântica:** ícone `Paperclip` com texto conciso; oculto automaticamente quando `attachmentsCount === 0` ou quando a transação não é elegível.
+- **Semântica:** ícone `Paperclip` com texto conciso (`1 anexo` / `N anexos`, também em `title` e `aria-label`); variante `compact` nos cards mobile; retorna `null` quando `count <= 0`. A listagem só o renderiza quando `attachmentsCount` é positivo.
 
 ### 2. `TransactionAttachmentThumbnail` (Molecule)
-- **Responsabilidade:** renderizar a miniatura retangular (`object-cover`) de um comprovante (persistido ou em staging), oferecer arraste por toque/pointer para reordenação, menu acessível (`...`) e clique principal para abrir o lightbox.
-- **Estados:** normal, hover, focado (`focus-visible`), arrastando (`opacity-90`, `scale-105`), desabilitado/em mutação.
-- **Acessibilidade:** o menu `...` oferece explicitamente **"Mover para a esquerda"**, **"Mover para a direita"** e **"Excluir"** (ver [`DEC-TRX-004`](../decisions/dual-reordering-drag-and-accessible-menu.md)).
+- **Responsabilidade:** renderizar a miniatura retangular (`object-cover`) de um comprovante (persistido ou em staging), oferecer reordenação por arraste (HTML5 drag-and-drop, habilitado quando há mais de um anexo e nenhuma mutação em andamento), menu acessível (`...`) e clique principal para abrir o lightbox.
+- **Estados:** normal, hover, foco dentro do cartão (`focus-within`) e em mutação (`opacity-60`, sem eventos de ponteiro).
+- **Acessibilidade:** o menu `...` oferece explicitamente **"Mover para esquerda"**, **"Mover para direita"** (desabilitados no primeiro e no último item) e **"Excluir comprovante"** (ver [`DEC-TRX-004`](../decisions/dual-reordering-drag-and-accessible-menu.md)).
 
 ### 3. `TransactionAttachmentUploadCard` (Molecule)
 - **Responsabilidade:** área interativa para adicionar novo comprovante; visível apenas enquanto o total for menor que `3`.
-- **Interações:** suporta drag-and-drop de arquivo e clique para abrir o seletor nativo do sistema, validando MIME (`image/jpeg`, `image/png`, `image/webp`) e tamanho máximo (`5 MiB`) antes do envio.
+- **Interações:** suporta drag-and-drop de arquivo e clique para abrir o seletor nativo do sistema (`accept` com `.png`, `.jpg`, `.jpeg`, `.webp`), validando quantidade (o lote inteiro é recusado se exceder as vagas restantes), MIME (`image/jpeg`, `image/png`, `image/webp`) e tamanho máximo (`5 MB`) antes do envio, com toast destrutivo em caso de violação.
 
 ### 4. `TransactionAttachmentsGallery` (Organism)
-- **Responsabilidade:** orquestrar `useTransactionAttachments`, `useUploadTransactionAttachment`, `useReorderTransactionAttachments` e `useDeleteTransactionAttachment` para transações já persistidas (`TransactionDetailsSheet` e `TransactionFormSheet` em modo `edit`).
+- **Responsabilidade:** orquestrar `useTransactionAttachments`, `useAddTransactionAttachments`, `useReorderTransactionAttachments` e `useDeleteTransactionAttachment` para transações já persistidas (`TransactionDetailsSheet` e `TransactionFormSheet` em modo `edit`).
 - **Responsividade:**
   - **Mobile:** faixa horizontal com rolagem suave por toque, `snap-x` e *peek* da próxima imagem.
   - **Desktop:** ocultação da barra de rolagem nativa, navegação por botões `<` e `>` combinados a degradês laterais de fade.
@@ -63,9 +63,9 @@ TransactionFormSheet (modo create)
   - A ação **Excluir** no menu `...` executa a mutação imediatamente sem modal de confirmação.
 
 ### 5. `TransactionStagedAttachmentsField` (Organism)
-- **Responsabilidade:** gerenciar em estado local (memória do formulário, via `URL.createObjectURL`) até 3 comprovantes durante a criação de uma nova receita ou despesa (`TransactionFormSheet` modo `create`).
-- **Reutilização e ciclo de vida:** reutiliza `TransactionAttachmentThumbnail`, `TransactionAttachmentUploadCard` e `TransactionAttachmentImageViewer`, revoga `objectURL` ao remover/desmontar e entrega os arquivos para upload sequencial imediato após `POST /transactions` concluir com sucesso.
+- **Responsabilidade:** gerenciar em estado local (memória do formulário, via `URL.createObjectURL`) até 3 comprovantes durante a criação de uma nova receita ou despesa (`TransactionFormSheet` modo `create`) e na importação de NFC-e (slot `renderAttachmentsField` do `FiscalNoteReaderSheet`, em `TransactionsPage`). É exportado pelo barrel público do módulo.
+- **Reutilização e ciclo de vida:** reutiliza `TransactionAttachmentThumbnail`, `TransactionAttachmentUploadCard` e `TransactionAttachmentImageViewer`, revoga `objectURL` ao remover/desmontar e entrega os arquivos para um único upload (`uploadTransactionAttachments`) logo após `POST /transactions` (ou a importação) concluir com sucesso.
 
 ### 6. `TransactionAttachmentImageViewer` (Organism)
 - **Responsabilidade:** modal overlay em tela cheia (fundo escuro translúcido) para inspeção do comprovante em alta resolução.
-- **Recursos:** zoom suave (`1x` a `3x`) via duplo clique/toque e botões explícitos, pan com arraste quando ampliado, navegação entre anexos por setas/teclado (`ArrowLeft`, `ArrowRight`) e fechamento via `Esc` ou botão dedicado.
+- **Recursos:** zoom de `1x` a `3x` (botões de aumentar/diminuir em passos de `0.5x`, duplo clique alternando `1x` e `2.2x`, e botão de redefinir), pan com arraste (pointer capture) quando ampliado, contador `X de Y`, navegação entre anexos por botões ou setas (`ArrowLeft`, `ArrowRight`) e fechamento via `Esc` ou botão dedicado.

@@ -2,7 +2,7 @@
 
 Confirma e-mail de contas criadas por credenciais.
 
-Usuários com `status = PENDING_EMAIL_VERIFICATION` conseguem logar e chamar `GET /users/me`, mas recursos do produto retornam `403 EMAIL_VERIFICATION_REQUIRED` até a confirmação. O mesmo vale para vincular provider (`/auth/providers/link/*`) e trocar senha (`/auth/password/change` e `/auth/password/change/status`). Seguem acessíveis para conta pendente apenas sessões (`GET /auth/sessions`, `DELETE /auth/sessions/:jti`), `POST /auth/logout` e o reenvio/status da verificação.
+Usuários com `status = PENDING_EMAIL_VERIFICATION` conseguem logar e chamar `GET /users/me`, mas recursos do produto retornam `403 EMAIL_VERIFICATION_REQUIRED` até a confirmação. O mesmo vale para vincular provider (`/auth/providers/link/*`) e trocar senha (`/auth/password/change` e `/auth/password/change/status`). Seguem acessíveis para conta pendente apenas sessões (`GET /auth/sessions`, `DELETE /auth/sessions/:jti`), `POST /auth/logout` e o reenvio/status da verificação, além das rotas públicas (como `POST /auth/refresh` e a confirmação).
 
 ## Confirmar
 
@@ -26,9 +26,20 @@ Success (`200`):
 }
 ```
 
+A rota é pública e limitada a 10 requests por minuto. A confirmação é idempotente: repetir um token já consumido por uma conta ativa também retorna `200`.
+
+Erros:
+
+| Status | Código                              | Quando                                                                          |
+| -----: | ----------------------------------- | ------------------------------------------------------------------------------- |
+|  `400` | `VALIDATION_ERROR`                  | `token` ausente, com menos de 20 ou com mais de 512 caracteres                  |
+|  `400` | `EMAIL_VERIFICATION_TOKEN_INVALID`  | token desconhecido, ou já consumido por uma conta que ainda não está ativa      |
+|  `410` | `EMAIL_VERIFICATION_TOKEN_EXPIRED`  | token expirado                                                                  |
+|  `409` | `EMAIL_VERIFICATION_USER_BLOCKED`   | usuário bloqueado                                                               |
+
 ## Reenviar
 
-Requer sessão via cookies HttpOnly.
+Requer sessão via cookies HttpOnly. Limitado a 5 requests por minuto, além das regras abaixo.
 
 ```http
 POST /auth/email-verification/resend
@@ -52,13 +63,16 @@ Se o e-mail já estiver verificado:
 }
 ```
 
-Bloqueios de cooldown, limite manual ou mutação concorrente retornam `429`. O
-header `Retry-After` e `details.retryAfterSeconds` contêm o mesmo número inteiro
-de segundos até a próxima tentativa.
+Bloqueios retornam `429` com um destes códigos: `EMAIL_VERIFICATION_COOLDOWN_ACTIVE`,
+`EMAIL_VERIFICATION_DAILY_LIMIT_EXCEEDED` ou `EMAIL_VERIFICATION_OPERATION_PENDING`
+(mutação concorrente). O header `Retry-After` e `details.retryAfterSeconds`
+contêm o mesmo número inteiro de segundos até a próxima tentativa.
 
 Se o Redis não puder fornecer um estado válido antes da mutação, a API responde
 `503 EMAIL_VERIFICATION_STATE_UNAVAILABLE` e não cria challenge nem intenção de
 e-mail.
+
+Contas que não estão pendentes nem ativas recebem `403 EMAIL_VERIFICATION_REQUIRED`.
 
 ## Consultar Status Do Reenvio
 
@@ -126,10 +140,11 @@ na forma bloqueada. Estado Redis indisponível ou inválido retorna
 
 ## Regras
 
-- Token expira em 15 minutos.
+- O token expira em 15 minutos por padrão (`EMAIL_VERIFICATION_TOKEN_TTL_MINUTES`, mínimo de 15).
 - O envio automático inicia cooldown de 60 segundos e não consome o limite manual.
 - Cada resend manual confirmado aplica
-  `min(60 * 2 ^ manualResendsUsed, 600)` segundos: 120, 240, 480, 600 e 600.
+  `min(60 * 2 ^ manualResendsUsed, 600)` segundos, com `manualResendsUsed`
+  contado após o envio: 120, 240, 480, 600 e 600.
 - O limite é de 5 resends manuais por usuário em uma janela móvel de 24 horas.
 - A ausência das chaves Redis inicia um estado vazio; falha técnica do Redis não
   é tratada como ausência.

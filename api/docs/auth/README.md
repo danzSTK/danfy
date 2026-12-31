@@ -12,7 +12,7 @@ Para documentação de consumo HTTP, use [Integração Auth](../integrations/aut
 
 ## Mapa
 
-## Canvas
+### Canvas
 
 - [Auth architecture canvas](./auth.canvas)
 - [Google provider link canvas](./google-provider-link.canvas)
@@ -52,11 +52,34 @@ Para documentação de consumo HTTP, use [Integração Auth](../integrations/aut
 
 - [Índice](./change-password/index.md)
 - [Arquitetura](./change-password/architecture.md)
-- [Fluxo detalhado](./change-password/flow/README.md)
-- [Decisões](./change-password/decisions/README.md)
 - [Chaves Redis](./change-password/redis-keys.md)
 - [Scripts Lua](./change-password/lua-scripts.md)
 - [Notificações](./change-password/notifications.md)
+- [Fluxo detalhado](./change-password/flow/README.md)
+  - [Caminho de sucesso](./change-password/flow/success.md)
+  - [Senha atual incorreta e bloqueios](./change-password/flow/failed-attempts.md)
+  - [Erros e restrições](./change-password/flow/errors.md)
+- [Decisões](./change-password/decisions/README.md)
+  - [PostgreSQL como autoridade e Redis como projeção](./change-password/decisions/postgres-authority-redis-projection.md)
+  - [Persistir fatos antes da projeção](./change-password/decisions/persist-facts-before-projection.md)
+  - [Fatos persistidos e restrições derivadas](./change-password/decisions/facts-versus-derived-restrictions.md)
+  - [Policy pura e maior tempo de retry](./change-password/decisions/pure-policy-longest-retry.md)
+  - [Quinta falha inicia o bloqueio](./change-password/decisions/fifth-failure-starts-block.md)
+  - [Confirmar eventos de senha atual incorreta](./change-password/decisions/commit-invalid-password-events.md)
+  - [Barreira Redis e lock SQL](./change-password/decisions/redis-barrier-and-sql-lock.md)
+  - [`credentialVersion` e revogação de sessões](./change-password/decisions/credential-version-session-revocation.md)
+  - [Scripts Lua para transições atômicas](./change-password/decisions/atomic-lua-scripts.md)
+  - [Substituição integral da projeção Redis](./change-password/decisions/full-projection-replacement.md)
+  - [`initialized` como marcador de completude](./change-password/decisions/initialized-completeness-marker.md)
+  - [Reconciliação imediata e durável](./change-password/decisions/immediate-and-durable-reconciliation.md)
+  - [Hash tags para compatibilidade com Redis Cluster](./change-password/decisions/redis-cluster-hash-tags.md)
+  - [Redis com AOF e `noeviction`](./change-password/decisions/redis-noeviction-aof.md)
+  - [Limitador técnico separado da policy](./change-password/decisions/technical-cost-limiter.md)
+  - [Fingerprints HMAC no keyspace técnico](./change-password/decisions/hmac-key-fingerprints.md)
+  - [IP derivado da cadeia de proxies confiáveis](./change-password/decisions/trusted-client-ip.md)
+  - [Contexto de segurança sanitizado](./change-password/decisions/sanitized-security-context.md)
+  - [Eventos de outbox separados por responsabilidade](./change-password/decisions/separated-outbox-events.md)
+  - [Intenções lógicas e idempotentes de e-mail](./change-password/decisions/logical-versioned-email-intents.md)
 
 ### Verificação de e-mail
 
@@ -74,5 +97,8 @@ Para documentação de consumo HTTP, use [Integração Auth](../integrations/aut
 
 ## Notas Legadas
 
-- [auth.v1](./legacy/auth.v1.md)
+Notas históricas, preservadas apenas para rastreabilidade. Não descrevem o comportamento atual.
+
+- [auth.v1](./auth.v1.md)
+- [auth.v1 (nota de redirecionamento)](./legacy/auth.v1.md)
 - [auth.v2](./auth.v2.md)

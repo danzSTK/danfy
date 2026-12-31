@@ -1,3 +1,11 @@
+---
+area: tests
+type: reference
+status: current
+related:
+  - ./README.md
+---
+
 # `password-change-redis.integration-spec.ts`
 
 ## Objetivo e cobertura

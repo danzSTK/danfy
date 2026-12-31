@@ -2,7 +2,7 @@
 area: operations
 type: runbook
 status: current
-last_reviewed: 2026-12-17
+last_reviewed: 2026-12-31
 related:
   - ../../docs/ci-cd/README.md
   - ./platform/workers/README.md
@@ -10,7 +10,7 @@ related:
   - ./fiscal-notes/reference/sefaz-relay-contract-and-operations.md
 ---
 
-# Guia de Deploy — VPS (Ubuntu 22.04)
+# Guia de Deploy — VPS (Ubuntu 24.04)
 
 ## Visão Geral
 
@@ -157,7 +157,8 @@ POSTGRES_PASSWORD=senha_forte_aqui
 POSTGRES_DB=nome_do_banco
 POSTGRES_SSL=false
 
-# Redis
+# Redis (cache, sessões e rate limit); REDIS_HOST é definido pelo Compose
+REDIS_PORT=6379
 REDIS_PASSWORD=senha_forte_redis
 
 # Redis dedicado para BullMQ
@@ -178,10 +179,17 @@ WORKER_SHUTDOWN_TIMEOUT_MS=30000
 WORKER_HEARTBEAT_INTERVAL_MS=10000
 WORKER_HEARTBEAT_TTL_MS=30000
 
+# URLs públicas e CSRF (APP_URL e CSRF_ALLOWED_ORIGINS: obrigatórias na API; FRONTEND_URL: API e worker)
+APP_URL=https://api.danfy.app
+FRONTEND_URL=https://app.danfy.app
+CSRF_ALLOWED_ORIGINS=https://app.danfy.app
+
 # JWT e Autenticação (3 segredos distintos entre si, >= 43 caracteres em produção; ex.: openssl rand -base64 48)
 JWT_ACCESS_SECRET=...
 JWT_REFRESH_SECRET=...
 PASSWORD_CHANGE_RATE_LIMIT_HMAC_SECRET=...
+JWT_ACCESS_EXPIRES_IN=15m
+JWT_REFRESH_EXPIRES_IN=7d
 
 # Google OAuth
 GOOGLE_CLIENT_ID=...
@@ -196,10 +204,13 @@ MAIL_DEFAULT_FROM_EMAIL=contato@danfy.app
 MAIL_DEFAULT_FROM_NAME="Danfy"
 BREVO_API_KEY=...
 BREVO_API_BASE_URL=https://api.brevo.com/v3
-BREVO_TEMPLATE_WELCOME_EMAIL_V1_ID=1
-BREVO_TEMPLATE_EMAIL_VERIFICATION_V1_ID=2
-BREVO_TEMPLATE_PASSWORD_CHANGED_V1_ID=3
-BREVO_TEMPLATE_PASSWORD_CHANGE_BLOCKED_V1_ID=4
+# IDs numéricos dos templates cadastrados na Brevo (obrigatórios no worker com MAIL_ENABLED=true e MAIL_PROVIDER=brevo)
+BREVO_TEMPLATE_WELCOME_EMAIL_V1_ID=<id-do-template>
+BREVO_TEMPLATE_EMAIL_VERIFICATION_V1_ID=<id-do-template>
+BREVO_TEMPLATE_PASSWORD_CHANGED_V1_ID=<id-do-template>
+BREVO_TEMPLATE_PASSWORD_CHANGE_BLOCKED_V1_ID=<id-do-template>
+# URL de suporte: obrigatória quando MAIL_ENABLED=true
+SUPPORT_URL=https://app.danfy.app/support
 
 # Cifragem em repouso dos parâmetros sensíveis de e-mail (API e worker)
 # Obrigatória nos dois processos; o boot falha sem a chave. O valor vem do
@@ -254,7 +265,7 @@ O caminho oficial começa com uma GitHub Release estável. O Backend CD:
 1. compara `sefaz-relay/`, `api/` e `web/` com o último deploy de cada um e publica somente o que mudou;
 2. se `api/` mudou, constrói e analisa as imagens AMD64 e ARM64 e publica um manifest multi-arquitetura; se `web/` mudou, compila o frontend;
 3. depois de todos os builds, publica o `sefaz-relay` na Vercel (`gru1`), se ele mudou (job `deploy-sefaz-relay`: testes do relay, deploy via CLI e validação de `/api/v1/health`);
-4. valida a política do Environment `production` (somente `main` e `v*`, sem aprovadores: o merge da PR de release é a aprovação) e só prossegue se nenhum job anterior falhou;
+4. entra no Environment `production` (política de branch/tag `main` e `v*`, sem aprovadores: o merge da PR de release é a aprovação) e só prossegue se nenhum job anterior falhou;
 5. conecta ao host via Tailscale;
 6. chama o executor com imagem por digest, versão e commit;
 7. executa migrations e ativa API e worker;
@@ -274,12 +285,12 @@ sudo -n /usr/local/sbin/danfy-backend-deploy status
 
 API e worker usam a mesma imagem, mas commands e `PROCESS_ROLE` distintos. Somente a API publica porta. JWT, OAuth e CSRF pertencem à API; mail e Brevo pertencem ao worker; ambos ainda precisam das configurações compartilhadas de PostgreSQL, Redis, BullMQ, storage e URLs usadas pelas intenções.
 
-> **⚠️ Imagem de produção sem `npm` — pré-requisito no `danfy-infra`:** a imagem de runtime endurecida (`api/Dockerfile`, issue `#179`) remove `npm`, `npx`, `corepack` e `yarn` e mantém `/app/dist` e `/app/node_modules` somente leitura para o usuário `app`. Dentro do container, migrations e verificação de saúde do worker devem invocar `node` diretamente:
+> **Imagem de produção sem `npm`:** a imagem de runtime endurecida (`api/Dockerfile`, issue `#179`) remove `npm`, `npx`, `corepack` e `yarn` e mantém `/app/dist` e `/app/node_modules` somente leitura para o usuário `app`. Dentro do container, migrations e verificação de saúde do worker devem invocar `node` diretamente:
 >
 > - **Migrations:** `node node_modules/typeorm/cli.js migration:run -d dist/database/data-source.js`
 > - **Healthcheck do worker:** `node dist/worker-health.js` (com `PROCESS_ROLE=worker` no ambiente do serviço)
 >
-> **Ordem obrigatória de rollout:** antes de publicar uma release com a imagem sem `npm`, atualize `danfy-backend-deploy` e `compose.production.yml` no repositório `danfy-infra` para usar esses comandos `node` diretos e execute `provision-backend-host` na VM. Esses comandos já funcionam nas imagens `v0.4.x`, preservando deploy sem downtime e rollback seguro.
+> O `danfy-backend-deploy` e o `compose.production.yml`, no repositório `danfy-infra`, já usam esses comandos. Não use `npm` dentro dos containers de produção.
 
 ---
 

@@ -2,7 +2,7 @@
 area: platform
 type: reference
 status: current
-last_reviewed: 2026-12-17
+last_reviewed: 2026-12-31
 related:
   - ../README.md
   - ../concepts/alerting-layers.md

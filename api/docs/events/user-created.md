@@ -112,23 +112,25 @@ Fluxo:
 |---|---|---|---|
 | current | `accounts` | `ProvisionDefaultAccountOnUserHandler` | Cria a account `CASH` default do usuário |
 | current | `categories` | `ProvisionDefaultCategoriesOnUserHandler` | Cria categorias iniciais e técnicas |
-| current | `auth` | `EnqueueEmailVerificationOnUserCreatedHandler` | Cria challenge e intenção de verificação quando aplicável |
-| current | `notifications` | `EnqueueWelcomeEmailOnUserCreatedHandler` | Persiste e enfileira boas-vindas quando aplicável |
+| current | `auth` | `EnqueueEmailVerificationOnUserCreatedHandler` | Para usuário em `PENDING_EMAIL_VERIFICATION`, cria o challenge e a intenção de e-mail de verificação e enfileira o envio |
+| current | `notifications` | `EnqueueWelcomeEmailOnUserCreatedHandler` | Para usuário fora de `PENDING_EMAIL_VERIFICATION`, persiste e enfileira o e-mail de boas-vindas. Quem está em verificação recebe as boas-vindas depois, por [user.email.verified](./user-email-verified.md) |
 
-Handler atual:
+Handlers de contas e categorias:
 
 - [provision-default-account-on-user.handler.ts](../../src/modules/accounts/application/handlers/provision-default-account-on-user.handler.ts)
 - [create-default-account.use-case.ts](../../src/modules/accounts/application/use-cases/create-default-account/create-default-account.use-case.ts)
+- [provision-default-categories-on-user.handler.ts](../../src/modules/categories/application/handlers/provision-default-categories-on-user.handler.ts)
+- [provision-default-categories.use-case.ts](../../src/modules/categories/application/use-cases/provision-default-categories/provision-default-categories.use-case.ts)
 
-## Idempotência Do Consumidor Atual
+## Idempotência Dos Consumidores
 
-O consumidor de `accounts` precisa suportar repetição do mesmo evento.
+Todos os consumidores precisam suportar repetição do mesmo evento.
 
 Garantias atuais:
 
-- `CreateDefaultAccountUseCase` consulta se já existe uma account `CASH` para o usuário;
-- o banco tem unique index para impedir mais de uma `CASH` por usuário;
-- corrida de concorrência com unique violation esperada é tratada como sucesso idempotente.
+- `accounts`: `CreateDefaultAccountUseCase` consulta se já existe uma account `CASH` para o usuário; o banco tem unique index para impedir mais de uma `CASH` por usuário; corrida com unique violation esperada é tratada como sucesso idempotente;
+- `categories`: `ProvisionDefaultCategoriesUseCase` pula a categoria que já existe ativa com o mesmo nome e tipo, e trata a unique violation `UQ_categories_user_type_name_not_archived` como "já existe";
+- `notifications`: o e-mail de boas-vindas tem `idempotencyKey` único `email:welcome:user:<userId>` em `email_messages`; conflito de corrida reaproveita a mensagem existente.
 
 Isso é necessário porque outbox pode tentar novamente depois de falha, lock expirado, deploy, reinício do processo ou disputa entre workers.
 
@@ -136,7 +138,7 @@ Isso é necessário porque outbox pode tentar novamente depois de falha, lock ex
 
 `user.created` é o gatilho do onboarding técnico do usuário.
 
-Na V0, o efeito atual é criar a account `CASH` default. O frontend deve considerar que esse preparo pode ser assíncrono por um curto intervalo após sign-up ou OAuth.
+O efeito é criar a account `CASH` default e as categorias iniciais, além de disparar o e-mail de verificação ou de boas-vindas. O frontend deve considerar que esse preparo pode ser assíncrono por um curto intervalo após sign-up ou OAuth.
 
 Fluxo de produto relacionado:
 
@@ -148,21 +150,20 @@ Fluxo de produto relacionado:
 
 `user.created` dispara a criação das categorias iniciais do usuário.
 
-O handler precisa ser idempotente por usuário e por categoria seedada.
+O handler é idempotente por usuário e por categoria seedada.
 
-O desenho implementado:
+O desenho implementado (templates em `default-category.templates.ts`):
 
 - criar categorias default visíveis para o usuário;
-- criar categorias técnicas `TRANSFER` e `ADJUSTMENT`;
+- criar categorias técnicas `TRANSFER` ("Transferência") e `ADJUSTMENT` ("Ajuste de saldo");
 - marcar categorias técnicas como `isSystem=true`;
-- manter categorias default visíveis como `isSystem=false`, mesmo quando criadas pelo backend;
-- não depender de nomes finais ainda, porque a lista de seeds permanece aberta.
+- manter categorias default visíveis como `isSystem=false`, mesmo quando criadas pelo backend.
 
 ### Welcome Email
 
-O envio de boas-vindas deve ser modelado como job ou efeito externo deduplicável.
+O envio de boas-vindas é um efeito externo deduplicável: `CreateWelcomeEmailMessageUseCase` grava a intenção em `email_messages` com `idempotencyKey` `email:welcome:user:<userId>` e o job é enfileirado em seguida.
 
-O handler de email não deve enviar o mesmo template duas vezes para o mesmo usuário por retry do evento.
+O handler não envia o mesmo template duas vezes para o mesmo usuário por retry do evento, nem quando o mesmo usuário também dispara `user.email.verified`, porque as duas rotas usam a mesma chave.
 
 ## Falhas Esperadas
 

@@ -1,13 +1,14 @@
 ---
 area: accounts
 type: flow
-status: draft
+status: current
 related:
   - ../concepts/cash-account.md
   - ../decisions/cash-account-created-on-onboarding.md
   - ../decisions/one-cash-account-per-user.md
   - ../../events/README.md
   - ../../events/user-created.md
+  - ../../integrations/accounts/default-cash-provisioning.md
 ---
 
 # Onboarding CASH Account
@@ -16,17 +17,23 @@ A primeira account do usuário é criada automaticamente depois que um novo aces
 
 O fluxo usa o padrão de eventos com outbox da plataforma. Para o desenho geral, veja [Events flow](../../Excalidraw/Events-flow.excalidraw.md). Para o padrão técnico, veja [Events architecture](../../events/README.md). O evento de entrada é [user.created](../../events/user-created.md).
 
-## Regra Planejada
+## Fluxo Atual
 
-Ao criar um novo acesso/usuário, o sistema deve criar automaticamente uma account `CASH`.
+1. O módulo `users` grava `user.created` na outbox, na mesma transação que cria o usuário (cadastro por e-mail/senha ou primeiro acesso OAuth).
+2. O worker publica o evento e `ProvisionDefaultAccountOnUserHandler` executa `CreateDefaultAccountUseCase`.
+3. O use case procura uma account `CASH` do usuário. Se já existir, devolve a existente e termina.
+4. Em uma transação, cria o template `CUSTOM` privado `Carteira` (sem `colorToken` nem `iconKey`) e a account.
+5. Invalida o cache de contas do usuário; falha nessa invalidação é registrada em log e não desfaz a criação.
 
-Essa account:
+A account criada:
 
 - pertence ao usuário criado;
-- é única;
-- existe para garantir uma account estrutural mínima;
-- não pode ser criada manualmente depois.
+- tem tipo `CASH`, nome `Carteira`, `initialBalanceCents=0` e `includeInTotal=true`;
 - é a primeira e default do usuário;
-- é criada com nome `Carteira`, `initialBalanceCents` `0` e `includeInTotal=true`.
+- é única, garantida pelo índice `UQ_accounts_user_cash`.
 
-No onboarding, essa account já deve existir. Se futuramente coletarmos dados de personalização, eles devem atualizar os defaults; o sistema não deve bloquear o uso se o usuário não responder essa etapa.
+## Falhas E Idempotência
+
+- Como a entrega da outbox pode repetir, o use case é idempotente: uma `CASH` existente é reaproveitada.
+- Em corrida entre duas execuções, a violação do índice `UQ_accounts_user_cash` é tratada como sucesso e a `CASH` criada pela outra execução é devolvida. Qualquer outra falha propaga e a mensagem volta para retry da outbox.
+- Como o provisionamento é assíncrono, o usuário pode ficar por um curto intervalo sem nenhuma account. O frontend deve tolerar a lista vazia (veja [Default CASH provisioning](../../integrations/accounts/default-cash-provisioning.md)).

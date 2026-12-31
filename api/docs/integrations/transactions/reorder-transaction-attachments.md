@@ -41,13 +41,15 @@ O corpo deve conter o array com a nova posição de **todos** os anexos da trans
       "position": 0
     }
   ]
-]
+}
 ```
 
 ### Regras de Reordenação
 - O array `positions` deve incluir obrigatoriamente **todos** os anexos da transação.
 - As posições devem ser números inteiros cobrindo exatamente a faixa `0` a `N-1` (onde `N` é o total de anexos).
 - Não podem existir posições duplicadas.
+- Cada `id` deve ser UUID v4 de um anexo da própria transação, e cada `position` deve ser inteiro de `0` a `2`.
+- `positions` não pode ser vazio.
 
 ## Resposta `204 No Content`
 
@@ -62,6 +64,7 @@ Após reordenar com sucesso:
 
 | Status | Code                           | Quando                                                                                                            |
 | -----: | ------------------------------ | ----------------------------------------------------------------------------------------------------------------- |
-|  `400` | `INVALID_ATTACHMENT_POSITION`  | O payload não cobre todos os anexos, possui posições fora da faixa `0..N-1` ou contém posições duplicadas.       |
+|  `400` | `VALIDATION_ERROR`             | `positions` vazio, `id` que não é UUID v4 ou `position` que não é inteiro de `0` a `2`.                         |
+|  `400` | `INVALID_ATTACHMENT_POSITION`  | O payload não cobre todos os anexos, inclui anexo de outra transação, repete anexos, possui posições fora da faixa `0..N-1` ou duplicadas. |
 |  `401` | `UNAUTHORIZED`                 | Sessão ausente, inválida ou expirada.                                                                             |
 |  `404` | `TRANSACTION_NOT_FOUND`        | Transação inexistente, soft-deletada ou pertencente a outro usuário.                                              |

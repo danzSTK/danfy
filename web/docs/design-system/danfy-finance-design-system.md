@@ -2,7 +2,7 @@
 area: design-system
 type: reference
 status: current
-last_reviewed: 2026-12-24
+last_reviewed: 2026-12-31
 related:
   - ../README.md
   - ./material-3-reference.md
@@ -136,6 +136,10 @@ Charts must include labels, legends or direct labeling, empty states, and access
 | Muted text | `--app-muted` | `text-app-muted` |
 | Borders | `--app-border` | `border-app-border` |
 | Brand | `--brand` | `bg-brand`, `text-brand` |
+| Brand variants | `--brand-intense`, `--brand-soft`, `--brand-foreground` | `bg-brand-intense`, `text-brand-soft`, `text-brand-foreground` |
+| Destructive (errors, delete, revoke) | `--destructive` | `bg-destructive`, `text-destructive`, `border-destructive` |
+| Account colors and templates | `--account-*`, `--acct-*` | `bg-account-*`, `text-account-*` |
+| Sidebar | `--sidebar-*` | `bg-sidebar`, `text-sidebar-foreground` |
 | Income | `--state-income` | `text-state-income`, `bg-state-income/*` |
 | Expense | `--state-expense` | `text-state-expense`, `bg-state-expense/*` |
 | Warning | `--state-warning` | `text-state-warning`, `bg-state-warning/*` |
@@ -212,7 +216,7 @@ Before creating a component, check `docs/design-system/material-3-reference.md` 
 
 Before creating any custom control in a feature, inspect `src/shared/AGENTS.md` and `src/shared/components/{atoms,molecules,organisms,ui}` and reuse the existing Danfy standard components:
 
-- **Month / competence selector:** ALWAYS use `MonthYearPicker` (`@/shared/components/molecules/MonthYearPicker`) — do not build bespoke previous/next month toggle buttons.
+- **Month / competence selector:** ALWAYS use `MonthYearPicker` (`@/shared/components/molecules/MonthYearPicker`) — it opens a popover with year navigation, a month grid and a "current month" shortcut. It does not render previous/next month arrows; screens place them beside it using `shiftYearMonth` (`@/shared/utils/dateOnly`).
 - **Civil date (`YYYY-MM-DD`) picker:** ALWAYS use `DateOnlyPicker` (`@/shared/components/molecules/DateOnlyPicker`).
 - **Monetary input (cents):** ALWAYS use `CurrencyInput` (`@/shared/components/atoms/CurrencyInput`).
 - **Monetary display (read-only):** ALWAYS use `MoneyValue` (`@/shared/components/atoms/MoneyValue`) with `scope="balance"` (balances, aggregate totals, KPIs) or `scope="detail"` (individual transactions, category budgets, fiscal-note details), and `useMoneyFormatter` (`@/shared/hooks/useMoneyPrivacy`) for strings (`title`, `aria-label`). Preserves `.numeric`, signs (`+`/`-`), semantic colors, and applies fixed mask `R$ ****` without leaking digits into DOM/accessibility attributes when privacy mode is active. NEVER call `formatCurrencyFromCents` directly in read-only UI.
@@ -239,18 +243,14 @@ The first dashboard screen must answer:
 3. Quanto saiu?
 4. O que exige atenção agora?
 
-Default dashboard scaffold:
+Current `DashboardPage` (`/dashboard`) scaffold, driven by the selected month (`?period=YYYY-MM`):
 
-- Saldo total.
-- Entradas do mês.
-- Saídas do mês.
-- Restante planejado ou orçamento.
-- Fluxo de caixa.
-- Gastos por categoria.
+- Saldo atual, Entradas do mês and Saídas do mês (metric cards, with deep links to `/transactions`).
+- `DashboardBudgetsWidget` (budgets of the selected month).
+- Pendências e alertas (despesas e receitas pendentes).
 - Últimas transações.
-- Próximos vencimentos.
-- Contas e cartões.
-- Insights simples.
+
+The dashboard has no cash-flow or per-category charts. Any new block must follow the Chart Decision Rule.
 
 ## Accessibility Rules
 

@@ -2,7 +2,7 @@
 area: architecture
 type: index
 status: current
-last_reviewed: 2026-10-30
+last_reviewed: 2026-12-31
 related:
   - ./module-boundaries.md
   - ./compatibility.md
@@ -15,8 +15,8 @@ Este diretório documenta as regras de limites arquiteturais entre módulos de d
 
 ## Mapa do Contexto
 
-- [Limites Entre Módulos](./module-boundaries.md) — Regras de fronteira entre bounded contexts, direção de dependências, padrão de desacoplamento de storage e registro formal de dívidas técnicas.
-- [Compatibilidade de Migrations](./compatibility.md) — Matriz N/N+1 de compatibilidade para deploy e rollback sem indisponibilidade no modelo `expand -> migrate -> contract`.
+- [Limites Entre Módulos](./module-boundaries.md) — Regras de fronteira entre bounded contexts, direção de dependências, divisão de responsabilidades entre consumidores de storage e `assets`, módulos core acíclicos (`fiscal-notes`, `budgets`/`categories`) e registro formal de dívidas técnicas (`DT-01` a `DT-03`).
+- [Compatibilidade de Migrations](./compatibility.md) — Registro dos contratos de compatibilidade N/N+1 (`DB-COMPAT-*`, `DEPLOY-COMPAT-*`), ativos e aposentados, para deploy e rollback sem indisponibilidade no modelo `expand -> migrate -> contract`.
 
 ## Responsabilidade da Pasta
 

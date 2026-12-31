@@ -1,7 +1,7 @@
 ---
 area: transactions
 type: decision
-status: draft
+status: current
 related:
   - ../concepts/transaction-amount.md
   - ../concepts/transaction-type.md
@@ -13,7 +13,7 @@ related:
 
 ## Decisão
 
-Toda transaction deve armazenar `amount` como valor positivo.
+Toda transaction armazena o valor como positivo, em centavos (`amountCents` na API e no domínio, coluna `amount_cents`).
 
 O sinal financeiro não deve vir de número negativo.
 
@@ -34,59 +34,57 @@ Como transactions podem representar income, expense, transfer e adjustment, o n�
 - Mantém consistência entre `INCOME`, `EXPENSE`, `TRANSFER` e `ADJUSTMENT`.
 - Simplifica validação de entrada.
 - Facilita relatórios e cálculos derivados.
-- Alinha o domínio com a constraint atual do banco.
+- Alinha o domínio com a constraint do banco (`CHK_transactions_amount_cents`).
 - Deixa a intenção financeira explícita no type e não escondida no sinal do número.
 
 ## Consequências
 
-Uma transaction `EXPENSE` de R$ 100 deve ser salva como:
+Uma transaction `EXPENSE` de R$ 100 é salva como:
 
 ```text
 type = EXPENSE
-amount = 100
+amountCents = 10000
 ```
 
 E não como:
 
 ```text
 type = EXPENSE
-amount = -100
+amountCents = -10000
 ```
 
-Uma transaction `INCOME` de R$ 100 deve ser salva como:
+Uma transaction `INCOME` de R$ 100 é salva como:
 
 ```text
 type = INCOME
-amount = 100
+amountCents = 10000
 ```
 
 Transferências devem continuar usando `amount` positivo.
 
-A saída da account de origem e a entrada na account de destino devem ser decididas pela regra de transferência, não por valor negativo.
+A saída da account de origem e a entrada na account de destino são decididas pela regra de transferência, não por valor negativo.
 
-Ajustes também devem manter `amount` positivo.
+Ajustes também mantêm `amount` positivo.
 
-A direção do ajuste deve ser definida por modelagem explícita, não pelo sinal do número.
+A direção do ajuste vem do campo `direction`, não do sinal do número.
 
 ## Regra Técnica
 
-O domínio deve rejeitar qualquer transaction com `amount <= 0`.
+O domínio rejeita qualquer transaction com `amountCents <= 0` (`INVALID_TRANSACTION`) e o DTO rejeita antes (`VALIDATION_ERROR`).
 
-O banco também deve manter constraint equivalente.
+O banco mantém constraint equivalente.
 
-Regra esperada:
+Regra:
 
 ```text
-amount > 0
+amount_cents > 0
 ```
 
 A interpretação financeira deve vir do comportamento da transaction, não do sinal de `amount`.
 
-## Relação Com Schema Atual
+## Relação Com Schema
 
-O schema atual já possui constraint para `amount > 0`.
-
-Essa decisão confirma que essa constraint está alinhada ao domínio e deve permanecer no schema final.
+`CHK_transactions_amount_cents` garante `amount_cents > 0`. O teto por lançamento é regra de domínio, não de banco ([Amount and volume limits](./amount-and-volume-limits.md)).
 
 ## Regra Central
 

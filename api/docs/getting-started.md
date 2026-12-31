@@ -2,7 +2,7 @@
 area: platform
 type: guide
 status: current
-last_reviewed: 2026-12-17
+last_reviewed: 2026-12-31
 related:
   - ./configuration.md
   - ./commands.md
@@ -101,9 +101,10 @@ BULLMQ_REDIS_DB=0
 
 ### Autenticação
 
-Gere secrets diferentes para access e refresh tokens:
+A API exige três secrets, com no mínimo 32 caracteres cada (43 em `NODE_ENV=production`). Os de access e refresh token precisam ser diferentes entre si. Gere três valores:
 
 ```bash
+openssl rand -hex 32
 openssl rand -hex 32
 openssl rand -hex 32
 ```
@@ -113,7 +114,14 @@ Copie cada resultado para a variável correspondente:
 ```env
 JWT_ACCESS_SECRET=<primeiro-secret>
 JWT_REFRESH_SECRET=<segundo-secret>
+PASSWORD_CHANGE_RATE_LIMIT_HMAC_SECRET=<terceiro-secret>
 ```
+
+### URLs da aplicação e CORS
+
+O `.env.exemple` já traz valores para o ambiente local: `APP_URL=http://localhost:3000`, `FRONTEND_URL=http://localhost:3001` e `CSRF_ALLOWED_ORIGINS` com as origins do frontend e da própria API (necessária para usar o Swagger local). Altere-os apenas se mudar portas ou hosts.
+
+### Google OAuth
 
 Para testar o Google OAuth, crie um cliente do tipo aplicação Web no Google Cloud Console e registre:
 
@@ -123,6 +131,14 @@ http://localhost:3000/auth/providers/link/google/callback
 ```
 
 Depois configure `GOOGLE_CLIENT_ID` e `GOOGLE_CLIENT_SECRET`. Valores fictícios permitem iniciar a API, mas o login Google não funcionará.
+
+### Chave de cifragem dos parâmetros de e-mail
+
+API e worker exigem `EMAIL_TEMPLATE_PARAMS_ENCRYPTION_KEY`, com a mesma chave nos dois processos: 32 bytes em base64. Sem ela, ou com valor inválido, o processo não inicia.
+
+```bash
+openssl rand -base64 32
+```
 
 ### Cloudflare R2
 
@@ -150,11 +166,15 @@ MAIL_PROVIDER=noop
 ```
 
 Para testar o envio real, use `MAIL_ENABLED=true`, `MAIL_PROVIDER=brevo`, informe
-`BREVO_API_KEY`, um remetente verificado e os mappings
-`BREVO_TEMPLATE_WELCOME_EMAIL_V1_ID` e
-`BREVO_TEMPLATE_EMAIL_VERIFICATION_V1_ID`. Esses números ficam restritos à
+`BREVO_API_KEY`, um remetente verificado (`MAIL_DEFAULT_FROM_EMAIL`), `SUPPORT_URL`
+e os mappings de template
+`BREVO_TEMPLATE_WELCOME_EMAIL_V1_ID`,
+`BREVO_TEMPLATE_EMAIL_VERIFICATION_V1_ID`,
+`BREVO_TEMPLATE_PASSWORD_CHANGED_V1_ID` e
+`BREVO_TEMPLATE_PASSWORD_CHANGE_BLOCKED_V1_ID`. Esses números ficam restritos à
 configuração do adapter Brevo; os consumidores usam as referências lógicas
-`welcome-email:v1` e `email-verification:v1`.
+`welcome-email:v1`, `email-verification:v1`, `password-changed:v1` e
+`password-change-blocked:v1`.
 
 ## 3. Instalar as dependências
 
@@ -191,7 +211,7 @@ docker compose --env-file .env \
 
 O Compose do repositório publica portas somente em `127.0.0.1` (API `3000`; no `docker-compose.dev.yml`, também PostgreSQL `5432`, Redis `6379` e Redis do BullMQ `6381`), portanto os serviços não ficam acessíveis a outras máquinas da rede. `BULLMQ_REDIS_PASSWORD` é obrigatória e não pode ser vazia: sem ela o `docker compose` aborta com erro explícito. Defina-a no `.env` da raiz (ou em `--env-file`/shell).
 
-O arquivo `docker-compose.dev.yml` substitui o antigo fluxo implícito baseado em `docker-compose.override.yml`. A seleção explícita evita que configurações pessoais e ignoradas pelo Git alterem o comportamento documentado.
+O `docker-compose.yml` exige `APP_VERSION` definida (o `.env.exemple` usa `APP_VERSION=local`). A seleção explícita de `docker-compose.yml` e `docker-compose.dev.yml` evita que configurações pessoais e ignoradas pelo Git, como um `docker-compose.override.yml`, alterem o comportamento documentado.
 
 ## 5. Executar as migrations
 
@@ -202,6 +222,14 @@ npm run migration:run
 ```
 
 `migration:show` lista migrations aplicadas e pendentes. `migration:run` deve concluir sem erros antes da primeira inicialização.
+
+As migrations não carregam o catálogo institucional de templates de conta. Para ter esses templates na listagem local, execute uma vez, ainda em `api/`:
+
+```bash
+npm run account-templates:seed
+```
+
+O comando usa apenas o PostgreSQL e é idempotente. Detalhes em [Operações do catálogo de account templates](./accounts/reference/account-template-catalog-operations.md).
 
 ## 6. Iniciar a API
 

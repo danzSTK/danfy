@@ -2,7 +2,7 @@
 area: assets
 type: index
 status: current
-last_reviewed: 2026-07-23
+last_reviewed: 2026-12-31
 ---
 
 # Assets
@@ -51,18 +51,18 @@ Para a infraestrutura técnica R2/S3, veja [Object Storage](../storage/README.md
 
 Implementado:
 
-- migration `assets` e `users.avatar_asset_id`;
-- `AssetPurpose.USER_AVATAR`;
-- estados do ciclo de vida;
-- entidade de domínio e entidade ORM;
-- `StorageKey` value object e factories de criação/key;
-- `AssetMapper`, `IAssetRepository` e implementação TypeORM com suporte a transações;
-- casos de uso de atualização e remoção de avatar integrados ao Object Storage;
-- processamento e validação de imagem antes do upload;
-- endpoints HTTP de atualização e remoção de avatar;
-- consumidores idempotentes para remover assets substituídos ou removidos.
+- tabela `assets`, `users.avatar_asset_id` e `transaction_attachments.asset_id`;
+- purposes `USER_AVATAR` (bucket público) e `TRANSACTION_ATTACHMENT` (bucket privado);
+- ciclo de vida `PENDING_UPLOAD`, `READY`, `DELETE_PENDING`, `DELETED` e `FAILED`;
+- entidade de domínio, entidade ORM, `StorageKey`, `AssetStorageKeyFactory`, `AssetFactory`, `AssetMapper` e `IAssetRepository` com suporte a transações;
+- reserva, confirmação e descarte de assets feitos pelos módulos consumidores: `users` (avatar) e `transactions` (anexos de transação, com otimização assíncrona para WebP);
+- `DeleteAvatarAssetUseCase` e consumidores idempotentes dos eventos `user.avatar.updated` e `user.avatar.removed`;
+- `AssetReconcilerService` no worker: remove objetos de assets em `DELETE_PENDING`, coloca em quarentena os que falham 5 vezes e expira uploads abandonados em `PENDING_UPLOAD`.
 
-Pendente:
+Não existe:
 
-- reconciliação periódica de objetos órfãos e assets presos em estados intermediários;
-- expansão para outros tipos de asset além de `USER_AVATAR`.
+- varredura de objetos no bucket sem linha em `assets`;
+- expurgo de linhas `DELETED`;
+- lease explícito do reconciliador para mais de uma instância de worker (veja [Open questions](./reference/open-questions.md)).
+
+Logos institucionais de templates de conta não são assets: ficam no bucket público sem linha em `assets` (veja [Asset purpose](./concepts/asset-purpose.md)).

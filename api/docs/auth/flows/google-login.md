@@ -52,7 +52,8 @@ conta nova.
 8. Em recusa, redireciona para `${FRONTEND_URL}/auth/callback?error=<code>` sem
    emitir tokens nem cookies de sessão (pode haver `Set-Cookie` apenas para expirar o
    cookie `googleOAuthState`).
-9. Se o `state`/cookie for rejeitado, ou se o Google ou o Passport rejeitar a
+9. Se o `state`/cookie for rejeitado, se o callback chegar sem `code` nem `error`,
+   ou se o Google ou o Passport rejeitar a
    troca do código OAuth no passo 2 (código inválido, expirado ou reutilizado,
    consentimento negado, falha ao falar com o Google), o `GoogleAuthGuard` não deixa o erro virar `500`: redireciona para
    `${FRONTEND_URL}/auth/callback?error=google_oauth_failed`, também sem cookies.
@@ -63,7 +64,7 @@ conta nova.
 | --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
 | `account_link_required`     | `googleId` não vinculado e e-mail verificado já pertence a uma conta                                                                                                                                  | Entrar com a senha e vincular o Google nas configurações                                                    |
 | `google_email_not_verified` | `googleId` não vinculado e o Google não informou e-mail verificado                                                                                                                                    | Verificar o e-mail na conta Google ou usar outro método de acesso                                           |
-| `google_oauth_failed`       | `state`/cookie de navegador ausente, divergente, expirado ou reutilizado; ou a troca do código OAuth falhou (código inválido/expirado/reutilizado, consentimento negado, falha ao falar com o Google) | Exibir "não foi possível entrar com o Google" e oferecer tentar novamente (reiniciar em `GET /auth/google`) |
+| `google_oauth_failed`       | `state`/cookie de navegador ausente, divergente, expirado ou reutilizado; callback sem `code` nem `error`; ou a troca do código OAuth falhou (código inválido/expirado/reutilizado, consentimento negado, falha ao falar com o Google) | Exibir "não foi possível entrar com o Google" e oferecer tentar novamente (reiniciar em `GET /auth/google`) |
 
 O motivo da rejeição do `state` (`MissingState`, `InvalidState`, `BrowserMismatch`)
 vai apenas para o log; o usuário sempre vê `google_oauth_failed`.
@@ -103,7 +104,7 @@ autenticado de link; veja [Não vincular providers automaticamente](../decisions
   transação é revertida. Repetir o callback produz o mesmo resultado.
 - Callback repetido de um `googleId` já vinculado apenas emite nova sessão.
 - A conta fica ocupada para o e-mail enquanto existir (ex.: cadastro por senha de
-  terceiro); a recuperação depende de redefinição de senha, tratada fora deste fluxo.
+  terceiro). Não há redefinição de senha por e-mail para recuperá-la.
 - `google_oauth_failed` não altera estado e é seguro repetir: o código OAuth é de
   uso único, então o usuário deve reiniciar o login em `GET /auth/google` em vez
   de recarregar a URL do callback.

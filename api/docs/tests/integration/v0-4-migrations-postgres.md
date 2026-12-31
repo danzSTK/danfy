@@ -1,3 +1,11 @@
+---
+area: tests
+type: reference
+status: current
+related:
+  - ./README.md
+---
+
 # `v0-4-migrations-postgres.integration-spec.ts`
 
 ## Classificação e objetivo
@@ -52,7 +60,7 @@ npm run test:integration -- --runTestsByPath test/v0-4-migrations-postgres.integ
 npm run test:integration
 ```
 
-- Job de CI: `Integration tests` (sem alteração de pipeline ou nova imagem).
+- Job de CI: `Integration tests`.
 - Falhas de ambiente conhecidas: falha antes dos testes com “Could not find a working container runtime strategy” indica Docker indisponível no host local.
 
 ## Quando atualizar

@@ -3,6 +3,8 @@ area: accounts
 type: integration
 status: current
 source: user.created outbox event
+related:
+  - ../../accounts/flows/onboarding-cash-account.md
 ---
 
 # Default CASH Provisioning
@@ -38,13 +40,15 @@ Se a lista ainda estiver vazia, mostre um estado de carregamento curto e tente n
 }
 ```
 
-O backend garante no banco no máximo uma account `CASH` por usuário.
+O backend garante no banco no máximo uma account `CASH` por usuário. O provisionamento é idempotente: repetir o evento não cria outra `CASH`. O template é um `CUSTOM` privado chamado `Carteira`, com `colorToken` e `iconKey` `null`.
 
 ## Regras De UI
 
+São orientações para o frontend. Do lado do backend, só a unicidade da `CASH` é garantida; arquivar (quando não é default) e trocar o `type` da `CASH` não são bloqueados.
+
 - Não renderize ação de criar `CASH` manualmente.
 - Não renderize ação de arquivar `CASH`.
-- Não renderize ação de deletar `CASH`.
+- Não existe delete de account na API; não há ação de deletar `CASH`.
 - Permita editar apenas dados visuais/exibição quando a conta for `CASH`: `name`, template e `includeInTotal`.
 - Para fluxos financeiros que exigem account, aguarde existir pelo menos uma account ativa.
 

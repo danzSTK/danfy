@@ -2,7 +2,7 @@
 area: budgets
 type: index
 status: current
-last_reviewed: 2026-12-08
+last_reviewed: 2026-12-31
 related:
   - ./decisions/monthly-budgets.md
   - ../categories/README.md
@@ -20,7 +20,7 @@ O módulo `budgets` gerencia tetos mensais de despesa (`EXPENSE`) definidos pelo
 
 Sua responsabilidade central é responder, com precisão ao centavo e sem dupla contagem entre envelopes hierárquicos (`Pai` e `Subcategorias`) ou compromissos `PENDING`, quanto do saldo líquido em contas operacionais (`BANK` e `CASH`) já está reservado e quanto pode ser gasto livremente até o fim do mês, preservando o patrimônio em contas de reserva (`INVESTMENT`).
 
-Arquiteturalmente, o módulo segue o padrão acíclico de núcleo compartilhado (`BudgetsCoreModule` -> `CategoriesCoreModule` <- `BudgetsModule`), sem `forwardRef()` e sem cache Redis na V1, usando o fuso horário civil do usuário (`users.timezone`) como referência para virada de dia e competência mensal.
+Arquiteturalmente, o módulo segue o padrão acíclico de núcleo compartilhado: `CategoriesCoreModule` importa `BudgetsCoreModule`, e `BudgetsModule` importa os dois. Não há `forwardRef()` nem cache Redis, e o fuso horário civil do usuário (`users.timezone`) é a referência para virada de dia e competência mensal.
 
 ## Mapa da Documentação
 
@@ -51,9 +51,9 @@ Arquiteturalmente, o módulo segue o padrão acíclico de núcleo compartilhado 
 - [x] Lifecycle integrado `categories` ↔ `budgets` via `BudgetCategoryLifecyclePort` (arquivamento somente leitura, bloqueio de delete simples, merge Casos A/B/C e mudança de `parentId`).
 - [x] Serialização de concorrência via locks `FOR UPDATE` ordenados por UUID (`ORDER BY id ASC`) e defesa em profundidade com triggers PostgreSQL (`trg_budgets_validate_integrity` e `trg_categories_validate_budget_integrity`).
 
-### Fora de Escopo na V1 / Evoluções Futuras
-- [ ] Cache Redis dedicado para `budgets` (estudo futuro após validação de uso em produção).
-- [ ] Orçamentos recorrentes automáticos com override mensal e rollover opcional entre meses.
-- [ ] Compensação automática de faturas de cartão de crédito (`CREDIT_CARD`) no cálculo de `Safe-to-Spend`.
-- [ ] Endpoint dedicado de alteração de `users.timezone` na futura tela de preferências do usuário.
-- [ ] Alertas proativos em background via worker (`BullMQ` / e-mail / push).
+### Fora de Escopo
+- Cache Redis para `budgets`: o painel é calculado em SQL a cada leitura (`DEC-005`).
+- Orçamentos recorrentes automáticos e rollover entre meses: cada competência é explícita e a ergonomia da virada de mês vem da cópia (`POST /budgets/copy`).
+- Compensação de faturas de cartão de crédito (`CREDIT_CARD`) no cálculo de `Safe-to-Spend`: não existe módulo de faturas (`DEC-011`).
+- Alteração de `users.timezone` pela API: o campo é somente leitura em `GET /users/me`.
+- Alertas proativos em background (worker, e-mail ou push).

@@ -6,6 +6,9 @@ related:
   - ../concepts/account.md
   - ../concepts/cash-account.md
   - ../concepts/default-account.md
+  - ../concepts/account-balance.md
+  - ../flows/transfer-between-accounts.md
+  - ../decisions/delete-only-without-movement.md
 ---
 
 # Invariants
@@ -30,12 +33,27 @@ related:
 - Template institucional inativo não aceita nova associação, mas continua renderizando accounts existentes.
 - Os shims legados `color`/`icon` e o dual-write foram removidos da aplicação na `v0.3.0` (`DB-COMPAT-002` Fase 1) com cache isolado em `accounts:v2:*`, e as colunas físicas legadas `accounts.color` e `accounts.icon` foram removidas do PostgreSQL na `v0.4.0` (`DB-COMPAT-002` Fase 2 via `1789400000000-ContractAccountsDropLegacyVisualColumns`, estado `RETIRED`).
 
-## Planejadas
+## Garantidas Pelo Banco
 
-- Usuário terá exatamente uma `CASH`.
-- `CASH` será criada no onboarding.
-- `CASH` não poderá ser arquivada, deletada, duplicada nem trocar de tipo.
-- Delete só será permitido sem qualquer movimentação ou vínculo financeiro.
-- Saldo será sempre derivado do histórico.
-- Transferências entre accounts serão neutras e atômicas.
-- `initialBalanceCents` será editável apenas antes da primeira movimentação ou vínculo financeiro.
+- No máximo uma account `CASH` por usuário (`UQ_accounts_user_cash`).
+- No máximo uma account default ativa por usuário (`UQ_accounts_user_default_active`); default não pode estar arquivada (`CHK_accounts_default_not_archived`).
+- `initial_balance_cents >= 0` (`CHK_accounts_initial_balance_cents`).
+- `account_type` limitado a `CASH`, `BANK`, `CREDIT_CARD` e `INVESTMENT` (`CHK_accounts_type`).
+
+## Do Onboarding
+
+- Todo usuário novo recebe uma `CASH` default (`Carteira`, saldo inicial `0`, `includeInTotal=true`) por `user.created`; o provisionamento é idempotente.
+
+## Delete
+
+- Não existe delete de account. Se vier a existir, só será permitido sem qualquer movimentação ou vínculo financeiro (veja [Delete only without movement](../decisions/delete-only-without-movement.md)).
+
+## Saldo E Transferências
+
+- Saldo é sempre derivado do histórico (veja [Account balance](../concepts/account-balance.md)).
+- Transferências entre accounts são neutras e atômicas: uma única transaction `TRANSFER` (veja [Transfer between accounts](../flows/transfer-between-accounts.md)).
+- `initialBalanceCents` só é definido na criação; nenhum endpoint o altera.
+
+## Não Impostas Pelo Backend
+
+- `CASH` pode ser arquivada (quando não é default) e ter o tipo trocado; só a unicidade é garantida. Veja [CASH account](../concepts/cash-account.md).

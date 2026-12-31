@@ -47,7 +47,7 @@ await api.post(`/transactions/${transactionId}/attachments`, formData, {
 
 O backend não confia no MIME informado pelo navegador:
 - O formato é detectado inspecionando os **magic bytes** reais do binário (`image/png`, `image/jpeg` ou `image/webp`).
-- PDFs e documentos de texto **não** são aceitos na V1.
+- PDFs e documentos de texto **não** são aceitos.
 - O arquivo pode ter no máximo **5 MB** (`5 * 1024 * 1024` bytes).
 - A imagem pode ter resolução máxima de **60 Megapixels** (`width * height <= 60_000_000`).
 
@@ -91,11 +91,11 @@ Após sucesso do upload:
 
 | Status | Code                                              | Quando                                                                                      |
 | -----: | ------------------------------------------------- | ------------------------------------------------------------------------------------------- |
-|  `400` | `BAD_REQUEST`                                     | Nenhum arquivo foi enviado no campo `files` ou o campo excede 3 itens na mesma requisição.  |
+|  `400` | `BAD_REQUEST`                                     | Nenhum arquivo foi enviado no campo `files`, há mais de 3 arquivos ou há arquivo em outro campo. |
 |  `401` | `UNAUTHORIZED`                                    | Sessão ausente, inválida ou expirada.                                                       |
 |  `404` | `TRANSACTION_NOT_FOUND`                           | Transação inexistente, soft-deletada ou pertencente a outro usuário.                        |
 |  `409` | `TRANSACTION_TYPE_DOES_NOT_SUPPORT_ATTACHMENTS`   | Tentativa de anexar em transação do tipo `TRANSFER` ou `ADJUSTMENT`.                        |
 |  `409` | `TRANSACTION_ATTACHMENT_LIMIT_EXCEEDED`           | O número de anexos ativos existentes somado aos enviados ultrapassa o teto de 3 da galeria. |
-|  `413` | `ATTACHMENT_FILE_TOO_LARGE`                       | Pelo menos um arquivo enviado excede o limite de 5 MB.                                      |
+|  `413` | `PAYLOAD_TOO_LARGE`                               | Pelo menos um arquivo enviado excede o limite de 5 MB (barrado pelo parser do upload).      |
 |  `415` | `UNSUPPORTED_ATTACHMENT_FILE`                     | O formato real do arquivo não é PNG, JPEG ou WebP (ex.: PDF, TXT, HEIC).                    |
 |  `422` | `ATTACHMENT_DIMENSIONS_EXCEEDED`                  | Pelo menos uma imagem excede o teto técnico de 60 Megapixels.                               |

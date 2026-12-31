@@ -5,6 +5,7 @@ status: current
 related:
   - ../README.md
   - ../concepts/transaction-attachment.md
+  - ../flows/add-transaction-attachment.md
 ---
 
 # Decisão: Limites de Anexos e Restrição a Tipos de Transação
@@ -13,7 +14,7 @@ related:
 
 Diferentes tipos de transação financeira possuem comportamentos e ciclos de vida distintos na plataforma:
 - `INCOME` e `EXPENSE` são lançamentos financeiros com contrapartida externa e exigem comprovação fiscal ou de pagamento.
-- `TRANSFER` representa movimentação interna entre contas do próprio usuário e não pode ser deletada na V0 (`CHK_transactions_transfer_not_deleted`).
+- `TRANSFER` representa movimentação interna entre contas do próprio usuário e não pode ser deletada (`CHK_transactions_transfer_not_deleted`).
 - `ADJUSTMENT` representa ajuste técnico automático de conciliação de saldo.
 
 Além disso, permitir upload irrestrito de comprovantes geraria custos excessivos de armazenamento e complexidade visual na interface.

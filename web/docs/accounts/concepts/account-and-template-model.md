@@ -21,12 +21,12 @@ No frontend da Danfy, uma conta financeira (`Account`, `object: 'account.item'`)
 
 ## Tipos de Conta (`AccountType`)
 
-| Tipo | Rótulo | Criação manual na UI V0 | Arquivável? |
+| Tipo | Rótulo | Criação manual na UI | Arquivável? |
 | --- | --- | --- | --- |
 | `CASH` | `Carteira` | Não (provisionada automaticamente pelo backend) | Não (`canArchiveAccount` bloqueia) |
-| `BANK` | `Conta bancária` | Sim (tipo fixado na V0 em `AccountFormSheet`) | Sim, se não for padrão nem arquivada |
-| `CREDIT_CARD` | `Cartão de crédito` | Modelado em `UserCreatableAccountType`, não selecionável na V0 | Conforme regra de padrão/arquivamento |
-| `INVESTMENT` | `Investimento` | Modelado em `UserCreatableAccountType`, não selecionável na V0 | Conforme regra de padrão/arquivamento |
+| `BANK` | `Conta bancária` | Sim (`AccountFormSheet` fixa `type: 'BANK'`) | Sim, se não for padrão nem arquivada |
+| `CREDIT_CARD` | `Cartão de crédito` | Modelado em `UserCreatableAccountType`, não selecionável na UI | Conforme regra de padrão/arquivamento |
+| `INVESTMENT` | `Investimento` | Modelado em `UserCreatableAccountType`, não selecionável na UI | Conforme regra de padrão/arquivamento |
 
 ## Resolução Visual (`resolveAccountVisual`)
 
@@ -36,14 +36,14 @@ No frontend da Danfy, uma conta financeira (`Account`, `object: 'account.item'`)
 2. **Ícone (`kind: 'icon'`):** resolve `template?.iconKey ?? account.icon` em `ACCOUNT_ICON_MAP` (7 ícones); se ausente, usa fallback por `account.type` (`CASH` → `Wallet`, `BANK` → `landmark`, `CREDIT_CARD` → `credit-card`, `INVESTMENT` → `piggy-bank`).
 3. **Tom de cor (`ACCOUNT_VISUAL_TONES`):** resolve `template?.colorToken ?? account.color` contra 20 tokens personalizados e 10 tokens institucionais (`nubank`, `inter`, `itau`, `bradesco`, `santander`, `banco-do-brasil`, `caixa`, `c6`, `picpay`, `mercado-pago`) definidos como variáveis `--account-*` em `src/index.css`; se ausente, usa `DEFAULT_ACCOUNT_VISUAL_TONE`.
 
-## Regras de Classe Visual e Compatibilidade (`DB-COMPAT-002`)
+## Regras de Classe Visual
 
 - **Institucional (`INSTITUTIONAL`):** identidade visual somente leitura na edição; não permite trocar de instituição nem converter para personalizada. Na criação, pré-preenche `name` com `template.name` (editável).
 - **Personalizada (`CUSTOM`):** permite escolher cor e ícone tanto na criação quanto na edição (`template: { type: 'custom', colorToken, iconKey }`).
-- **Legada (`account.template === null`):** utiliza os campos raiz deprecated `account.color` e `account.icon` apenas como defaults iniciais (fallback `blue`/`wallet`) e materializa um `template` customizado no primeiro salvamento visual. O frontend nunca mistura `template` com `color`/`icon` legados no mesmo payload.
+- **Compatibilidade legada (`DB-COMPAT-002`):** o contrato atual devolve sempre `templateId` e `template` e não devolve mais `color`/`icon` na conta (campos removidos na `v0.3.0` do backend; `DB-COMPAT-002` está `RETIRED` desde a `v0.4.0`, conforme `../api/docs/architecture/compatibility.md`). O frontend ainda tipa `color`/`icon` (`@deprecated`) e `template`/`templateId` como anuláveis. Para `account.template === null`, `resolveAccountVisual` usa `account.color`/`account.icon`, o formulário de edição usa esses valores como defaults iniciais (fallback `blue`/`wallet`) e `buildUpdateAccountDto` envia um `template` customizado ao salvar. Nenhum payload envia `color`/`icon` na raiz.
 
 ## Elegibilidade de Ações
 
 - **`canArchiveAccount(account)`:** `account.type !== 'CASH' && !account.isDefault && !account.isArchived`.
 - **`canSetDefaultAccount(account)`:** `!account.isArchived && !account.isDefault`.
-- Contas padrão recebem destaque de gradiente primário e ícone `Star`; contas arquivadas exibem `opacity-75`, ícone `Archive` (`state-warning`), ocultam `Editar`/`Arquivar` e expõem `Restaurar`.
+- Contas padrão recebem destaque de gradiente primário e ícone `Star`; contas arquivadas exibem `opacity-75`, ícone `Archive` (`state-warning`), ocultam `Editar`, `Reajustar saldo` e `Arquivar` no menu e expõem `Restaurar`.

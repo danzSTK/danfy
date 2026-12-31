@@ -35,7 +35,7 @@ Evoluir account templates em `expand -> migrate -> contract` sem remover na prim
 
 ### Contract
 
-Somente em migration posterior, planejada para a v0.5 e depois que a v0.3 deixar de ser rollback possível:
+Somente em migration posterior, depois que a v0.3 deixar de ser rollback possível (executado em duas fases, na `v0.3.0` e na `v0.4.0`; veja a seção final):
 
 - tornar `accounts.template_id` obrigatório;
 - remover `accounts.color` e `accounts.icon`;

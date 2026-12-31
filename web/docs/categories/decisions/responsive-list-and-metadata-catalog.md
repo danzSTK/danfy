@@ -19,11 +19,11 @@ Uma tabela larga (`min-w-[760px]`) sofre corte horizontal severo em telas mobile
 
 ## Decisão
 
-1. Renderizar dois layouts dedicados em `CategoriesTable`: `Table` em viewports `md+` (`hidden md:block`) e cards `CategoryMobileItem` abaixo de `md` (`grid gap-3 md:hidden`), compartilhando `CategoryActionsMenu` e `CategoryCreateButton`.
+1. Renderizar dois layouts dedicados em `CategoriesTable`: `Table` em viewports `md+` (`hidden md:block`, com `CategoryParentRow` e `CategoryChildRow`) e cards `CategoryMobileCard` abaixo de `md` (`grid gap-3 md:hidden`), compartilhando `CategoryActionsMenu`.
 2. Combinar `GET /categories/metadata` (`staleTime: 10 min`) com catálogos locais em `category.constants.ts` via `mergeCategoryIconMetadata` e `mergeCategoryColorMetadata`, exibindo as `5` primeiras opções inline e o restante em menus de overflow.
 
 ## Consequência
 
 - Elimina overflow horizontal em mobile sem perder densidade analítica no desktop.
 - Garante criação e edição resilientes a falhas de metadados e compatibilidade com tokens de cor legados (`LEGACY_CATEGORY_COLOR_ALIASES`).
-- Exige manter paridade funcional entre `CategoryRow` e `CategoryMobileItem` ao evoluir colunas ou ações.
+- Exige manter paridade funcional entre `CategoryParentRow`/`CategoryChildRow` e `CategoryMobileCard` ao evoluir colunas ou ações.

@@ -4,14 +4,15 @@ type: reference
 status: open
 related:
   - ../concepts/account-balance.md
-  - ../flows/transfer-between-accounts.md
+  - ../concepts/cash-account.md
+  - ../concepts/account-type.md
 ---
 
 # Open Questions
 
 ## Saldo Negativo
 
-Ainda está aberto se uma account pode ficar com saldo negativo.
+Ainda está aberto se uma account pode ficar com saldo negativo. Hoje nada no backend bloqueia: o saldo derivado pode ficar abaixo de zero.
 
 Possibilidades:
 
@@ -19,14 +20,14 @@ Possibilidades:
 - Bloquear saídas que deixem a account negativa.
 - Permitir por tipo de account, por exemplo `BANK` sim e `CASH` não.
 
-## Snapshot De Saldo
+## Edição De `initialBalanceCents`
 
-Snapshots não entram na V0, mas podem ser necessários se o cálculo por histórico ficar caro.
+O saldo inicial só é definido na criação. Correções acontecem por transactions `ADJUSTMENT` (veja [Balance adjustment](../../transactions/flows/balance-adjustment.md)). Ainda está aberto se o saldo inicial deve ser editável enquanto a account não tiver movimentação; um fluxo desse tipo teria de respeitar o teto do saldo inicial e o limite de volume da account.
 
-## Correções Depois Da Primeira Movimentação
+## Restrições Da CASH
 
-A direção atual é corrigir saldo por transações ou ajustes, mas ainda falta definir a experiência exata de UI e auditoria para esses ajustes.
+Hoje só a unicidade da `CASH` é garantida (índice no banco). Está aberto se o backend deve também impedir arquivar a `CASH`, trocar o tipo dela ou criar `CASH` por `POST /accounts`, ou se isso fica só como orientação de UI.
 
 ## CREDIT_CARD E INVESTMENT
 
-Os tipos existem, mas ainda precisam de regras próprias antes de virarem experiência principal.
+Os tipos existem e aceitam as mesmas operações de `BANK`, mas o módulo de accounts não tem regras próprias para eles (veja [Account type](../concepts/account-type.md)).

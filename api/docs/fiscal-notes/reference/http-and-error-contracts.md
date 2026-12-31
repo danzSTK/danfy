@@ -13,28 +13,28 @@ related:
 
 # HTTP and Error Contracts
 
-Todos os endpoints de `fiscal-notes` operam sob o prefixo global `/api/v1` (rotas `/fiscal-notes/*` e `/transactions/:id/fiscal-note`) e passam pela cadeia padrão de guards (`OriginGuard` -> `JwtAuthGuard` -> `EmailVerificationStatusGuard` -> `AuthThrottlerGuard`). Não há rotas `@Public()`.
+Todos os endpoints de `fiscal-notes` (rotas `/fiscal-notes/*` e `/transactions/:id/fiscal-note`, sem prefixo global de caminho) passam pela cadeia padrão de guards (`OriginGuard` -> `JwtAuthGuard` -> `EmailVerificationStatusGuard` -> `AuthThrottlerGuard`). Não há rotas `@IsPublic()`.
 
 ## Endpoints HTTP
 
 | Método & Rota | Throttle da Rota | Status de Sucesso | `object` da Resposta | Descrição |
 | --- | --- | --- | --- | --- |
-| `GET /api/v1/fiscal-notes` | padrão global | `200 OK` | `fiscal_note.list` | Lista paginada leve (`fiscal_note.summary`) das notas ativas do usuário com filtros combináveis, ordenação allowlisted, `meta` e `summary` (`fiscal_note.summary_totals`) |
-| `GET /api/v1/fiscal-notes/:id` | padrão global | `200 OK` | `fiscal_note.item` | Retorna detalhe completo de uma `FiscalNote` ativa do usuário por UUID com `items` e `payments` ordenados por `position ASC` |
-| `POST /api/v1/fiscal-notes/preview` | `10 / 60s` | `200 OK` | `fiscal_note.preview` | Valida input, consulta cache/SEFAZ e retorna prévia sanitizada, status de duplicidade e `suggestedTransaction` |
-| `POST /api/v1/fiscal-notes/import` | `10 / 60s` | `201 Created` | `fiscal_note.import` | Cria atomicamente `Transaction (EXPENSE)` + `FiscalNote` + itens + pagamentos |
-| `POST /api/v1/transactions/:id/fiscal-note` | `10 / 60s` | `201 Created` | `fiscal_note.item` | Vincula `FiscalNote` a uma `EXPENSE` existente sem sobrescrever seus campos |
-| `GET /api/v1/transactions/:id/fiscal-note` | padrão global | `200 OK` | `fiscal_note.item` | Retorna a `FiscalNote` ativa da transação com `items` e `payments` ordenados por `position ASC` |
-| `DELETE /api/v1/transactions/:id/fiscal-note` | padrão global | `204 No Content` | — | Soft delete apenas da `FiscalNote`, preservando a transação |
+| `GET /fiscal-notes` | padrão global | `200 OK` | `fiscal_note.list` | Lista paginada leve (`fiscal_note.summary`) das notas ativas do usuário com filtros combináveis, ordenação allowlisted, `meta` e `summary` (`fiscal_note.summary_totals`) |
+| `GET /fiscal-notes/:id` | padrão global | `200 OK` | `fiscal_note.item` | Retorna detalhe completo de uma `FiscalNote` ativa do usuário por UUID com `items` e `payments` ordenados por `position ASC` |
+| `POST /fiscal-notes/preview` | `10 / 60s` | `200 OK` | `fiscal_note.preview` | Valida input, consulta cache/SEFAZ e retorna prévia sanitizada, status de duplicidade e `suggestedTransaction` |
+| `POST /fiscal-notes/import` | `10 / 60s` | `201 Created` | `fiscal_note.import` | Cria atomicamente `Transaction (EXPENSE)` + `FiscalNote` + itens + pagamentos |
+| `POST /transactions/:id/fiscal-note` | `10 / 60s` | `201 Created` | `fiscal_note.item` | Vincula `FiscalNote` a uma `EXPENSE` existente sem sobrescrever seus campos |
+| `GET /transactions/:id/fiscal-note` | padrão global | `200 OK` | `fiscal_note.item` | Retorna a `FiscalNote` ativa da transação com `items` e `payments` ordenados por `position ASC` |
+| `DELETE /transactions/:id/fiscal-note` | padrão global | `204 No Content` | — | Soft delete apenas da `FiscalNote`, preservando a transação |
 
-### Contratos de Consulta (`GET /api/v1/fiscal-notes` e `GET /api/v1/fiscal-notes/:id`)
+### Contratos de Consulta (`GET /fiscal-notes` e `GET /fiscal-notes/:id`)
 
-#### `GET /api/v1/fiscal-notes`
+#### `GET /fiscal-notes`
 
 Lista apenas notas fiscais ativas (`deleted_at IS NULL`) pertencentes ao usuário autenticado (`@CurrentUser()`):
 
 - **Paginação:**
-  - `page`: inteiro `>= 1` (padrão `1`).
+  - `page`: inteiro entre `1` e `10000` (padrão `1`).
   - `limit`: inteiro entre `1` e `100` (padrão `20`).
 - **Ordenação (`sort`):** allowlist fechada com desempate determinístico por `id` (`issuedAt:desc` como padrão):
   - `issuedAt:desc`, `issuedAt:asc`
@@ -44,7 +44,7 @@ Lista apenas notas fiscais ativas (`deleted_at IS NULL`) pertencentes ao usuári
   - `issuedFrom` / `issuedTo`: `DateOnly` (`YYYY-MM-DD`), validando `issuedFrom <= issuedTo`. Convertidos para limites `timestamptz` no intervalo `[issuedFrom 00:00:00.000-03:00, nextDay(issuedTo) 00:00:00.000-03:00)` sem envolver `issued_at` em funções SQL, preservando o índice `idx_fiscal_notes_user_issued_at_active`.
   - `issuerCnpj`: 14 dígitos numéricos, aceitando máscara opcional (`./-`) e espaços normalizados para 14 dígitos; formatos inválidos são rejeitados com `400`.
   - `sourceUf`: 2 dígitos numéricos (ex.: `23`).
-  - `minAmountCents` / `maxAmountCents`: inteiros `>= 0` filtrando `payable_amount_cents`, validando `minAmountCents <= maxAmountCents`.
+  - `minAmountCents` / `maxAmountCents`: inteiros entre `0` e `TRANSACTION_AMOUNT_CENTS_MAX` (`100_000_000_000`) filtrando `payable_amount_cents`, validando `minAmountCents <= maxAmountCents`.
   - `search`: texto de até `120` caracteres, trimado e com escape de `\`, `%` e `_`, aplicando busca case-insensitive (`ILIKE`) em `issuer_name` **ou** em `fiscal_note_items.raw_description` via `EXISTS` (sem duplicar notas na paginação nem distorcer os agregados de `summary`).
 - **Resposta `200 OK` (`ListFiscalNotesResponseDto`):**
   - `object`: `'fiscal_note.list'`.
@@ -53,7 +53,7 @@ Lista apenas notas fiscais ativas (`deleted_at IS NULL`) pertencentes ao usuári
   - `summary` (`ListFiscalNotesSummaryDto`, `object: 'fiscal_note.summary_totals'`): `{ totalNotes, totalGrossAmountCents, totalDiscountAmountCents, totalPayableAmountCents, totalTaxAmountCents }`.
 - **Erros:** `400` (`FISCAL_NOTE_INVALID_INPUT` para faixas inválidas `issuedFrom > issuedTo` ou `minAmountCents > maxAmountCents`, ou validação de DTO para parâmetros de query inválidos) e `401` (`UNAUTHORIZED`).
 
-#### `GET /api/v1/fiscal-notes/:id`
+#### `GET /fiscal-notes/:id`
 
 - **Parâmetro de rota:** `:id` validado como UUID (`ParseUUIDPipe`), com busca restrita por `(id, userId)` e `deleted_at IS NULL` (proteção anti-IDOR).
 - **Resposta `200 OK`:** `FiscalNoteResponseDto` (`object: 'fiscal_note.item'`), contendo cabeçalho completo e `items` e `payments` ordenados por `position ASC`.
@@ -84,7 +84,7 @@ Todos os erros seguem o envelope `PlatformErrorResponse` produzido por `AppExcep
 | `TRANSACTION_NOT_FOUND` | `404` | `ApplicationError` (`TransactionNotFoundError`) | `details: null` | Transação inexistente, soft-deletada ou pertencente a outro usuário |
 | `FISCAL_NOTE_ALREADY_IMPORTED` | `409` | `ApplicationError` (`FiscalNoteAlreadyImportedError`) | `details: { existingTransactionId, existingFiscalNoteId }` | Usuário já possui `FiscalNote` ativa com a mesma `accessKey` (pré-checagem ou race `23505` em `UQ_fiscal_notes_user_access_key_active`) |
 | `TRANSACTION_ALREADY_HAS_FISCAL_NOTE` | `409` | `ApplicationError` (`TransactionAlreadyHasFiscalNoteError`) | `details: { existingFiscalNoteId }` | Transação já possui `FiscalNote` ativa (pré-checagem ou race `23505` em `UQ_fiscal_notes_transaction_active`) |
-| `TRANSACTION_TYPE_DOES_NOT_SUPPORT_FISCAL_NOTE` | `409` | `DomainError` (`TransactionTypeDoesNotSupportFiscalNoteError`) | `details: null` | Tentativa de vincular nota a transação não-`EXPENSE` ou de mudar `type` de uma transação com nota ativa |
+| `TRANSACTION_TYPE_DOES_NOT_SUPPORT_FISCAL_NOTE` | `409` | `DomainError` (`TransactionTypeDoesNotSupportFiscalNoteError`) | `details: null` | Tentativa de vincular nota a transação não-`EXPENSE` (o `type` de uma transação é imutável, então não há troca de tipo com nota ativa) |
 | `FISCAL_NOTE_UNSUPPORTED_UF` | `422` | `DomainError` (`FiscalNoteUnsupportedUfError`) | `details: null` | UF extraída da chave não possui provedor registrado (`uf` fora de `22` PI e `23` CE; ver [matriz de UFs](./uf-support-matrix.md)); incrementa `fiscal_notes.unsupported_uf.total{uf}` |
 | `FISCAL_NOTE_HOMOLOGATION_NOT_ALLOWED` | `422` | `DomainError` (`FiscalNoteHomologationNotAllowedError`) | `details: null` | Nota emitida em ambiente de homologação (`ambiente = 2` no QR ou banner/erro da SEFAZ) |
 | `FISCAL_NOTE_CANCELLED_OR_DENIED` | `422` | `ApplicationError` (`FiscalNoteCancelledOrDeniedError`) | `details: null` | Nota cancelada ou denegada segundo retorno `{ erro }` ou HTML da SEFAZ-CE, ou `cancelado`/evento de cancelamento da SEFAZ-PI |

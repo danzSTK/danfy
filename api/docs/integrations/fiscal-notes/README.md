@@ -23,7 +23,7 @@ O `userId` sempre é extraído da sessão autenticada; o frontend nunca deve env
 
 Rotas mutáveis (`POST` e `DELETE`) passam pela validação de origem (`OriginGuard` / `CSRF_ALLOWED_ORIGINS`), além do limite HTTP por rota (`10 req / 60s` em `preview`, `import` e vínculo).
 
-## Escopo Atual (V1)
+## Escopo
 
 - **Modelo fiscal suportado:** apenas **NFC-e** (modelo `65` nas posições 21–22 da chave de acesso). NF-e modelo `55` e outros modelos são rejeitados com `400 FISCAL_NOTE_INVALID_INPUT`.
 - **UFs suportadas:** Ceará (**UF `23`**, SEFAZ-CE) e Piauí (**UF `22`**, SEFAZ-PI). Chaves válidas de outras UFs retornam `422 FISCAL_NOTE_UNSUPPORTED_UF`; a situação de cada UF está na [Matriz de Suporte por UF](../../fiscal-notes/reference/uf-support-matrix.md). O frontend não precisa saber qual UF usa qual transporte: o contrato HTTP é o mesmo.
@@ -166,7 +166,7 @@ Content-Type: application/json
 | `categoryId` | `string (uuid)` | Sim | ID de uma categoria ativa compatível com `EXPENSE`. |
 | `amountCents` | `integer` | Não | Override positivo em centavos (`>= 1`). Quando omitido, usa `payableAmountCents` da nota (obrigatório caso `payableAmountCents === 0`). Não aceita `null`. |
 | `date` | `DateOnly` (`YYYY-MM-DD`) | Não | Override da data civil da despesa. Quando omitido, usa `issuedDate` da nota. Não aceita `null`. |
-| `description` | `string \| null` | Não | Descrição da transação (máx. 500 caracteres). Quando omitida, usa `issuerName` truncado a 500 caracteres. |
+| `description` | `string \| null` | Não | Descrição da transação (máx. 500 caracteres). Quando omitida, usa `issuerName` truncado a 500 caracteres; `null` explícito cria a despesa sem descrição. |
 | `status` | `EFFECTIVE \| PENDING` | Não | Status inicial da despesa. Padrão: `EFFECTIVE`. Não aceita `null`. |
 
 ### Response (`201 Created`)
@@ -277,8 +277,8 @@ Retorna listagem paginada leve das notas fiscais ativas do usuário autenticado,
 | `issuedTo` | `DateOnly` (`YYYY-MM-DD`) | — | Data civil final de emissão (fuso `-03:00`). |
 | `issuerCnpj` | `string` | — | CNPJ do emitente (14 dígitos numéricos ou formatado com `./-` e espaços). |
 | `sourceUf` | `string` | — | Código IBGE de 2 dígitos da UF emissora (ex.: `23`). |
-| `minAmountCents` | `integer` (`>= 0`) | — | Valor mínimo a pagar em centavos. Deve ser `<= maxAmountCents`. |
-| `maxAmountCents` | `integer` (`>= 0`) | — | Valor máximo a pagar em centavos. |
+| `minAmountCents` | `integer` (`0..100000000000`) | — | Valor mínimo a pagar em centavos. Deve ser `<= maxAmountCents`. |
+| `maxAmountCents` | `integer` (`0..100000000000`) | — | Valor máximo a pagar em centavos. |
 | `search` | `string` (máx. 120) | — | Busca case-insensitive no nome do emitente ou na descrição dos itens. |
 | `page` | `integer` (`1..10000`) | `1` | Número da página. Acima de `10000` retorna `400 VALIDATION_ERROR`. |
 | `limit` | `integer` (`1..100`) | `20` | Itens por página. |
@@ -406,7 +406,7 @@ Todos os erros seguem o contrato global documentado em [Error Contract](../error
 | `TRANSACTION_ALREADY_HAS_FISCAL_NOTE` | `409` | `{ existingFiscalNoteId }` | Transação já possui uma `FiscalNote` ativa vinculada. |
 | `TRANSACTION_TYPE_DOES_NOT_SUPPORT_FISCAL_NOTE` | `409` | `details: null` | Tentativa de vincular nota a transação não-`EXPENSE`. |
 | `TRANSACTION_ACCOUNT_UNAVAILABLE` | `409` | `details: null` | Account informada no `import` não existe, está arquivada ou indisponível. |
-| `TRANSACTION_CATEGORY_UNAVAILABLE` | `409` | `details: null` | Categoria informada no `import` não existe, está arquivada ou indisponível. |
+| `TRANSACTION_CATEGORY_UNAVAILABLE` | `400` | `details: null` | Categoria informada no `import` não existe, está arquivada ou indisponível. |
 | `ACCOUNT_AMOUNT_LIMIT_EXCEEDED` | `422` | `details: null` | `import` levaria o total movimentado da account acima de `9007199254740991` centavos; nada é criado. |
 | `FISCAL_NOTE_UNSUPPORTED_UF` | `422` | `details: null` | UF da chave de acesso não é suportada (apenas `22` PI e `23` CE). |
 | `FISCAL_NOTE_HOMOLOGATION_NOT_ALLOWED` | `422` | `details: null` | Nota emitida em ambiente de homologação (`ambiente = 2`). |

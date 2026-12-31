@@ -1,7 +1,7 @@
 ---
 area: transactions
 type: decision
-status: draft
+status: current
 related:
   - ../concepts/transaction-type.md
   - ../../accounts/decisions/transfers-are-neutral.md
@@ -14,7 +14,7 @@ related:
 
 Transferências entre accounts do próprio usuário não contam como receita nem despesa.
 
-No domínio de transactions, uma transferência deve ser representada com type `TRANSFER`.
+No domínio de transactions, uma transferência é representada com type `TRANSFER`.
 
 ## Contexto
 
@@ -53,7 +53,7 @@ Documentação relacionada:
 
 Uma transferência efetivada pode alterar o saldo das accounts envolvidas.
 
-Regra conceitual:
+Regra:
 
 - diminui saldo da account de origem;
 - aumenta saldo da account de destino;
@@ -81,17 +81,15 @@ Ela pode aparecer em relatórios ou listagens específicas de movimentações in
 
 ## Categoria Técnica
 
-Uma transaction `TRANSFER` deve usar semântica técnica de transferência.
+Uma transaction `TRANSFER` usa a category técnica `TRANSFER`, resolvida pelo backend; o cliente não envia `categoryId`.
 
-O domínio de categories já prevê category técnica `TRANSFER`.
-
-Essa category não deve ser tratada como categoria comum de receita ou despesa.
+Essa category não é tratada como categoria comum de receita ou despesa.
 
 ## Taxas Em Transferência
 
 Se uma transferência tiver taxa, a taxa não deve ser embutida na transferência principal.
 
-A taxa deve ser registrada como uma transaction separada de despesa.
+A taxa deve ser registrada como uma transaction `EXPENSE` separada. O sistema não cria nem exige essa transaction; a regra é orientação de uso.
 
 Exemplo:
 
@@ -106,25 +104,11 @@ Isso mantém a transferência neutra e registra corretamente o gasto real.
 
 ## Regra Técnica
 
-Uma transferência deve ser registrada de forma atômica.
+Uma transferência é uma única linha em `transactions`, com `account_id` (origem) e `destination_account_id` (destino). Por ser uma linha só, ela é persistida de forma atômica: ou origem e destino mudam juntos, ou nada muda.
 
-Ou todos os efeitos da transferência são persistidos, ou nenhum efeito é persistido.
+O banco garante (`CHK_transactions_transfer_destination`) que `TRANSFER` tem destino diferente da origem e que os demais types não têm destino. O backend valida que as duas accounts pertencem ao usuário e não estão arquivadas, e aplica o limite de volume às duas ([Amount and volume limits](./amount-and-volume-limits.md)).
 
-A transferência também deve manter vínculo claro entre origem e destino.
-
-## Modelagem Pendente
-
-Ainda falta decidir como a transferência será persistida.
-
-Possibilidades:
-
-- uma transaction composta com account de origem e account de destino;
-- duas transaction lines vinculadas;
-- outra estrutura específica para movimentações internas.
-
-Independentemente da modelagem escolhida, a regra de negócio permanece:
-
-Transferência é neutra para receita, despesa e resultado financeiro.
+Transferência pode ser criada como `PENDING` ou `EFFECTIVE`, como os demais types, e não pode ser deletada ([Transactions can be deleted](./transactions-can-be-deleted.md)).
 
 ## Regra Central
 

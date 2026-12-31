@@ -2,7 +2,7 @@
 area: platform
 type: flow
 status: current
-last_reviewed: 2026-12-15
+last_reviewed: 2026-12-31
 related:
   - ./README.md
   - ./worker-operations.md
@@ -21,15 +21,15 @@ O worker é o único processo que monitora ativamente PostgreSQL, Redis de cache
 
 - Roda **somente no worker** (`PROCESS_ROLE=worker`), iniciado em `onModuleInit` e parado em `onModuleDestroy`; não existe na API nem no health one-shot (`npm run health:worker`).
 - Sonda a cada `DEPENDENCY_MONITOR_INTERVAL_MS` (15000): `SELECT 1` no PostgreSQL e `PING` nos clientes Redis de cache e do BullMQ, cada sonda limitada a `DEPENDENCY_MONITOR_PROBE_TIMEOUT_MS` (2000). Um ciclo não começa antes de o anterior terminar.
-- Histerese por dependência: `DEPENDENCY_MONITOR_FAILURE_THRESHOLD` (3) falhas seguidas → `DOWN`; `DEPENDENCY_MONITOR_RECOVERY_THRESHOLD` (2) sucessos seguidos → `UP`. Estado inicial `UP`.
-- Cada transição gera exatamente um log (`DEPENDENCY_UNAVAILABLE` ou `DEPENDENCY_RECOVERED`) e um alerta (`CRITICAL` ou `RESOLVED`, `alertKey` `worker:dependency:{postgres|redis-cache|redis-bullmq}`). Ciclos sem transição não registram nada.
+- Histerese por dependência: `DEPENDENCY_MONITOR_FAILURE_THRESHOLD` (3) falhas seguidas → `DOWN`; `DEPENDENCY_MONITOR_RECOVERY_THRESHOLD` (2) sucessos seguidos → `UP`. Estado inicial `UP`. A primeira falha leva a `SUSPECT` (ainda disponível; um sucesso volta a `UP` sem alerta) e o primeiro sucesso após `DOWN` leva a `RECOVERING` (ainda indisponível).
+- Cada transição para `DOWN` ou para `UP` gera exatamente um log (`DEPENDENCY_UNAVAILABLE` ou `DEPENDENCY_RECOVERED`) e um alerta (`CRITICAL` ou `RESOLVED`, `alertKey` `worker:dependency:{postgres|redis-cache|redis-bullmq}`). Ciclos sem transição, e falhas durante `RECOVERING`, não registram nada.
 - Expõe a leitura `isAvailable(dependency)` para outros componentes do worker; é com ela que os pollers decidem pular o ciclo.
 
 Diagrama da máquina de estados e fluxo completo em [Monitoramento de dependências](../observability/flows/dependency-monitoring.md). Atendimento ao alerta em [Runbook](../observability/flows/runbook-dependency-down.md).
 
 ## Pollers Com Gate e Backoff
 
-Aplica-se aos pollers que dependem do PostgreSQL: dispatcher da outbox, reconciliador de e-mails (`EmailMessageEnqueueReconciler`) e reconciliador de assets (`AssetReconcilerService`). O `WorkerHeartbeatService` (Redis) usa apenas o log por transição.
+Aplica-se aos pollers que dependem do PostgreSQL: dispatcher da outbox (`OutboxProcessorService`, intervalo `OUTBOX_POLL_INTERVAL_MS`, 1000), reconciliador de e-mails (`EmailMessageEnqueueReconciler`, `EMAIL_ENQUEUE_RECONCILE_INTERVAL_MS`, 30000) e reconciliador de assets (`AssetReconcilerService`, `ASSET_RECONCILER_INTERVAL_MS`, 60000). O `WorkerHeartbeatService` (Redis) usa apenas o log por transição.
 
 ```mermaid
 flowchart LR

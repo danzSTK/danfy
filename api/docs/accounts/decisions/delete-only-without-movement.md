@@ -13,6 +13,8 @@ related:
 
 Permitir delete de account somente se ela nunca teve movimentação ou vínculo financeiro.
 
+Essa regra ainda não está implementada: não existe endpoint de delete de account.
+
 ## Motivos
 
 - Corrigir criação acidental continua simples.

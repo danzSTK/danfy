@@ -1,34 +1,60 @@
-# Danfy Finance Backend — API
+# Danfy — API e worker
 
-Este diretório contém o código NestJS compartilhado pela API HTTP, pelo worker assíncrono e pelos comandos operacionais do Danfy Backend.
-
-O ponto de entrada principal do projeto é o [README da raiz](../README.md).
+Código NestJS compartilhado pela API HTTP, pelo worker assíncrono e pelos comandos operacionais do Danfy. A visão do produto está no [README da raiz](../README.md).
 
 ## Desenvolvimento
 
-Execute os comandos Node.js a partir deste diretório:
+É preciso ter Node.js 24, com PostgreSQL, Redis e o Redis das filas no ar. O passo a passo, com variáveis de ambiente e migrations, está no [guia de desenvolvimento local](./docs/getting-started.md).
+
+A partir desta pasta:
 
 ```bash
 npm ci
+npm run migration:run
 npm run start:dev
 ```
 
-Em outro terminal, mantenha o worker ativo:
+Em outro terminal, o worker:
 
 ```bash
 npm run start:worker:dev
 ```
 
-PostgreSQL, Redis e o Redis dedicado do BullMQ devem estar disponíveis antes da inicialização. O fluxo completo, incluindo variáveis de ambiente e migrations, está no [guia de desenvolvimento local](./docs/getting-started.md).
+A documentação interativa abre em `http://localhost:3000/docs`, somente em desenvolvimento.
+
+## Validação
+
+```bash
+npm run format:check
+npm run lint:check
+npm run typecheck
+npm test
+npm run test:e2e
+npm run test:integration   # exige Docker
+```
+
+## Estrutura
+
+```text
+src/
+├── app/        composição da API e do worker
+├── commands/   comandos operacionais
+├── common/     constantes, filtros e utilitários
+├── config/     leitura e validação de variáveis
+├── database/   conexão, Redis e migrations
+├── modules/    domínios do produto
+└── shared/     e-mail, storage, filas, outbox e observabilidade
+```
 
 ## Referências
 
-- [Comandos principais](./docs/commands.md)
-- [Arquitetura e organização do código](./docs/architecture.md)
-- [Documentação técnica](./docs/README.md)
-- [Documentação pública da API](https://api.danfy.app/docs)
+- [Documentação do backend](./docs/README.md)
+- [Contratos HTTP](./docs/integrations/README.md)
+- [Arquitetura](./docs/architecture.md)
+- [Comandos](./docs/commands.md) e [configuração](./docs/configuration.md)
+- [Instruções para agentes](./AGENTS.md)
 - [Política de segurança](../SECURITY.md)
 
-## License
+## Licença
 
-Este software é disponibilizado sob a [PolyForm Strict License 1.0.0](../LICENSE). Os direitos sobre o nome e a identidade visual da Danfy são tratados separadamente em [TRADEMARKS.md](../TRADEMARKS.md).
+[PolyForm Strict License 1.0.0](../LICENSE). O nome e a identidade visual têm [regras próprias](../TRADEMARKS.md).

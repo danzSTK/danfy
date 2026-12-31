@@ -209,7 +209,7 @@ Use `@/` imports for project code. Do not use `src/*` imports.
 - Controllers live in `presentation/http/` and stay thin.
 - Controllers deserialize request, call use cases, and serialize response.
 - Controllers must not contain business logic or direct repository calls.
-- `ApiModule` registers 4 global `APP_GUARD`s in order: `OriginGuard` -> `JwtAuthGuard` -> `EmailVerificationStatusGuard` -> `AuthThrottlerGuard` (extends `ThrottlerGuard`). Endpoints are protected by default; bypass decorators (`@Public()`, `@SkipOriginCheck()`, `@AllowPendingEmailVerification()`, `@SkipThrottle()`) are explicit exceptions that require security review.
+- `ApiModule` registers 4 global `APP_GUARD`s in order: `OriginGuard` -> `JwtAuthGuard` -> `EmailVerificationStatusGuard` -> `AuthThrottlerGuard` (extends `ThrottlerGuard`). Endpoints are protected by default; bypass decorators (`@IsPublic()`, `@SkipOriginCheck()`, `@AllowPendingEmailVerification()`, `@SkipThrottle()`) are explicit exceptions that require security review.
 - Access the authenticated user with `@CurrentUser()`, never from request body, query, or params.
 - Request DTOs live in `presentation/dto/` and use `class-validator` and `class-transformer` under global `ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true })`.
 - Request DTOs in `presentation/dto/` that specialize or extend another entity's creation/edition DTO must derive from the canonical DTO using `@nestjs/swagger` composition (`OmitType`, `PickType`, `PartialType`, `IntersectionType`) rather than manually copying fields, overriding only fields that genuinely change and forwarding the rest.
@@ -237,7 +237,7 @@ Authoritative baseline: `api/docs/security/README.md`.
 - Transaction `amountCents` is always strictly positive (`> 0`); financial direction is determined by `type` (`INCOME`, `EXPENSE`, `TRANSFER`, `ADJUSTMENT`) and `direction` (`INCREASE`/`DECREASE` for `ADJUSTMENT`), never by a negative amount.
 - Account balance is derived from `initialBalanceCents` plus `EFFECTIVE`, non-deleted transactions (`deleted_at IS NULL`); accounts do not store a mutable balance column.
 - Transaction statuses are `PENDING` (does not affect current balance, `effectiveAt` is null) and `EFFECTIVE` (affects current balance, `effectiveAt` is set).
-- Deleting common transactions uses soft delete (`deleted_at`); deleting `TRANSFER` transactions is forbidden in V0 (enforced in domain and DB via `CHK_transactions_transfer_not_deleted`).
+- Deleting common transactions uses soft delete (`deleted_at`); deleting `TRANSFER` transactions is forbidden (enforced in domain and DB via `CHK_transactions_transfer_not_deleted`).
 
 ## Temporal Data Rules
 
@@ -340,7 +340,7 @@ If code contradicts an applicable documented decision in a way that can affect c
 
 - **Context:** Any new feature, endpoint, guard/decorator change, read/mutation of user-owned data, auth/session/OAuth flow, file upload/asset handling, async payload, configuration, or dependency/CI change. Apply skill `security-review` and `api/docs/security/README.md`.
 - **Invariant:** Endpoints stay protected by the global guard chain (`OriginGuard -> JwtAuthGuard -> EmailVerificationStatusGuard -> AuthThrottlerGuard`); ownership comes exclusively from `@CurrentUser()` and is enforced on both target and referenced resources (direct and indirect IDOR); inputs prevent mass assignment (BOPLA) and resource abuse; secrets/tokens/PII never leak into responses, logs, outbox, or BullMQ; object storage stays isolated in `assets`.
-- **Violation:** Report unjustified `@Public()`, `@SkipOriginCheck()`, `@AllowPendingEmailVerification()`, or `@SkipThrottle()`; trusting `userId` from body/query/params; loading/mutating by ID alone or linking another user's `accountId`/`categoryId`/`assetId`/`templateId`; allowing users to mutate institutional/system resources; DTOs accepting server-controlled fields or unbounded arrays/pagination; missing `file-type` magic-byte validation; tokens/secrets in outbox/BullMQ/logs; raw `process.env` outside `config/`; or unsafe CORS/Helmet/dependency/workflow changes.
+- **Violation:** Report unjustified `@IsPublic()`, `@SkipOriginCheck()`, `@AllowPendingEmailVerification()`, or `@SkipThrottle()`; trusting `userId` from body/query/params; loading/mutating by ID alone or linking another user's `accountId`/`categoryId`/`assetId`/`templateId`; allowing users to mutate institutional/system resources; DTOs accepting server-controlled fields or unbounded arrays/pagination; missing `file-type` magic-byte validation; tokens/secrets in outbox/BullMQ/logs; raw `process.env` outside `config/`; or unsafe CORS/Helmet/dependency/workflow changes.
 - **Consequence:** Unauthorized access, IDOR/cross-tenant data breach, CSRF/session hijack, privilege escalation, DoS, or credential/PII disclosure.
 - **Safe path:** Keep global guards intact, derive identity from `@CurrentUser()`, verify ownership of all direct and referenced entities in data-access predicates/transactions, use strict Request/Response DTOs with centralized constants, sanitize uploads in `assets`, and keep async payloads and logs secret-free.
 

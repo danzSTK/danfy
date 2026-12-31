@@ -2,7 +2,7 @@
 area: platform
 type: flow
 status: current
-last_reviewed: 2026-12-15
+last_reviewed: 2026-12-31
 related:
   - ../README.md
   - ./dependency-monitoring.md
@@ -22,7 +22,7 @@ O `DependencyHealthMonitor` do worker falhou **3 sondas seguidas** (intervalo de
 
 - com PostgreSQL fora, a API responde `503 DATABASE_UNAVAILABLE` com `Retry-After: 5`, sem alerta próprio;
 - com Redis fora (limitação atual), rotas da API que dependem dele respondem `500` (não `503`) e podem gerar alertas `CRITICAL` por rota (`api:http-500:*`) além do alerta único `worker:dependency:redis-*`; trate todos como o mesmo incidente;
-- `GET /health/readiness` responde `503`; o heartbeat externo deixa de pingar o check `Danfy Prod Interno` e o Healthchecks.io avisa se durar mais que o _grace_ (3 min);
+- com PostgreSQL ou Redis de cache fora, `GET /health/readiness` responde `503`; com o Redis do BullMQ fora a readiness segue `200`, mas o worker fica `unhealthy`. Nos dois casos o heartbeat externo deixa de pingar o check `Danfy Prod Interno` e o Healthchecks.io avisa se durar mais que o _grace_ (3 min);
 - com PostgreSQL fora, outbox e reconciliadores pulam o ciclo sem log; nada é perdido, o trabalho continua pendente no banco;
 - com Redis do BullMQ fora, o enqueue e o consumo de filas ficam parados e retomam sozinhos na volta.
 

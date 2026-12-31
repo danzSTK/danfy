@@ -64,7 +64,9 @@ Erros de DTO usam `VALIDATION_ERROR`.
 | Code                           | Status | Quando                                                    |
 | ------------------------------ | -----: | --------------------------------------------------------- |
 | `VALIDATION_ERROR`             |  `400` | Body/query/params falham na validação de DTO              |
-| `UNAUTHORIZED`                 |  `401` | Guard/autenticação rejeitou uma request sem sessão válida |
+| `UNAUTHORIZED`                 |  `401` | Guard/autenticação rejeitou uma request sem sessão válida (access token ausente, inválido ou expirado; credenciais incorretas no sign-in) |
+| `FORBIDDEN`                    |  `403` | Método mutável com `Origin`/`Referer` fora de `CSRF_ALLOWED_ORIGINS` (`Forbidden: Invalid origin`) |
+| `NOT_FOUND`                    |  `404` | Rota inexistente                                          |
 | `TOO_MANY_REQUESTS`            |  `429` | Throttling rejeitou requests acima do limite da rota      |
 | `PASSWORD_BYTE_LIMIT_EXCEEDED` |  `400` | Defesa interna rejeitou senha acima de 72 bytes UTF-8     |
 | `INTERNAL_SERVER_ERROR`        |  `500` | Erro inesperado; mensagem interna não é exposta           |
@@ -87,7 +89,7 @@ Erros `413`, `415` e `400` gerados antes do roteamento usam mensagem fixa (`Requ
 | `AUTH_PROVIDER_LINKED_TO_ANOTHER_USER`    |  `409` | Identificador do provider já pertence a outro usuário                   |
 | `ACCOUNT_LINK_REQUIRED`                   |  `409` | Login Google com e-mail que já pertence a uma conta sem o Google vinculado (no callback vira redirect `account_link_required`) |
 | `GOOGLE_EMAIL_NOT_VERIFIED`               |  `403` | Login Google sem e-mail verificado em identidade ainda não vinculada (no callback vira redirect `google_email_not_verified`) |
-| `INVALID_ACCESS_TOKEN`                    |  `401` | Access token ausente, inválido ou inconsistente                         |
+| `INVALID_ACCESS_TOKEN`                    |  `401` | `POST /auth/logout` com access token ilegível (sem `exp`); as demais rejeições de access token chegam como `UNAUTHORIZED` |
 | `INVALID_REFRESH_TOKEN`                   |  `401` | Refresh token ausente, inválido, expirado, revogado por logout ou inconsistente |
 | `POTENTIAL_SESSION_HIJACKING`             |  `401` | Refresh token já rotacionado reapresentado (replay); o backend revoga todas as sessões e invalida os access tokens |
 | `SESSION_NOT_FOUND`                       |  `404` | Sessão solicitada não existe para o usuário                             |
@@ -147,8 +149,11 @@ Erros `413`, `415` e `400` gerados antes do roteamento usam mensagem fixa (`Requ
 
 | Code                                   | Status | Quando                                                         |
 | -------------------------------------- | -----: | -------------------------------------------------------------- |
+| `CATEGORY_HAS_ACTIVE_SUBCATEGORIES`    |  `409` | Arquivamento de categoria raiz bloqueado porque ela possui subcategoria ativa |
 | `CATEGORY_HAS_BUDGETS`                 |  `409` | `DELETE /categories/:id` bloqueado porque a categoria possui orçamentos vinculados (`details: { budgetsCount }`) |
+| `CATEGORY_HAS_SUBCATEGORIES`           |  `409` | `DELETE /categories/:id` ou `delete-with-merge` bloqueado porque a categoria raiz possui subcategorias (ativas ou arquivadas) |
 | `CATEGORY_HAS_TRANSACTIONS`            |  `409` | Categoria tem transações e precisa de merge antes do delete    |
+| `CATEGORY_HIERARCHY_DEPTH_EXCEEDED`    |  `409` | Hierarquia permite no máximo 2 níveis: `parentId` aponta para subcategoria, ou raiz com subcategorias seria rebaixada |
 | `CATEGORY_INVALID_LIST_QUERY`          |  `400` | Filtros/paginação da listagem são inválidos                    |
 | `CATEGORY_INVALID_MERGE`               |  `409` | Merge/delete com categoria alvo inválida                       |
 | `CATEGORY_MERGE_BUDGET_CONFLICT`       |  `409` | `delete-with-merge` bloqueado porque origem e destino já possuem orçamento no mesmo `yearMonth` (`details: { conflictingYearMonths }`) |
@@ -157,6 +162,9 @@ Erros `413`, `415` e `400` gerados antes do roteamento usam mensagem fixa (`Requ
 | `CATEGORY_NAME_ALREADY_EXISTS`         |  `409` | Já existe categoria ativa com mesmo nome normalizado e tipo    |
 | `CATEGORY_NOT_FOUND`                   |  `404` | Categoria não existe, não pertence ao usuário ou não é visível |
 | `CATEGORY_NOT_MANAGEABLE`              |  `409` | Categoria de sistema/técnica/arquivada não aceita essa ação    |
+| `CATEGORY_PARENT_ARCHIVED`             |  `409` | Criar/mover subcategoria sob pai arquivado, ou desarquivar subcategoria cujo pai está arquivado |
+| `CATEGORY_PARENT_NOT_FOUND`            |  `404` | `parentId` não existe, pertence a outro usuário ou é categoria de sistema/técnica |
+| `CATEGORY_PARENT_TYPE_MISMATCH`        |  `409` | `type` da subcategoria diverge do `type` do pai                |
 | `CATEGORY_UPDATE_EMPTY`                |  `409` | PATCH não trouxe nenhum campo editável                         |
 | `INVALID_CATEGORY`                     |  `400` | Campo de categoria viola regra de domínio                      |
 | `TECHNICAL_CATEGORY_CANNOT_BE_CREATED` |  `400` | Frontend tentou criar categoria técnica manualmente            |
@@ -186,7 +194,7 @@ Erros `413`, `415` e `400` gerados antes do roteamento usam mensagem fixa (`Requ
 | `TRANSACTION_ALREADY_EFFECTIVE`        |  `409` | Tentativa de confirmar transaction já efetivada                  |
 | `TRANSACTION_CANNOT_DELETE_TRANSFER`   |  `409` | Frontend tentou deletar `TRANSFER`, que deve ser revertida       |
 | `TRANSACTION_CATEGORY_INCOMPATIBLE`    |  `400` | Category não é compatível com o type da transaction              |
-| `TRANSACTION_CATEGORY_UNAVAILABLE`     |  `409` | Category não existe, está arquivada ou não pode ser usada        |
+| `TRANSACTION_CATEGORY_UNAVAILABLE`     |  `400` | Category não existe, está arquivada ou não pode ser usada        |
 | `TRANSACTION_INVALID_STATE_TRANSITION` |  `409` | Transição de estado inválida, como confirmar estado incompatível |
 | `TRANSACTION_NOT_FOUND`                |  `404` | Transaction não existe, foi deletada ou não pertence ao usuário  |
 | `TRANSACTION_UPDATE_EMPTY`             |  `409` | PATCH não trouxe nenhum campo editável                           |
@@ -196,7 +204,7 @@ Erros `413`, `415` e `400` gerados antes do roteamento usam mensagem fixa (`Requ
 | `TRANSACTION_ATTACHMENT_NOT_FOUND`              | `404` | Anexo não existe ou não pertence a esta transação            |
 | `INVALID_ATTACHMENT_POSITION`                   | `400` | Reordenação enviou posições fora de 0..N-1 ou duplicadas     |
 | `UNSUPPORTED_ATTACHMENT_FILE`                   | `415` | Formato real não é PNG, JPEG ou WebP                         |
-| `ATTACHMENT_FILE_TOO_LARGE`                     | `413` | Arquivo do anexo excede o limite máximo de 5 MB              |
+| `ATTACHMENT_FILE_TOO_LARGE`                     | `413` | Reservado: o limite de 5 MB é barrado antes, no upload, com `PAYLOAD_TOO_LARGE` |
 | `ATTACHMENT_DIMENSIONS_EXCEEDED`                | `422` | Resolução da imagem excede o teto de 60 Megapixels           |
 
 ## Fiscal Notes
@@ -213,7 +221,7 @@ Erros `413`, `415` e `400` gerados antes do roteamento usam mensagem fixa (`Requ
 | `FISCAL_NOTE_UNSUPPORTED_UF` | `422` | UF extraída da chave não é suportada (apenas `22` PI e `23` CE) |
 | `FISCAL_NOTE_HOMOLOGATION_NOT_ALLOWED` | `422` | Nota emitida em ambiente de homologação (`ambiente = 2`) |
 | `FISCAL_NOTE_CANCELLED_OR_DENIED` | `422` | Nota cancelada ou denegada segundo retorno da SEFAZ |
-| `FISCAL_NOTE_RATE_LIMIT_EXCEEDED` | `429` | Usuário excedeu cota SEFAZ em cache miss (`5/1m` ou `30/1h`; respeitar `Retry-After` e `details.retryAfterSeconds`) |
+| `FISCAL_NOTE_RATE_LIMIT_EXCEEDED` | `429` | Usuário excedeu cota SEFAZ em cache miss (padrão `5/1m` ou `30/1h`; respeitar `Retry-After` e `details.retryAfterSeconds`) |
 | `FISCAL_NOTE_PARSE_FAILED` | `502` | Resposta inesperada da SEFAZ, HTML quebrado ou falha de integridade pós-parsing |
 | `FISCAL_NOTE_RESPONSE_TOO_LARGE` | `502` | Resposta HTTP da SEFAZ excedeu o limite rígido de 1 MB |
 | `SEFAZ_TEMPORARILY_UNAVAILABLE` | `503` | Circuit Breaker `OPEN`, cota global por UF excedida, falha/5xx da SEFAZ ou indisponibilidade do transporte regional (relay) (respeitar `Retry-After` e `details.retryAfterSeconds` quando presentes; em misconfiguração interna do relay ambos podem estar ausentes e o cliente deve apenas tentar novamente mais tarde) |

@@ -2,7 +2,7 @@
 area: fiscal-notes
 type: flow
 status: current
-last_reviewed: 2026-12-01
+last_reviewed: 2026-12-31
 related:
   - ../README.md
   - ../concepts/nfce-ce-and-shopping-list.md
@@ -19,10 +19,11 @@ Descreve o fluxo ponta a ponta da tela dedicada `/fiscal-notes`: sincronização
 ## Atores, Pré-condições e Pontos de Entrada
 
 - **Ator:** usuário autenticado com e-mail verificado (`ACTIVE`).
-- **Rota frontend:** `/fiscal-notes` (`PrivateRoute`, título `Danfy Finance | Notas fiscais`), montada pelo compositor fino `src/app/pages/FiscalNotesRoutePage.tsx` dentro de `AuthAppShell` (`activeSection="fiscal-notes"`).
+- **Rota frontend:** `/fiscal-notes` (`PrivateRoute`, título do documento `Danfy | Notas fiscais`), montada pelo compositor fino `src/app/pages/FiscalNotesRoutePage.tsx` dentro de `AuthAppShell` (`activeSection="fiscal-notes"`).
 - **Pontos de entrada na navegação (`AuthAppShell`):**
-  1. **Desktop:** 5º item da sidebar lateral (*Notas fiscais* — *"NFC-e e compras"*), logo abaixo de *Transações*.
-  2. **Mobile:** topo do sheet *Mais* (*Notas fiscais* — *"NFC-e e histórico de compras"*), preservando os 5 slots da barra inferior.
+  1. **Desktop:** último item da sidebar lateral (*Notas fiscais* — *"NFC-e e compras"*), logo abaixo de *Transações*.
+  2. **Mobile:** sheet *Mais*, entre *Notificações* e *Categorias* (*Notas fiscais* — *"NFC-e e histórico de compras"*), fora da barra inferior.
+  3. **Atalho mobile:** *Ler NFC-e* em `MobileQuickActions`, que abre o leitor em `/transactions` (`?view=EXPENSE&create=FISCAL_NOTE`), não em `/fiscal-notes`.
 
 ## Fluxo Principal
 
@@ -57,7 +58,7 @@ flowchart TD
 | `issuerCnpj` | `issuerCnpj` | Normalizado para exatos 14 dígitos numéricos (valores parciais na URL são ignorados) |
 | `sourceUf` | `sourceUf` | Código UF de 2 dígitos (ex.: `'23'` para Ceará, `'22'` para Piauí) |
 | `sort` | `sort` | Allowlist fechada de 6 opções (`issuedAt:desc` por padrão) |
-| `page` / `limit` | `page` / `limit` | `page >= 1` (padrão `1`); `limit` `1..100` com opções de UI `10`, `20` (padrão), `50` e `100` |
+| `page` / `limit` | `page` / `limit` | `page` `1..10000` (`API_MAX_PAGE`; padrão `1`, valor inválido ou acima do teto volta a `1`); `limit` `1..100` com opções de UI `10`, `20` (padrão), `50` e `100` |
 
 ## Busca, Ordenação, Drawer de Filtros e Chips
 
@@ -65,11 +66,13 @@ flowchart TD
 2. **Ordenação (`sort`):** seletor direto com 6 opções (`Mais recentes (emissão)`, `Mais antigas (emissão)`, `Maior valor pago`, `Menor valor pago`, `Importadas recentemente`, `Importadas primeiro`).
 3. **Drawer de filtros (`FiscalNotesFiltersSheet`):**
    - **Presets de período:** *Este mês*, *Últimos 30 dias*, *Últimos 90 dias* e *Todo o período* — calculados em `DateOnly` civil sem deriva de fuso/horário de verão (`shiftCivilDateDays`, `getTodayDateOnly`, `getMonthStartDateOnly`, `getMonthEndDateOnly`).
+   - **Datas manuais:** `DateOnlyPicker` *De* / *Até*, cada um com botão *Limpar*.
    - **Faixa de valor pago:** `CurrencyInput` em centavos (`Valor mínimo` / `Valor máximo`).
    - **CNPJ do emitente:** máscara progressiva `00.000.000/0000-00` (`formatCnpjMask` / `normalizeCnpjDigits`); exige 14 dígitos completos quando preenchido.
-   - **UF emissora:** seletor com *Todas as UFs* e o catálogo completo das 27 UFs oficiais do IBGE em ordem alfabética (`FISCAL_NOTE_UF_OPTIONS`, ex.: `'23' — Ceará (CE)`, `'22' — Piauí (PI)`, etc.).
+   - **UF emissora:** seletor com *Todas as UFs* e o catálogo completo das 27 UFs oficiais do IBGE em ordem alfabética (`FISCAL_NOTE_UF_OPTIONS`, ex.: *Ceará (CE)*, *Piauí (PI)*; o valor enviado é o código IBGE de 2 dígitos).
    - **Validação local antes de aplicar:** bloqueia `issuedFrom > issuedTo`, `minAmountCents > maxAmountCents` e CNPJ incompleto (`1..13` dígitos).
-4. **Chips ativos (`FiscalNotesActiveFiltersBar`):** exibe chips removíveis para período, faixa de valor, CNPJ e UF + botão *Limpar filtros* (contagem exibida no badge do botão *Filtros*).
+   - **Rodapé:** *Aplicar filtros* grava o rascunho na URL e volta a `page=1`; *Limpar* zera os filtros avançados e aplica na hora.
+4. **Chips ativos (`FiscalNotesActiveFiltersBar`):** exibe chips removíveis para período, faixa de valor, CNPJ e UF + botão *Limpar filtros*, que zera só os filtros avançados e mantém a busca `q` (a contagem de grupos ativos aparece no badge do botão *Filtros*).
 
 ## KPIs, Tabela, Paginação e Inspeção Lazy (`GET /fiscal-notes/:id`)
 
@@ -104,6 +107,6 @@ flowchart TD
 
 | Operação | Autenticação | Contrato relevante | Efeito / Cache | Erros e recuperação | Fonte |
 | --- | --- | --- | --- | --- | --- |
-| `GET /fiscal-notes` | Cookie HttpOnly | `issuedFrom`, `issuedTo`, `issuerCnpj`, `sourceUf`, `minAmountCents`, `maxAmountCents`, `search`, `page`, `limit`, `sort` | `['fiscal-notes', 'list', params]` (`staleTime: 30s`, `keepPreviousData`, `retry < 2`) | `ApiErrorAlert` + retry (`fiscal-notes.list`) | `../api/docs/fiscal-notes/reference/http-and-error-contracts.md` |
-| `GET /fiscal-notes/:id` | Cookie HttpOnly | Path `:id` UUID | `['fiscal-notes', 'detail', id]` (`staleTime: 5 min`, sem retry em `404` / `FISCAL_NOTE_NOT_FOUND`) | `ApiErrorAlert` + retry dentro do sheet (`fiscal-notes.get`) | `../api/docs/fiscal-notes/reference/http-and-error-contracts.md` |
-| `DELETE /transactions/:id/fiscal-note` | Cookie HttpOnly | Path `:transactionId` | Remove `byTransaction(txId)`, invalida `lists()`, `details()`, `transactions`, `transactionDetail(txId)` | `ApiErrorAlert` no `FiscalNoteUnlinkDialog` (`fiscal-notes.unlink`) | `../api/docs/fiscal-notes/flows/import-link-and-lifecycle.md` |
+| `GET /fiscal-notes` | Cookie HttpOnly | `issuedFrom`, `issuedTo`, `issuerCnpj`, `sourceUf`, `minAmountCents`, `maxAmountCents`, `search`, `page`, `limit`, `sort` | `['fiscal-notes', 'list', params]` (`staleTime: 30s`, `keepPreviousData`, `retry < 2`) | `ApiErrorAlert` + retry (`fiscal-notes.list`) | `../api/docs/integrations/fiscal-notes/README.md` |
+| `GET /fiscal-notes/:id` | Cookie HttpOnly | Path `:id` UUID | `['fiscal-notes', 'detail', id]` (`staleTime: 5 min`, sem retry em `404` / `FISCAL_NOTE_NOT_FOUND`) | `ApiErrorAlert` + retry dentro do sheet (`fiscal-notes.get`) | `../api/docs/integrations/fiscal-notes/README.md` |
+| `DELETE /transactions/:id/fiscal-note` | Cookie HttpOnly | Path `:transactionId` | Remove `byTransaction(txId)`, invalida `lists()`, `details()`, `['transactions']`, `['transactions', 'detail', txId]` | `ApiErrorAlert` no `FiscalNoteUnlinkDialog` (`fiscal-notes.unlink`) | `../api/docs/integrations/fiscal-notes/README.md` |

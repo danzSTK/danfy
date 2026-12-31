@@ -31,7 +31,7 @@ Login por e-mail e senha.
 9. Seta cookies HttpOnly.
 10. Retorna perfil do usuário.
 
-Falha de credenciais retorna `401 Unauthorized`. O mesmo contrato genérico é
+Sucesso responde `200`. Falha de credenciais (inclusive usuário bloqueado) retorna `401 Unauthorized`. O mesmo contrato genérico é
 mantido quando a entrada ultrapassa o limite em bytes: `LoginEmailDto` não aplica
 `@IsPasswordWithinUtf8ByteLimit()`, para o limite não virar um canal distinto de
 resposta.

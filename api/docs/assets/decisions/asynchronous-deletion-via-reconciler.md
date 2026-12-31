@@ -13,7 +13,9 @@ related:
 
 ## Decisão
 
-Módulos consumidores desvinculam o asset e marcam seu estado como `DELETE_PENDING` na mesma transação PostgreSQL da operação de negócio. A exclusão física no Object Storage (Cloudflare R2) e a transição para `DELETED` são delegadas exclusivamente ao serviço em background `AssetReconcilerService` no Worker.
+Módulos consumidores desvinculam o asset e marcam seu estado como `DELETE_PENDING` na mesma transação PostgreSQL da operação de negócio. A exclusão física no Object Storage (Cloudflare R2) e a transição para `DELETED` são delegadas ao serviço em background `AssetReconcilerService` no Worker.
+
+Exceção: o avatar de usuário, que nasceu antes do reconciliador, mantém o consumidor de eventos `DeleteAvatarAssetUseCase`. O reconciliador cobre os avatares que ele deixar em `DELETE_PENDING`.
 
 ---
 
@@ -34,7 +36,7 @@ Módulos consumidores desvinculam o asset e marcam seu estado como `DELETE_PENDI
 
 1. **Desacoplamento Radical de Domínio:** Entidades como `User` e `Transaction` não devem conhecer SDK S3 nem ser obrigadas a publicar eventos de infraestrutura na Transactional Outbox apenas para limpar arquivos físicos.
 2. **Atomicidade Pura no PostgreSQL:** Quando uma transação financeira é soft-deletada, o update de seus anexos para `DELETE_PENDING` ocorre na mesma transação. Se o rollback acontecer, o arquivo não é perdido. Se o commit acontecer, o arquivo é imediatamente invisível para o usuário.
-3. **Aproveitamento de Índice de Banco Pré-existente:** A migration original da Danfy (`1778800000000-CreateAssets.ts`) já criou o índice parcial:
+3. **Aproveitamento de Índice de Banco Pré-existente:** A migration original de assets (`1778800000000-CreateAssets.ts`) já criou o índice parcial:
    ```sql
    CREATE INDEX "idx_assets_status_updated_at" ON "assets" ("status", "updated_at")
    WHERE "status" IN ('PENDING_UPLOAD', 'DELETE_PENDING', 'FAILED');
@@ -49,4 +51,4 @@ Módulos consumidores desvinculam o asset e marcam seu estado como `DELETE_PENDI
 ## Trade-offs e Riscos Aceitos
 
 - **Latência de Remoção Física:** A remoção dos bytes no R2 ocorre entre 30 e 90 segundos após o comando de exclusão (devido ao grace period de 30s e ao ciclo de 60s). Para arquivos não utilizados, esse atraso é completamente inofensivo e tem impacto financeiro de storage virtualmente nulo.
-- **Quarentena Manual:** Registros com falhas repetidas (>= 5) param de ser tentados automaticamente para não sobrecarregar logs e conexões de rede, exigindo observabilidade estruturada (`[ASSET_DELETE_QUARANTINED]`).
+- **Quarentena Manual:** Registros com falhas repetidas (>= 5) param de ser tentados automaticamente para não sobrecarregar logs e conexões de rede. A entrada em quarentena gera o log `[ASSET_DELETE_QUARANTINED]` e um alerta operacional crítico.

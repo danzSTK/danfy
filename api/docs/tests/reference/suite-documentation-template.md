@@ -1,3 +1,24 @@
+---
+area: tests
+type: reference
+status: current
+related:
+  - ../README.md
+---
+
+Toda página de suíte começa com este front matter (`./README.md` é o índice da
+categoria):
+
+```yaml
+---
+area: tests
+type: reference
+status: current
+related:
+  - ./README.md
+---
+```
+
 # `<arquivo>`
 
 ## Classificação e objetivo

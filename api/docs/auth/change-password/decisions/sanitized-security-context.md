@@ -19,7 +19,7 @@ reduzir o payload dos eventos de notificação ao contexto necessário.
 - Auditoria, outbox e notificações possuem retenção e leitores diferentes.
 - Campos livres podem se tornar canais secundários de credenciais ou dados
   excessivos.
-- O e-mail futuro precisa de contexto de segurança, não do conteúdo da sessão.
+- Os e-mails de segurança precisam de contexto, não do conteúdo da sessão.
 
 ## Consequências
 

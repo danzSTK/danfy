@@ -40,7 +40,7 @@ Guia para criar novos eventos: [Add event](./add-event.md).
 | [user.email.verified](./user-email-verified.md) | current | `users`  | `notifications/email` welcome email                               |
 | [user.avatar.updated](./user-avatar-updated.md) | current | `users`  | remoção idempotente do asset anterior em `assets`                 |
 | [user.avatar.removed](./user-avatar-removed.md) | current | `users`  | remoção idempotente do asset removido em `assets`                 |
-| [auth.password-change.*](./password-change.md)  | current | `auth`   | reconciliação Redis, sessões e futura notificação de segurança    |
+| [auth.password-change.*](./password-change.md)  | current | `auth`   | `auth` (reconciliação Redis e limpeza de sessões) e `notifications` (e-mails de segurança) |
 
 ## Por Que Outbox
 
@@ -61,6 +61,7 @@ Com outbox:
 | ------------------------- | ----------------------------------------------------------------------- | -------------------------------------------------------------------- |
 | `DomainEvent`             | `api/src/shared/domain/domain-event.interface.ts`                       | Contrato mínimo de um evento persistível/publicável                  |
 | `AggregateRoot`           | `api/src/shared/domain/aggregate-root.ts`                               | Guarda eventos gerados por uma entidade enquanto ela está em memória |
+| `AppEventNames`           | `api/src/shared/events/app-event-names.ts`                              | Nomes canônicos dos eventos, usados por produtores, hydrators e handlers |
 | `OutboxWriteService`      | `api/src/shared/outbox/services/outbox-write.service.ts`                | Recebe eventos do use case e grava mensagens na outbox               |
 | `OutboxEventMapper`       | `api/src/shared/outbox/mappers/outbox-event.mapper.ts`                  | Transforma `DomainEvent` em payload persistível                      |
 | `OutboxMessageOrmEntity`  | `api/src/shared/outbox/persistence/outbox-message-orm.entity.ts`        | Representa a tabela `outbox_messages`                                |
@@ -80,6 +81,8 @@ Exemplos atuais:
 
 - `User.create()` adiciona `UserCreatedEvent` no aggregate.
 - `User.changeAvatarAsset()` adiciona `UserAvatarUpdatedEvent` quando a referência realmente muda.
+- `User.removeAvatarAsset()` adiciona `UserAvatarRemovedEvent` quando existe avatar.
+- `User.markEmailVerified()` adiciona `UserEmailVerifiedEvent` quando o usuário sai de `PENDING_EMAIL_VERIFICATION`.
 - `CreateUserUseCase` salva o usuário.
 - O mesmo use case chama `user.pullDomainEvents()`.
 - `OutboxWriteService.storeEvents()` grava as mensagens usando o mesmo `EntityManager` da transação.
@@ -90,16 +93,20 @@ Pontos importantes:
 - Não use o domain object reconstituído pelo repository para puxar eventos; ele representa estado salvo, não os eventos pendentes.
 - A escrita na outbox deve usar o mesmo `manager` da transação do dado principal.
 - Se o use case puder ser chamado sem transação externa, ele deve abrir uma transação própria ou usar uma abstração equivalente.
+- Eventos que não nascem de um aggregate (os de alteração de senha, em `auth`) são criados direto no use case e gravados com `OutboxWriteService.storeEvents()` na mesma transação.
+- `deduplicationKey` tem unique index parcial (`UQ_outbox_messages_deduplication_key`, só para valores não nulos). Uma chave repetida faz o `INSERT` falhar e a transação do use case ser desfeita; a outbox não ignora duplicata em silêncio.
 
 ## Processamento Da Outbox
 
 `OutboxProcessorService` existe somente no `WorkerModule` e usa um timer com proteção contra ciclos sobrepostos.
 
-Cada ciclo tenta reivindicar um lote de mensagens prontas usando `OutboxMessageRepository.claimReadyBatch()`.
+O processor é iniciado em `api/src/worker.ts`, depois que o `EventEmitter` está pronto, e para de reivindicar mensagens no shutdown (aguarda os ciclos em andamento até `WORKER_SHUTDOWN_TIMEOUT_MS`). Ele só roda quando o PostgreSQL está disponível e respeita o backoff do poller (`WORKER_POLLER_BACKOFF_MAX_MS`).
+
+Cada ciclo tenta reivindicar um lote de mensagens prontas usando `OutboxMessageRepository.claimReadyBatch()`. O tamanho do lote é o menor valor entre `OUTBOX_BATCH_SIZE` e `OUTBOX_CONCURRENCY`, e as mensagens do lote são processadas em paralelo.
 
 Esse claim é feito com SQL direto porque precisa ser atômico:
 
-- escolhe mensagens `PENDING`, `FAILED` prontas para retry ou `PROCESSING` com lock expirado;
+- escolhe mensagens `PENDING`, `FAILED` prontas para retry ou `PROCESSING` com lock expirado, sempre com `attempts < maxAttempts`, ordenadas por `occurred_at` e `created_at`;
 - usa `FOR UPDATE SKIP LOCKED` para permitir múltiplos workers sem pegar a mesma mensagem;
 - marca mensagens como `PROCESSING`;
 - incrementa `attempts`;
@@ -114,6 +121,18 @@ Depois do claim:
 - sucesso chama `markPublished(id, lockedBy)`;
 - erro chama `markFailed(message, lockedBy, error)`, que agenda retry ou move para `DEAD`;
 - uma atualização final que não encontra o mesmo owner/status é tratada como lease perdido e não sobrescreve o novo dono.
+
+Configuração do worker (`api/src/config/worker.config.ts`):
+
+| Variável                          | Padrão   | Efeito                                         |
+| --------------------------------- | -------- | ---------------------------------------------- |
+| `OUTBOX_POLL_INTERVAL_MS`         | `1000`   | Intervalo entre ciclos                         |
+| `OUTBOX_BATCH_SIZE`               | `25`     | Máximo de mensagens reivindicadas por ciclo    |
+| `OUTBOX_CONCURRENCY`              | `5`      | Máximo de mensagens processadas em paralelo    |
+| `OUTBOX_LEASE_MS`                 | `30000`  | Duração do lock (`lockedUntil`)                |
+| `OUTBOX_LEASE_RENEW_INTERVAL_MS`  | `10000`  | Intervalo de renovação do lock                 |
+
+Retry: `maxAttempts` vale `10` por padrão. Depois de uma falha, `nextRetryAt` usa backoff exponencial a partir de 5 segundos (dobra a cada tentativa), limitado a 5 minutos, mais até 1 segundo de jitter. Quando `attempts` atinge `maxAttempts`, a falha leva a mensagem a `DEAD` e ela não é mais reivindicada.
 
 ## Hydrator
 
@@ -131,9 +150,9 @@ Um hydrator deve:
 
 Exemplos atuais:
 
-- `UserCreatedEventHydrator` fica em `api/src/modules/users/infrastructure/events/`.
-- `UserAvatarUpdatedEventHydrator` fica no mesmo módulo.
-- Ambos validam o payload com Zod e reconstituem a versão correta do evento.
+- `UserCreatedEventHydrator`, `UserEmailVerifiedEventHydrator`, `UserAvatarUpdatedEventHydrator` e `UserAvatarRemovedEventHydrator` ficam em `api/src/modules/users/infrastructure/events/`.
+- Os quatro hydrators de `auth` (`PasswordChangeStateRefreshRequestedEventRehydrator`, `PasswordChangedEventRehydrator`, `PasswordChangeBlockStartedEventRehydrator` e `UserSessionsRevokeAllRequestedEventRehydrator`) ficam em `api/src/modules/auth/infrastructure/events/`.
+- Todos validam o payload com Zod e reconstituem a versão correta do evento.
 
 Hydrator é infraestrutura do módulo, não domínio. Ele pode depender de validação runtime, como Zod, sem contaminar entidade ou evento de domínio com preocupação de borda.
 
@@ -143,7 +162,7 @@ Hydrators são registrados no boot do worker.
 
 O desenho atual é uma camada de composição:
 
-- cada módulo de negócio exporta seus hydrators por um módulo específico, como `UsersEventsModule`;
+- cada módulo de negócio exporta seus hydrators por um módulo específico (`UsersEventsModule`, `AuthEventsModule`);
 - `OutboxRehydratorsModule` importa esses módulos;
 - no `onModuleInit`, registra cada hydrator no `EventRegistry`;
 - o `EventRegistry` guarda os hydrators por chave `eventName + eventVersion`.
@@ -159,6 +178,10 @@ Exemplo atual:
 - `ProvisionDefaultAccountOnUserHandler` escuta `UserCreatedEvent.eventName`;
 - ele chama `CreateDefaultAccountUseCase`;
 - o use case cria a `CASH` default do usuário.
+
+Todo handler de outbox usa `@OnEvent(<evento>.eventName, { suppressErrors: false })`. Com o padrão do `EventEmitter2` (`suppressErrors: true`) a exceção seria engolida e a mensagem seria marcada como `PUBLISHED` sem o efeito ter acontecido.
+
+Os módulos de handlers são compostos em `WorkerEventConsumersModule`: `AccountsEventHandlersModule`, `AssetsEventHandlersModule`, `AuthEventHandlersModule`, `CategoriesEventHandlersModule` e `NotificationsEventHandlersModule`.
 
 Handlers precisam ser idempotentes. O mesmo evento pode ser tentado novamente por retry, lock expirado, deploy, falha parcial ou concorrência entre workers.
 
@@ -197,3 +220,4 @@ Campos operacionais importantes:
 - Handlers continuam precisando de idempotência própria.
 - O registry atual registra hydrators explicitamente no módulo de composição.
 - Eventos sem hydrator registrado falham no processor e entram em retry/falha.
+- Evento sem nenhum handler registrado também falha: `AppEventPublisher.emitAsync()` lança erro quando não há listeners para o `eventName`.

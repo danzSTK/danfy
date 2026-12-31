@@ -1,3 +1,11 @@
+---
+area: tests
+type: reference
+status: current
+related:
+  - ./README.md
+---
+
 # `refresh-token-rotation.integration-spec.ts`
 
 ## Classificação e objetivo
@@ -13,20 +21,21 @@
 
 ## Comportamentos comprovados
 
-- rotação normal: a sessão antiga é consumida, a nova existe e é a única em
-  `auth:sessions:{userId}`, `credential_version` não muda, o `fid` é preservado e
+- rotação normal: a sessão antiga é consumida, a nova existe e é a única
+  no `ZSET` `auth:sessions:v2:{userId}`, `credential_version` não muda, o `fid` é preservado e
   `auth:rt-family:{userId}:{fid}` aponta para o novo `jti` com TTL renovado
   limitado ao TTL do refresh;
 - replay de um refresh token já rotacionado responde `PotentialSessionHijackingError`
-  (`401`), esvazia `auth:sessions:{userId}`, incrementa `credential_version`,
+  (`401`), esvazia `auth:sessions:v2:{userId}`, incrementa `credential_version`,
   derruba o access token antigo, o access token da cadeia nova e as sessões de outros
   dispositivos, e rejeita o refresh token mais recente da cadeia;
 - replay do primeiro token depois de várias rotações (R1→R2→R3, replay de R1) também
   é detectado e revoga sessões e famílias;
 - após N rotações de duas sessões existem exatamente duas chaves de família, duas
   sessões `auth:rt:*` e nenhuma chave `auth:rt-rotated:*`;
-- token legado (sem `fid`, sem chave de família) rotaciona para uma família nova,
-  e reapresentá-lo responde `InvalidRefreshTokenError` sem revogar nada;
+- token legado (sem `fid`, sem chave de família) rotaciona para uma família nova
+  e migra a sessão para `auth:sessions:v2:{userId}`; reapresentá-lo responde
+  `InvalidRefreshTokenError` sem revogar nada;
 - revogação por `jti` e revogação total removem as famílias; revogar um `jti`
   obsoleto não encerra a cadeia viva; `getActiveSessions` não expõe o `fid`;
 - dois refreshes concorrentes (`Promise.allSettled`) com o mesmo token resultam em
@@ -63,8 +72,7 @@ configuração JWT usa secrets e issuer sintéticos.
 - Rede externa da aplicação: nenhuma.
 - Credenciais reais: nenhuma.
 - Portas: efêmeras, retornadas pelo Testcontainers.
-- As dependências já existem no job `Integration tests`; nenhuma mudança de
-  pipeline foi necessária.
+- O job `Integration tests` fornece o Docker necessário.
 
 ## Isolamento e cleanup
 
@@ -89,5 +97,5 @@ npm run test:integration
 ## Quando atualizar
 
 Atualizar esta página quando mudarem o script de consumo, as chaves
-`auth:rt:*`/`auth:rt-family:*`/`auth:sessions:*`, a resposta ao replay, o uso de
+`auth:rt:*`/`auth:rt-family:*`/`auth:sessions:v2:*`, a resposta ao replay, o uso de
 `credential_version`, as strategies ou o provisionamento.

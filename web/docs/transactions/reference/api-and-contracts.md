@@ -2,7 +2,7 @@
 area: transactions
 type: reference
 status: current
-last_reviewed: 2026-12-24
+last_reviewed: 2026-12-31
 related:
   - ../README.md
   - ../concepts/transaction-model-and-types.md
@@ -27,30 +27,34 @@ Fonte de verdade dos endpoints consumidos, chaves de cache, parâmetros de URL, 
 
 | Rota | Página | Query Params Suportados (`transactionUrl.utils.ts`) |
 | --- | --- | --- |
-| `/transactions` | `TransactionsPage` | `view` (`ALL` \| `INCOME` \| `EXPENSE` \| `TRANSFER` \| `ADJUSTMENT`), `status` (`PENDING` \| `EFFECTIVE`), `accountId`, `categoryId`, `includeSubcategories` (`false` apenas quando `categoryId` está ativo; omitido quando `true` ou sem `categoryId` / visões técnicas), `q` (busca por descrição, aparada e limitada a `120` caracteres; enviada como `search`), `period` (`YYYY-MM`), `dateFrom` (`YYYY-MM-DD`), `dateTo` (`YYYY-MM-DD`), `page` (`1..10000`, `API_MAX_PAGE` em `src/shared/config/pagination.ts`; acima disso cai em `1`), `limit`, `create` (`INCOME` \| `EXPENSE` \| `TRANSFER` \| `ADJUSTMENT` \| `FISCAL_NOTE`), `openTransaction` (ID seguro para abrir `TransactionDetailsSheet` via `GET /transactions/:id` e sincronizar `period`/`dateFrom`/`dateTo`) |
+| `/transactions` | `TransactionsPage` | `view` (`ALL` \| `INCOME` \| `EXPENSE` \| `TRANSFER` \| `ADJUSTMENT`), `status` (`PENDING` \| `EFFECTIVE`), `accountId`, `categoryId`, `includeSubcategories` (`false` apenas quando `categoryId` está ativo; omitido quando `true` ou sem `categoryId` / visões técnicas), `q` (busca por descrição, aparada e limitada a `120` caracteres; enviada como `search`), `period` (`YYYY-MM`), `dateFrom` (`YYYY-MM-DD`), `dateTo` (`YYYY-MM-DD`), `page` (`1..10000`, `API_MAX_PAGE` em `src/shared/config/pagination.ts`; acima disso cai em `1`), `limit` (`10` \| `20` \| `50` \| `100`, padrão `20`), `create` (`INCOME` \| `EXPENSE` \| `TRANSFER` \| `ADJUSTMENT` \| `FISCAL_NOTE`), `openTransaction` (ID seguro para abrir `TransactionDetailsSheet` via `GET /transactions/:id` e sincronizar `period`/`dateFrom`/`dateTo`) |
 
 ## Endpoints Próprios Consumidos (`src/features/transactions/api/`)
 
-Referência do contrato backend: `../api/docs/transactions/reference/` e `../api/docs/integrations/errors.md`.
+Referência do contrato backend: `../api/docs/integrations/transactions/` (um arquivo por endpoint), `../api/docs/integrations/errors.md` e `../api/docs/transactions/reference/`.
+
+Chaves de cache (`TRANSACTION_QUERY_KEYS`, em `constants/transaction.constants.ts`): `transactions` (`['transactions']`, raiz usada nas invalidações), `list(params)` (`['transactions', 'list', params]`), `detail(id)` (`['transactions', 'detail', id]`) e `attachments(id)` (`['transaction-attachments', id]`, fora da raiz `['transactions']`, conforme o contrato dos anexos).
+
+Toda mutação de transação (`create`, `balance-adjustments`, `update`, `confirm`, `delete`) executa `useInvalidateTransactionData`, que invalida `['transactions']`, `ACCOUNT_QUERY_KEYS.accounts` (`['accounts']`) e `['budgets']` (`TRANSACTION_EXTERNAL_QUERY_KEY_PREFIXES.budgets`), todas com `exact: false`.
 
 | Método | Endpoint | Função / Hook | Cache / Invalidação |
 | --- | --- | --- | --- |
-| `GET` | `/transactions` | `getTransactions` / `useTransactions` (aceita `includeSubcategories?: boolean` e `search?: string` em `ListTransactionsParams`; `search` em branco é omitido; a opção `keepPreviousOnSearch` mantém a resposta anterior somente quando apenas `search` (e `page`) mudou), `usePendingTransactionRange` | Query key `TRANSACTION_QUERY_KEYS.list(params)` (`['transactions', 'list', params]`) |
-| `GET` | `/transactions/:id` | `getTransactionById` / `useTransaction` *(hook sem consumidor na UI; `getTransactionById` é usado em `TransactionsPage` para recuperar despesa duplicada de NFC-e e atender ao deep-link `?openTransaction=<id>`)* | Query key `TRANSACTION_QUERY_KEYS.detail(id)` (`['transactions', 'detail', id]`) |
-| `POST` | `/transactions` | `createTransaction` / `useCreateTransaction` (`0 < amountCents <= 100_000_000_000`) | Invalida `TRANSACTION_QUERY_KEYS.transactions` e `ACCOUNT_QUERY_KEYS.accounts` |
-| `POST` | `/transactions/balance-adjustments` | `useCreateBalanceAdjustment` (`targetBalanceCents` em inteiro seguro; delta em módulo `<= 100_000_000_000`) | Invalida `TRANSACTION_QUERY_KEYS.transactions` e `ACCOUNT_QUERY_KEYS.accounts` |
-| `PATCH` | `/transactions/:id` | `updateTransaction` / `useUpdateTransaction` (payload **diff-only** via `buildUpdateTransactionDto`, omitindo `amountCents` quando inalterado — inclusive em registros legados `> R$ 1 bilhão`; nunca envia `type`, que o backend rejeita com `400 VALIDATION_ERROR`) | Invalida `TRANSACTION_QUERY_KEYS.transactions` e `ACCOUNT_QUERY_KEYS.accounts` |
-| `PATCH` | `/transactions/:id/confirm` | `confirmTransaction` / `useConfirmTransaction` (payload **diff-only** via `buildConfirmTransactionDto(values, original)`, enviando apenas campos alterados ou `{}` quando nada mudou; sem `type`) | Invalida `TRANSACTION_QUERY_KEYS.all` e `ACCOUNT_QUERY_KEYS.all` |
-| `DELETE` | `/transactions/:id` | `deleteTransaction` / `useDeleteTransaction` | Remove `FISCAL_NOTES_QUERY_KEYS.byTransaction(id)` e invalida `FISCAL_NOTES_QUERY_KEYS.lists()`, `FISCAL_NOTES_QUERY_KEYS.details()`, `TRANSACTION_QUERY_KEYS.transactions` e `ACCOUNT_QUERY_KEYS.accounts` |
-| `GET` | `/transactions/:id/attachments` | `getTransactionAttachments` / `useTransactionAttachments` | Query key `TRANSACTION_QUERY_KEYS.attachments(id)` (`['transactions', 'attachments', id]`), `staleTime: 240_000` (4 min) |
-| `POST` | `/transactions/:id/attachments` | `uploadTransactionAttachment` / `useUploadTransactionAttachment` | `multipart/form-data`; invalida `attachments(id)` e `TRANSACTION_QUERY_KEYS.all` |
-| `PATCH` | `/transactions/:id/attachments/positions` | `reorderTransactionAttachments` / `useReorderTransactionAttachments` | Update otimista + rollback em `onError`; invalida `attachments(id)` em `onSettled` |
-| `DELETE` | `/transactions/:id/attachments/:attachmentId` | `deleteTransactionAttachment` / `useDeleteTransactionAttachment` | Invalida `attachments(id)` e `TRANSACTION_QUERY_KEYS.all` |
+| `GET` | `/transactions` | `useTransactions` (aceita `includeSubcategories?: boolean` e `search?: string` em `ListTransactionsParams`; `search` em branco é omitido; `includeSubcategories` só é enviado com `categoryId`; a opção `keepPreviousOnSearch` mantém a resposta anterior somente quando apenas `search` (e `page`) mudou) e `usePendingTransactionRange` (duas consultas `limit=1`, `sort=date:asc` e `sort=date:desc`, `status=PENDING`) | Query key `TRANSACTION_QUERY_KEYS.list(params)`; `staleTime: 30_000`, `retry` via `shouldRetryApiQuery(..., 2)` (sem retry em `AGGREGATE_AMOUNT_OUT_OF_RANGE`) |
+| `GET` | `/transactions/:id` | `getTransactionById` / `useTransaction` *(o hook não tem consumidor na UI; `getTransactionById` é usado em `TransactionsPage` via `queryClient.fetchQuery` para recuperar despesa duplicada de NFC-e e atender ao deep link `?openTransaction=<id>`)* | Query key `TRANSACTION_QUERY_KEYS.detail(id)` |
+| `POST` | `/transactions` | `useCreateTransaction` (`0 < amountCents <= 100_000_000_000`) | Invalida `['transactions']`, `['accounts']` e `['budgets']` |
+| `POST` | `/transactions/balance-adjustments` | `useCreateBalanceAdjustment` (`targetBalanceCents` em inteiro seguro; delta em módulo `<= 100_000_000_000`) | Invalida `['transactions']`, `['accounts']` e `['budgets']` |
+| `PATCH` | `/transactions/:id` | `useUpdateTransaction` (payload **diff-only** via `buildUpdateTransactionDto`, omitindo `amountCents` quando inalterado — inclusive em registros legados `> R$ 1 bilhão`; nunca envia `type`, que o backend rejeita com `400 VALIDATION_ERROR`) | Invalida `['transactions']`, `['accounts']` e `['budgets']` |
+| `PATCH` | `/transactions/:id/confirm` | `useConfirmTransaction` (payload **diff-only** via `buildConfirmTransactionDto(values, original)`, enviando apenas campos alterados ou `{}` quando nada mudou; sem `type`) | Invalida `['transactions']`, `['accounts']` e `['budgets']` |
+| `DELETE` | `/transactions/:id` | `useDeleteTransaction` | Remove `FISCAL_NOTES_QUERY_KEYS.byTransaction(id)`; invalida `FISCAL_NOTES_QUERY_KEYS.lists()`, `FISCAL_NOTES_QUERY_KEYS.details()`, `['transactions']`, `['accounts']` e `['budgets']` |
+| `GET` | `/transactions/:id/attachments` | `useTransactionAttachments` (`api/attachment.queries.ts`) | Query key `TRANSACTION_QUERY_KEYS.attachments(id)` (`['transaction-attachments', id]`), `staleTime: 240_000` (4 min), `retry` via `shouldRetryApiQuery(..., 2)` |
+| `POST` | `/transactions/:id/attachments` | `uploadTransactionAttachments(transactionId, files)` (função usada também no pós-criação e na importação de NFC-e; envia todos os arquivos em um único `multipart/form-data`, campo `files`) e `useAddTransactionAttachments` | Invalida `attachments(id)` e `['transactions']` |
+| `PATCH` | `/transactions/:id/attachments/positions` | `useReorderTransactionAttachments` | Update otimista + rollback em `onError`; invalida `attachments(id)` em `onSettled` |
+| `DELETE` | `/transactions/:id/attachments/:attachmentId` | `useDeleteTransactionAttachment` | Invalida `attachments(id)` e `['transactions']` |
 
 ## Endpoints Cross-Feature Consumidos por `TransactionsPage`
 
 - `GET /accounts` (`useAccounts` de `accounts`) — seleção de conta origem/destino e filtros.
-- `GET /accounts/summary` (`useAccountSummary` de `accounts`) — resumo patrimonial auxiliar no contexto da tela.
+- `GET /accounts/summary` (`useAccountSummary` de `accounts`) — saldo atual exibido no KPI **Saldo atual** da visão `ALL`.
 - `GET /categories` (`useCategories` consumido exclusivamente via barrel público `@/features/categories`, 2 consultas em árvore para `INCOME` e `EXPENSE` com `limit: 100` e `includeArchived: true`) — alimenta lookup hierárquico completo (`buildCategoryLookup`, incluindo subcategorias arquivadas para exibição `Pai › Subcategoria` com herança visual) e árvores ativas (`filterActiveCategoryTree`) para `CategoryCombobox` em formulários, filtros e importação de NFC-e.
 - `POST /fiscal-notes/preview`, `POST /fiscal-notes/import`, `POST /transactions/:id/fiscal-note`, `GET /transactions/:id/fiscal-note`, `DELETE /transactions/:id/fiscal-note` — consumidos via `@/features/fiscal-notes` (`FiscalNoteReaderSheet`, `FiscalNoteUnlinkDialog`, `useTransactionFiscalNote`; referência completa em [`fiscal-notes`](../../fiscal-notes/reference/api-and-error-codes.md)).
 
@@ -59,7 +63,7 @@ Referência do contrato backend: `../api/docs/transactions/reference/` e `../api
 - **`createTransactionFormSchema(originalAmountCents?)` / `transactionFormSchema` (`transaction.schema.ts`):** valida `type`, `description` (até 500 caracteres; obrigatória quando `ADJUSTMENT`), `amountCents` (`> 0` e `<= MAX_MONETARY_AMOUNT_CENTS = 100_000_000_000` — R$ 1 bilhão — exceto quando `amountCents === originalAmountCents` em edição de registro legado sem alteração de valor, ainda limitado a `Number.MAX_SAFE_INTEGER`), `date` (`DateOnly` `YYYY-MM-DD`), `status`, `accountId`, `destinationAccountId` (obrigatório e diferente de `accountId` quando `TRANSFER`), `categoryId` (obrigatório quando `INCOME` ou `EXPENSE`), `direction` (obrigatória quando `ADJUSTMENT`).
 - **`createTransactionConfirmSchema(originalAmountCents?)` / `transactionConfirmSchema` (`transaction.schema.ts`):** valida `amountCents` (mesma regra de teto de R$ 1 bilhão e preservação de valor legado inalterado), `date` (`DateOnly` `YYYY-MM-DD`), `accountId` e `destinationAccountId` na efetivação de lançamentos `PENDING`.
 - **`targetBalanceAdjustmentSchema` (`balanceAdjustment.schema.ts`):** valida `accountId`, `targetBalanceCents` (inteiro seguro negativo, `0` ou positivo em `Number.MIN_SAFE_INTEGER`..`Number.MAX_SAFE_INTEGER`) e `description` opcional até 500 caracteres (`date` é preenchido automaticamente no submit via `getTodayDateOnly()`). O delta `|targetBalanceCents - currentCents|` é validado em `computeTargetBalanceDelta` contra `MAX_MONETARY_AMOUNT_CENTS` (`100_000_000_000`).
-- **`manualBalanceAdjustmentSchema` (`balanceAdjustment.schema.ts`):** valida `accountId`, `direction` (`INCREASE` \| `DECREASE`), `amountCents` (`> 0` e `<= MAX_MONETARY_AMOUNT_CENTS = 100_000_000_000`), `status` (`PENDING` \| `EFFECTIVE`), `date` (`DateOnly`) e `description` obrigatória (1 a 500 caracteres).
+- **`manualBalanceAdjustmentSchema` (`balanceAdjustment.schema.ts`):** valida `accountId`, `direction` (`INCREASE` \| `DECREASE`), `amountCents` (`> 0` e `<= MAX_MONETARY_AMOUNT_CENTS = 100_000_000_000`), `status` (`PENDING` \| `EFFECTIVE`) e `description` obrigatória (1 a 500 caracteres). O `date` não é campo do formulário: `buildManualAdjustmentTransactionDto` o preenche com `getTodayDateOnly()`.
 
 ## Códigos de Erro do Domínio (`src/shared/errors/apiErrorCodes.ts`)
 
@@ -93,10 +97,10 @@ Referência do contrato backend: `../api/docs/transactions/reference/` e `../api
 
 ## Gaps e Divergências Observados no Código Atual
 
-Registrados explicitamente para evitar documentar comportamento inexistente e guiar correções futuras:
+Registrados explicitamente para evitar documentar comportamento inexistente e guiar correções:
 
 1. **Busca de anexos sem curto-circuito por `attachmentsCount`:** `TransactionAttachmentsGallery` habilita `useTransactionAttachments` com `enabled: isEligible`, disparando `GET /transactions/:id/attachments` mesmo quando `attachmentsCount === 0` em modo detalhes.
-2. **Erro silencioso na listagem de anexos:** `TransactionAttachmentsGallery` ainda não renderiza `ApiErrorAlert` inline caso `useTransactionAttachments` falhe.
+2. **Erro silencioso na listagem de anexos:** `TransactionAttachmentsGallery` não renderiza `ApiErrorAlert` inline caso `useTransactionAttachments` falhe.
 3. **Exclusão de anexo sem confirmação:** a ação **Excluir** no menu `...` de `TransactionAttachmentThumbnail` dispara `DELETE` imediatamente, sem modal de confirmação.
 4. **Dupla superfície de erro na exclusão de transação:** `useDeleteTransaction` dispara `showApiErrorToast` em `onError` enquanto `TransactionDeleteDialog` também renderiza `ApiErrorAlert` (pode duplicar feedback visual no erro).
 5. **Símbolo/prop ociosos:** `useTransaction(id)` está implementado em `api/queries.ts` sem uso ativo na UI (`getTransactionById` já atende a recuperação de despesa duplicada de NFC-e); `TransactionsPage` repassa `isMutating = false` fixo para `TransactionsTable`.

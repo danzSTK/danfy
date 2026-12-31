@@ -170,4 +170,5 @@ restante entre os limites violados.
 
 Esse script é separado da projeção por usuário porque o limitador técnico tem
 outra finalidade, outra disponibilidade e chaves baseadas em fingerprints
-HMAC.
+HMAC. As duas chaves não compartilham hash tag, então o script não tem a
+garantia de mesmo slot das chaves da projeção.

@@ -11,8 +11,9 @@ related:
 
 ## Decisão
 
-Criar automaticamente uma account `CASH` no onboarding de um novo usuário/acesso.
-Valores default são criados para atender os requisitos de um account somente para n impedirmos o  seu uso pelo Onboarding 
+Criar automaticamente uma account `CASH` no onboarding de um novo usuário/acesso, a partir do evento `user.created`.
+
+Os valores padrão (nome `Carteira`, saldo inicial `0`, `includeInTotal=true`, default, template `CUSTOM` privado sem cor nem ícone) existem apenas para satisfazer os campos obrigatórios da account sem bloquear o uso do app durante o onboarding; o usuário pode editar nome, template e `includeInTotal` depois.
 
 ## Motivos
 
@@ -22,4 +23,4 @@ Valores default são criados para atender os requisitos de um account somente pa
 
 ## Consequência
 
-Usuário não deve criar `CASH` manualmente.
+Usuário não deve criar `CASH` manualmente. O índice único `UQ_accounts_user_cash` impede uma segunda `CASH`, mas o backend não bloqueia `POST /accounts` com `type=CASH` antes de chegar ao banco. Veja [CASH account](../concepts/cash-account.md).

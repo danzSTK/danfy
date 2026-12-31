@@ -6,6 +6,7 @@ endpoint: POST /accounts
 related:
   - ../concepts/account.md
   - ../concepts/account-type.md
+  - ../concepts/cash-account.md
   - ../../integrations/accounts/create-account.md
 ---
 
@@ -15,17 +16,20 @@ Cria uma account para o usuário autenticado.
 
 ## Fluxo Atual
 
-0. `initialBalanceCents`, quando informado, deve ficar entre `0` e `100_000_000_000` (DTO `400 VALIDATION_ERROR`; domínio `400 INVALID_ACCOUNT`).
-
-1. Controller recebe `CreateAccountDto` (campos legados `color` e `icon` não existem no DTO e são rejeitados com `400 VALIDATION_ERROR`).
+1. Controller recebe `CreateAccountDto`. Campos legados `color` e `icon` não existem no DTO e são rejeitados com `400 VALIDATION_ERROR`. `initialBalanceCents`, quando informado, deve ser inteiro entre `0` e `100_000_000_000`; fora disso o DTO responde `400 VALIDATION_ERROR` e o domínio, `400 INVALID_ACCOUNT`.
 2. `userId` vem de `@CurrentUser()`.
-3. Para `template.type=institutional`, consulta o ID e confirma que o template persistido é institucional e ativo.
-4. Para `template.type=custom` (ou quando `template` é omitido), cria um template `CUSTOM` privado pertencente ao usuário sem confiar em classificação persistida enviada pelo cliente.
-5. Verifica se o usuário já possui default account e remove o default anterior quando necessário.
+3. Em uma transação da aplicação, verifica se o usuário já possui default ativa. A nova account vira default quando `isDefault=true` ou quando o usuário ainda não tem default; nesse caso, o default anterior é removido.
+4. Para `template.type=institutional`, consulta o ID e confirma que o template persistido é institucional e ativo; caso contrário, retorna `404 ACCOUNT_TEMPLATE_NOT_FOUND`.
+5. Para `template.type=custom` (ou quando `template` é omitido), cria um template `CUSTOM` privado, com o nome da account e pertencente ao usuário, sem confiar em classificação persistida enviada pelo cliente.
 6. Persiste o template (quando customizado) e a account com `templateId` obrigatório na mesma transação.
-7. Invalida/atualiza o cache de contas no namespace `accounts:v2:*`.
+7. Invalida o cache de contas do usuário (namespace `accounts:v2:*`). Falha na invalidação é registrada em log e não desfaz a criação.
 8. Controller retorna `AccountResponseDto` com `templateId` (não nulo) e `template`, sem campos legados `color`/`icon`.
 
-## Observação V0
+## Falhas
 
-A criação manual de `CASH` será bloqueada quando o fluxo de onboarding criar a CASH estrutural do usuário.
+- Falha em qualquer passo da transação desfaz account e template criados.
+- Não há idempotência por chave: repetir o `POST` cria outra account.
+
+## CASH
+
+`type=CASH` é aceito pelo DTO. A `CASH` do usuário nasce no [onboarding](./onboarding-cash-account.md), e o índice único `UQ_accounts_user_cash` impede uma segunda; esse conflito não é traduzido em erro de domínio da account. Veja [CASH account](../concepts/cash-account.md).

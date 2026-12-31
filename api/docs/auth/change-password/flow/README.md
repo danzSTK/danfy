@@ -39,7 +39,7 @@ flowchart TD
   F --> G[Assembler reconstrói estado]
   G --> H[Replace atômico no Redis]
   H --> E
-  D -->|PENDING| P[409 OPERATION_PENDING]
+  D -->|PENDING| P[429 OPERATION_PENDING]
   D -->|Redis indisponível| Q[503 STATE_UNAVAILABLE]
   E -->|restrição ativa| R[429 com Retry-After]
   E -->|permitido| I[SET NX PX adquire barreira]

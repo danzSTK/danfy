@@ -1,7 +1,7 @@
 ---
 area: accounts
 type: decision
-status: draft
+status: current
 related:
   - ../flows/transfer-between-accounts.md
   - ../concepts/account-balance.md
@@ -21,4 +21,4 @@ Transferências entre accounts do próprio usuário não contam como receita nem
 
 ## Regra Técnica
 
-Transferências devem ser atômicas.
+Transferências são atômicas: cada uma é uma única transaction `TRANSFER` com account de origem e de destino, gravada em uma só escrita. Veja [Transfer between accounts](../flows/transfer-between-accounts.md).

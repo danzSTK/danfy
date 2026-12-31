@@ -5,6 +5,7 @@ status: current
 related:
   - ../decisions/account-balance-is-derived.md
   - ../reference/open-questions.md
+  - ../../transactions/flows/balance-adjustment.md
 ---
 
 # Account Balance
@@ -21,7 +22,7 @@ initialBalanceCents + impactos de transactions
 
 O saldo não deve ser persistido como coluna na account.
 
-O `initialBalanceCents` é a entrada inicial do cálculo. A regra planejada é permitir sua edição apenas enquanto a account não tiver movimentação; depois disso, correções devem acontecer via transações ou ajustes financeiros.
+O `initialBalanceCents` é a entrada inicial do cálculo. Ele é definido na criação da account e nenhum endpoint o altera depois. Correções de saldo acontecem por transações do type `ADJUSTMENT` (veja [Balance adjustment](../../transactions/flows/balance-adjustment.md)).
 
 ## Impacto Das Transactions
 
@@ -32,13 +33,13 @@ Para uma account específica:
 - `TRANSFER` efetiva subtrai valor da account de origem e soma valor na account de destino.
 - `ADJUSTMENT` efetivo soma ou subtrai conforme `direction`.
 
-Transactions `PENDING` não afetam saldo atual. Elas podem entrar em projeções quando a leitura solicitar uma data limite.
+Transactions `PENDING` não afetam saldo atual. Quando a leitura informa `projectedUntil`, o saldo projetado é `initialBalanceCents` somado às transactions `EFFECTIVE` e `PENDING` com `date <= projectedUntil`.
 
 Transactions deletadas não afetam saldo atual nem projeções.
 
 ## Snapshot
 
-Snapshots de saldo podem virar uma otimização futura se o sistema escalar. Na V0, o saldo é derivado e não armazenado.
+O saldo é sempre calculado na leitura (`AccountBalanceRepository`); não existe snapshot nem coluna de saldo.
 
 ## Limite De Volume
 
@@ -46,4 +47,4 @@ O volume da account (`initialBalanceCents` + soma de `amount_cents` de todas as 
 
 ## Saldo Negativo
 
-Saldo negativo ainda é uma questão aberta de produto. Veja [Open questions](../reference/open-questions.md).
+Nenhuma regra do backend bloqueia saldo negativo: a leitura devolve o valor calculado, inclusive abaixo de zero. A política de produto continua em aberto; veja [Open questions](../reference/open-questions.md).

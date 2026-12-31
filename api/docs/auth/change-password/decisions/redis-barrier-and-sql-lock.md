@@ -23,7 +23,8 @@ Adquirir `pending` com `SET NX PX` antes do bcrypt e usar
 
 ## Consequências
 
-- Uma operação concorrente recebe `409` com retry.
+- Uma operação concorrente recebe `429 PASSWORD_CHANGE_OPERATION_PENDING` com
+  retry.
 - `mutationToken` identifica o dono e impede uma operação antiga de remover uma
   barreira nova.
 - O TTL recupera o fluxo se o processo encerrar antes da liberação.

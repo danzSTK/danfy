@@ -1,7 +1,7 @@
 ---
 area: transactions
 type: reference
-status: draft
+status: current
 related:
   - ../concepts/transaction.md
   - ../concepts/transaction-type.md
@@ -15,6 +15,9 @@ related:
   - ../decisions/transfers-are-neutral.md
   - ../decisions/adjustments-are-technical-transactions.md
   - ../decisions/transactions-can-be-deleted.md
+  - ../concepts/transaction-attachment.md
+  - ../decisions/attachment-limits-and-types.md
+  - ./schema.md
 ---
 
 # Invariants
@@ -44,7 +47,7 @@ Elas não dependem de controller, endpoint, DTO ou caso de uso específico.
 
 ## Type
 
-- O domínio de transactions inicia com os types `INCOME`, `EXPENSE`, `TRANSFER` e `ADJUSTMENT`.
+- O domínio de transactions tem os types `INCOME`, `EXPENSE`, `TRANSFER` e `ADJUSTMENT`.
 - `INCOME` representa entrada de dinheiro.
 - `EXPENSE` representa saída de dinheiro.
 - `TRANSFER` representa movimentação entre accounts próprias.
@@ -54,22 +57,22 @@ Elas não dependem de controller, endpoint, DTO ou caso de uso específico.
 
 ## Status
 
-- O domínio de transactions inicia com os status `PENDING` e `EFFECTIVE`.
+- O domínio de transactions tem os status `PENDING` e `EFFECTIVE`.
 - `PENDING` representa planejamento ou previsão.
 - `EFFECTIVE` representa realidade financeira.
 - Uma transaction `PENDING` não afeta saldo atual.
 - Uma transaction `EFFECTIVE` afeta saldo atual conforme seu type.
-- Estados como pendente futura ou pendente atrasada devem ser derivados por data, não persistidos como status próprios na V0.
+- Estados como pendente futura ou pendente atrasada devem ser derivados por data, não persistidos como status próprios.
 
 ## Dates
 
-- Toda transaction deve ter `date`.
+- Toda transaction deve ter `date`, uma data civil válida `YYYY-MM-DD` (`DateOnly`).
 - `date` representa a data financeira principal da transaction.
 - Transaction `PENDING` deve ter `effectiveAt` vazio.
 - Transaction `EFFECTIVE` deve ter `effectiveAt` preenchido.
 - Ao confirmar uma transaction pendente, o sistema deve registrar `effectiveAt`.
 - Uma transaction criada diretamente como `EFFECTIVE` deve nascer com `effectiveAt`.
-- Na V0, a data planejada original não precisa ser preservada separadamente depois da confirmação.
+- A data planejada original não é preservada separadamente depois da confirmação.
 
 ## Category
 
@@ -100,7 +103,7 @@ Elas não dependem de controller, endpoint, DTO ou caso de uso específico.
 - Transferência deve ser atômica.
 - Account de origem e account de destino devem pertencer ao mesmo usuário.
 - Account de origem e account de destino devem ser diferentes.
-- Transaction `TRANSFER` não deve ser deletada pelo usuário na V0.
+- Transaction `TRANSFER` não pode ser deletada (`TRANSACTION_CANNOT_DELETE_TRANSFER` no domínio e `CHK_transactions_transfer_not_deleted` no banco).
 - Correção de transferência deve ser feita por nova transferência no sentido contrário.
 - Taxa de transferência deve ser registrada como transaction `EXPENSE` separada.
 
@@ -115,12 +118,12 @@ Elas não dependem de controller, endpoint, DTO ou caso de uso específico.
 - `direction` é exclusivo de transactions `ADJUSTMENT`.
 - Se `type = ADJUSTMENT`, `direction` é obrigatório.
 - Se `type != ADJUSTMENT`, `direction` deve ser vazio.
-- Valores possíveis de `direction` na V0: `INCREASE` e `DECREASE`.
+- Valores possíveis de `direction`: `INCREASE` e `DECREASE`.
 
 ## Deletion
 
 - Transaction não deve ser arquivada.
-- Transaction pode ser deletada pelo usuário, exceto `TRANSFER` na V0.
+- Transaction pode ser deletada pelo usuário, exceto `TRANSFER`.
 - Transaction deletada não deve aparecer em listagens comuns.
 - Transaction deletada não deve afetar saldo atual.
 - Transaction deletada não deve afetar saldo previsto.
@@ -130,6 +133,19 @@ Elas não dependem de controller, endpoint, DTO ou caso de uso específico.
 - Transaction `EFFECTIVE` deletada tem seus efeitos removidos dos cálculos.
 - Deletar transaction passada pode alterar saldo atual.
 - Delete pode ser implementado como soft delete internamente, mas o comportamento de produto continua sendo delete.
+
+## Attachments
+
+- Só `INCOME` e `EXPENSE` aceitam anexos.
+- Uma transaction tem no máximo 3 anexos ativos, em posições únicas de `0` a `2`.
+- Anexos são imagens PNG, JPEG ou WebP de até 5 MB e 60 megapixels.
+- Os arquivos ficam no bucket privado e são lidos por Presigned URL.
+- Deletar a transaction marca os assets dos anexos para remoção; a transaction nunca chama o storage diretamente.
+
+## Fiscal Note
+
+- Só `EXPENSE` aceita nota fiscal vinculada, no máximo uma ativa por transaction.
+- Deletar a transaction faz soft delete da nota fiscal ativa.
 
 ## Reports
 

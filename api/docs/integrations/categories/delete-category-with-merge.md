@@ -30,7 +30,8 @@ POST /categories/:id/delete-with-merge
 - uma subcategoria pode sofrer merge para qualquer categoria ativa compatível do mesmo `userId` e mesmo `type` — inclusive outra subcategoria, outra raiz ou a **própria categoria pai**;
 - destino não pode ser a própria origem;
 - destino precisa ter o mesmo `type` da origem;
-- a operação é atômica: move todas as transactions e deleta a origem, ou não faz nada.
+- **orçamentos:** os orçamentos da origem (em qualquer mês) são movidos para o destino. Se origem e destino tiverem orçamento no mesmo `yearMonth`, a operação é bloqueada com `409 CATEGORY_MERGE_BUDGET_CONFLICT` (`details: { conflictingYearMonths }`); os limites nunca são somados. Se mover o orçamento fizer a soma das subcategorias passar do limite do pai (ou o limite de uma raiz destino ficar abaixo da soma das subcategorias já orçadas), a operação é bloqueada com `409 CATEGORY_MERGE_BUDGET_LIMIT_EXCEEDED` (`details: { conflicts }`). Formato em [Categories Integration](./README.md#códigos-de-erro-do-ciclo-de-vida-com-orçamentos);
+- a operação é atômica: move orçamentos e transactions e deleta a origem, ou não faz nada.
 
 ## UX Recomendada
 
@@ -50,4 +51,4 @@ Depois de sucesso:
 | `400` | Body inválido ou `:id` que não é UUID (`BAD_REQUEST`) |
 | `401` | Sessão ausente ou inválida |
 | `404` | `CATEGORY_NOT_FOUND` — categoria origem não encontrada ou não gerenciável |
-| `409` | `CATEGORY_HAS_SUBCATEGORIES` (origem possui subcategorias) ou `CATEGORY_INVALID_MERGE` (destino inválido, arquivado, incompatível ou igual à origem) |
+| `409` | `CATEGORY_HAS_SUBCATEGORIES` (origem possui subcategorias), `CATEGORY_INVALID_MERGE` (destino inexistente, arquivado, não gerenciável, de outro tipo ou igual à origem), `CATEGORY_MERGE_BUDGET_CONFLICT` ou `CATEGORY_MERGE_BUDGET_LIMIT_EXCEEDED` |

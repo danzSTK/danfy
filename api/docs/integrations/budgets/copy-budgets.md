@@ -136,7 +136,7 @@ Content-Type: application/json
 | `reason` | Contador associado | Quando ocorre | Mensagem padrão retornada |
 | --- | --- | --- | --- |
 | `ALREADY_EXISTS` | `skippedExistingCount` | A categoria já possuía um orçamento cadastrado em `targetYearMonth` (nunca sobrescreve). | `"A categoria já possui orçamento cadastrado no mês de destino."` |
-| `ARCHIVED_CATEGORY` | `skippedArchivedCount` | A categoria está arquivada (`isArchived = true`) ou não é mais elegível para novos orçamentos. | `"A categoria está arquivada e não pode receber novos orçamentos na cópia."` |
+| `ARCHIVED_CATEGORY` | `skippedArchivedCount` | A categoria está arquivada (`isArchived = true`) ou não é mais elegível para novos orçamentos (por exemplo, deixou de ser `EXPENSE` gerenciável). | `"A categoria está arquivada e não pode receber novos orçamentos na cópia."` (arquivada) ou `"A categoria não está mais disponível para receber orçamentos."` (inelegível) |
 | `PARENT_LIMIT_EXCEEDED` | `skippedConflictCount` | Ao copiar uma subcategoria, somar seu `limitCents` ao das irmãs no destino ultrapassaria o `limitCents` da Categoria Pai no destino (ex.: a Pai foi ajustada manualmente para baixo em `targetYearMonth`). | `"A soma das subcategorias ultrapassaria o limite da categoria pai no mês de destino."` |
 | `LIMIT_BELOW_SUBCATEGORIES_SUM` | `skippedConflictCount` | Ao copiar uma Categoria Pai, seu `limitCents` na origem é menor que a soma dos orçamentos das subcategorias já configuradas manualmente em `targetYearMonth`. | `"O limite da categoria pai na origem é menor que a soma dos orçamentos das subcategorias já existentes no mês de destino."` |
 
@@ -148,7 +148,6 @@ Content-Type: application/json
 | :---: | --- | --- |
 | `400` | `VALIDATION_ERROR` | `sourceYearMonth` ou `targetYearMonth` fora do formato `YYYY-MM` ou ano `0000`. |
 | `400` | `BUDGET_COPY_SAME_MONTH` | `sourceYearMonth === targetYearMonth`. |
-| `400` | `INVALID_BUDGET` | Competência inválida detectada na camada de domínio. |
 | `401` | `UNAUTHORIZED` | Sessão ausente, expirada ou inválida. |
 | `403` | `EMAIL_VERIFICATION_REQUIRED` | Usuário autenticado ainda não confirmou o e-mail. |
 

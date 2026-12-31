@@ -2,7 +2,7 @@
 area: database
 type: guide
 status: current
-last_reviewed: 2026-11-24
+last_reviewed: 2026-12-31
 related:
   - ./README.md
   - ./schema.md
@@ -14,7 +14,7 @@ related:
 
 # Diretrizes de Revisão de SQL, Migrations e Modelagem Lógica
 
-Este documento define o padrão técnico para avaliar alterações em SQL, migrations TypeORM (`api/src/database/migrations/`), ORM entities (`*-orm.entity.ts`) e consultas SQL/TypeORM em repositórios.
+Este documento define o padrão técnico para avaliar alterações em SQL, migrations TypeORM (`api/src/database/migrations/`), ORM entities (`infrastructure/persistence/`, registradas em `api/src/config/entities.ts`) e consultas SQL/TypeORM em repositórios.
 
 Ele complementa [Rollout de Migrations](./migration-rollout.md): enquanto `migration-rollout.md` governa **compatibilidade de deploy e rollback (`expand -> migrate -> contract`)**, este guia governa **coerência com o schema existente, modelagem lógica de banco (PostgreSQL 16) e segurança/performance de queries**.
 
@@ -40,7 +40,7 @@ Verificações obrigatórias:
   - Triggers de `updated_at`: `trg_<table>_updated_at`.
 - **Imutabilidade do histórico:** migrations já aplicadas nunca podem ser editadas; ajustes exigem nova migration incremental.
 - **Sincronização quádrupla:** toda alteração de schema deve manter alinhados:
-  1. ORM entity (`*-orm.entity.ts`);
+  1. ORM entity (registrada em `api/src/config/entities.ts`);
   2. Migration em `api/src/database/migrations/`;
   3. `api/docs/database/schema.md`;
   4. `api/docs/architecture/compatibility.md` (quando houver shim temporário, dual-read, dual-write ou contract adiado).

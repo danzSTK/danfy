@@ -33,5 +33,4 @@ validação de credenciais e a troca de senha o leem por caminhos dedicados do r
 Nenhum fluxo de entrada vincula automaticamente uma conta existente: nem o cadastro por credenciais nem o login Google. O login Google só autentica a conta que já possui o `googleId` vinculado ou cria uma conta nova; e-mail já cadastrado é recusado (`account_link_required`). Vínculos entre providers acontecem por fluxos autenticados e explícitos em `/auth/providers/link/*`, que exigem e-mail verificado.
 
 O provider `EMAIL` não cria uma identidade alternativa: seu `provider_user_id`
-deve ser igual ao e-mail principal da conta. Troca de e-mail pertence a um fluxo
-centralizado futuro.
+deve ser igual ao e-mail principal da conta. Não existe fluxo de troca de e-mail.

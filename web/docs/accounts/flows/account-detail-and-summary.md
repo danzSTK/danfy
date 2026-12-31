@@ -38,14 +38,14 @@ flowchart LR
      - Em contas ativas (`!account.isArchived`), fecha o painel de detalhes (`setIsDetailsOpen(false)`) antes de abrir o `BalanceAdjustmentSheet` (via `onAdjustBalance` em `AccountsPage`), evitando conflito de foco entre `Dialog`/`Sheet`. O item `Reajustar saldo` também fica habilitado no `AccountActionsMenu`.
      - Em contas arquivadas (`account.isArchived`), o botão permanece desabilitado no detalhe com o aviso `"Restaure a conta para reajustar o saldo."` e a ação é omitida do `AccountActionsMenu`.
    - Grade 2×3: `Nome`, `Saldo inicial`, `Receitas`, `Despesas`, `Tipo da conta` e `Total geral` (`includeInTotal`).
-   - Em desktop, o `Dialog` inclui o botão `Editar conta` (fecha detalhe e abre `AccountFormSheet` em modo `edit`).
+   - Em desktop, o `Dialog` inclui o botão `Editar conta` (fecha detalhe e abre `AccountFormSheet` em modo `edit`). O botão não depende de `isArchived`: em conta arquivada ele continua visível, ao contrário de `Editar` no `AccountActionsMenu`, e o backend rejeita a edição (`ACCOUNT_ARCHIVED` / `ACCOUNT_ARCHIVED_MUTATION`, tratados no formulário).
 2. **Resumo lazy do período:**
    - Enquanto fechado, `useTransactions` permanece desabilitado (`enabled: isDetailsOpen`).
    - Ao abrir, faz uma única chamada `GET /transactions` com `page: 1`, `limit: 1`, `sort: 'date:desc'`, `status: 'EFFECTIVE'`, `accountId`, `dateFrom` (dia 1 do mês) e `dateTo` (último dia do mês), **sem** `type`.
    - Apenas após confirmar `summary.object === 'transaction_summary.overview'`, lê `summary.income.effectiveCents` e `summary.expense.effectiveCents`.
 3. **Deep links para `/transactions`:**
    - Clicar em `Receitas` ou `Despesas` usa `buildAccountPeriodTransactionsUrl` → `/transactions` com `accountId`, `status=EFFECTIVE`, `view=INCOME|EXPENSE` e `period=YYYY-MM` (omitido se mês atual).
-   - Clicar em `Ver transações` no `AccountActionsMenu` usa `buildAccountTransactionsUrl(account.id)` → `/transactions?accountId=<id>` (período padrão da tela de transações).
+   - Clicar em `Ver transações` no `AccountActionsMenu` (disponível também em contas arquivadas) usa `buildAccountTransactionsUrl(account.id)` → `/transactions?accountId=<id>` (sem `period`, `status` ou `view`; a tela de transações aplica o período padrão).
 
 ## Estados de Interface e Recuperação
 

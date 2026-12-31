@@ -2,7 +2,7 @@
 area: platform
 type: operations
 status: current
-last_reviewed: 2026-12-24
+last_reviewed: 2026-12-31
 related:
   - ../specs/release-automation/specs/design.md
   - ../../api/docs/specs/platform/container-publication/specs/design.md
@@ -176,10 +176,7 @@ No host, o executor é responsável por:
 
 Deploys são serializados. Uma nova release espera a implantação em andamento terminar; ela não cancela uma migration ou ativação já iniciada.
 
-> **⚠️ Pré-requisito obrigatório de rollout (`DEPLOY-COMPAT-001`, `#179`):** como a imagem endurecida remove `npm`, `npx`, `corepack` e `yarn`, o rollout segue ordem obrigatória em **dois passos** registrada em [`DEPLOY-COMPAT-001`](../../api/docs/architecture/compatibility.md):
->
-> 1. **`danfy-infra` primeiro (obrigatório antes de cortar a release do backend):** migrar `danfy-backend-deploy` e `compose.production.yml` para invocar `node` diretamente — migrations via `node node_modules/typeorm/cli.js migration:run -d dist/database/data-source.js` e healthcheck do worker via `node dist/worker-health.js` — e executar `provision-backend-host` na VM de produção.
-> 2. **Release no `danfy`:** publicar a release com a imagem sem `npm`. Os comandos `node` diretos já são compatíveis com as imagens `v0.4.x`, preservando deploy zero-downtime e rollback seguro.
+> A imagem de produção não tem `npm`, `npx`, `corepack` nem `yarn`. O executor e o Compose de produção chamam `node` diretamente para migrations e healthcheck do worker (histórico em [`DEPLOY-COMPAT-001`](../../api/docs/architecture/compatibility.md)).
 
 ## 6. Readiness e rollback
 

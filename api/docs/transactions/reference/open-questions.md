@@ -1,7 +1,7 @@
 ---
 area: transactions
 type: reference
-status: historical
+status: current
 related:
   - ../README.md
 ---
@@ -10,7 +10,7 @@ related:
 
 Não há open questions registradas para transactions neste momento.
 
-As decisões atuais foram consolidadas em:
+As regras vigentes estão em:
 
 - [Transaction type](../concepts/transaction-type.md)
 - [Transaction status](../concepts/transaction-status.md)
@@ -18,4 +18,6 @@ As decisões atuais foram consolidadas em:
 - [Transaction amount](../concepts/transaction-amount.md)
 - [Invariants](./invariants.md)
 
-Se novas dúvidas surgirem durante a implementação, elas devem ser registradas aqui ou em uma decision específica.
+A política de saldo negativo é uma dúvida aberta de accounts: veja [Open questions de accounts](../../accounts/reference/open-questions.md).
+
+Dúvidas novas devem ser registradas aqui ou em uma decision específica.

@@ -6,6 +6,7 @@ endpoint: PATCH /accounts/:id/archive
 related:
   - ../concepts/default-account.md
   - ../concepts/archived-account.md
+  - ../concepts/cash-account.md
   - ../../integrations/accounts/archive-account.md
 ---
 
@@ -16,14 +17,17 @@ Arquiva uma account preservando seu histórico.
 ## Fluxo Atual
 
 1. Busca account por `accountId + userId`.
-2. Se não existir, retorna `404`.
-3. Se for default, retorna conflito.
-4. Se houver transações futuras agendadas, retorna conflito.
-5. Verifica se existe outra account ativa.
-6. Se não existir outra account ativa, retorna conflito.
-7. Marca account como arquivada.
-8. Salva a alteração.
+2. Se não existir, retorna `404 ACCOUNT_NOT_FOUND`.
+3. Se for default, retorna `409 ACCOUNT_CANNOT_BE_ARCHIVED`.
+4. Se houver transaction `PENDING`, não deletada, com `date` posterior a hoje em que a account seja origem ou destino, retorna `409 ACCOUNT_HAS_SCHEDULED_TRANSACTIONS`.
+5. Se não existir outra account ativa do usuário, retorna `409 ACCOUNT_MUST_REMAIN_ACTIVE`.
+6. Marca account como arquivada.
+7. Salva a alteração e atualiza o cache.
 
-## Regra Planejada
+## Idempotência
 
-`CASH` não poderá ser arquivada.
+Arquivar uma account que já está arquivada passa pelas mesmas verificações e termina em `204` sem alterar nada.
+
+## Regras De Tipo
+
+`CASH` não tem regra própria de arquivamento: ela só fica protegida enquanto for a default. Veja [CASH account](../concepts/cash-account.md).

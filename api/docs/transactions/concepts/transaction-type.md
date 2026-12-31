@@ -1,7 +1,7 @@
 ---
 area: transactions
 type: concept
-status: draft
+status: current
 related:
   - ./transaction.md
   - ../../categories/decisions/categories.md
@@ -33,7 +33,7 @@ Motivo: a category pertence a um type; trocar o type deixava a transaction com c
 
 Quem escolheu o type errado exclui a transaction e cria outra. `TRANSFER` não pode ser excluída: corrija com uma transferência reversa. Veja [Transactions can be deleted](../decisions/transactions-can-be-deleted.md).
 
-## Tipos Planejados Para V0
+## Tipos
 
 ### `INCOME`
 
@@ -87,7 +87,7 @@ Regra:
 - não é receita;
 - não é despesa;
 - não altera o resultado financeiro total do usuário;
-- pode alterar o saldo das accounts envolvidas;
+- pode alterar o saldo das accounts envolvidas (`accountId` é a origem e `destinationAccountId` é o destino, na mesma linha);
 - deve ser neutra em relatórios de receita e despesa.
 
 A regra principal de transferência também existe em [Transfers are neutral](../../accounts/decisions/transfers-are-neutral.md).
@@ -108,7 +108,9 @@ Regra:
 - não é despesa comum;
 - deve existir para preservar histórico de correções;
 - deve usar semântica técnica de ajuste;
-- pode aumentar ou diminuir saldo conforme a direção definida pela modelagem final.
+- aumenta ou diminui saldo conforme `direction` (`INCREASE` ou `DECREASE`), campo exclusivo deste type.
+
+Pode ser criado manualmente (`POST /transactions` com `direction` e `description`) ou por reajuste automático de saldo ([Balance adjustment](../flows/balance-adjustment.md)).
 
 ## Relação Com Category
 
@@ -124,11 +126,11 @@ Uma transaction `EXPENSE` pode usar category `Alimentação`.
 
 Uma transaction `INCOME` pode usar category `Salário`.
 
-Uma transaction `TRANSFER` deve usar semântica técnica de transferência.
+Uma transaction `TRANSFER` usa a category técnica de transferência, resolvida pelo backend.
 
-Uma transaction `ADJUSTMENT` deve usar semântica técnica de ajuste.
+Uma transaction `ADJUSTMENT` usa a category técnica de ajuste, resolvida pelo backend.
 
-O domínio deve impedir combinações incompatíveis entre type e category.
+`INCOME` e `EXPENSE` exigem `categoryId` de uma category gerenciável do mesmo type. O backend rejeita combinações incompatíveis (`TRANSACTION_CATEGORY_INCOMPATIBLE`).
 
 ## O Que Type Não É
 
@@ -146,9 +148,9 @@ Transaction type não deve representar:
 
 Essas coisas pertencem a outros conceitos ou módulos.
 
-## Fora Da V0
+## Fora Do Escopo
 
-Os seguintes casos não devem virar tipos principais de transaction na V0:
+Os seguintes casos não são types de transaction:
 
 - `CREDIT_CARD`;
 - `INSTALLMENT`;
@@ -162,21 +164,21 @@ Esses casos precisam de regras próprias antes de entrarem no núcleo de transac
 
 Cartão de crédito precisa de fatura, fechamento, vencimento, pagamento e parcelamento.
 
-Recorrência deve ser uma regra que gera transactions, não um type de transaction.
+Recorrência seria uma regra que gera transactions, não um type de transaction.
 
-Reembolso pode começar simples, mas futuramente deve ter regra própria para estornar ou reduzir uma despesa original.
+Reembolso é registrado como `INCOME` enquanto não houver regra de estorno.
 
-Investimento existe como tipo de account/category, mas ainda precisa de decisão própria antes de afetar o comportamento de transaction.
+`INVESTMENT` existe como type de category, mas não afeta o comportamento de transaction.
 
 ## Regra Central
 
-Na V0, transaction type deve ser pequeno e estável.
+Transaction type é pequeno e estável.
 
-O domínio deve começar com:
+O domínio tem:
 
 - `INCOME`;
 - `EXPENSE`;
 - `TRANSFER`;
 - `ADJUSTMENT`.
 
-Novos tipos só devem ser adicionados quando houver regra de negócio clara para eles.
+Novos tipos só entram quando houver regra de negócio clara para eles.

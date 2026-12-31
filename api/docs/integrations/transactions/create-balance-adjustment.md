@@ -33,7 +33,7 @@ Content-Type: application/json
 | Campo                | Tipo           | Obrigatório | Descrição                                                                                         |
 | -------------------- | -------------- | ----------- | ------------------------------------------------------------------------------------------------- |
 | `accountId`          | `string (uuid)` | Sim        | ID de uma account ativa do usuário autenticado.                                                   |
-| `targetBalanceCents` | `integer`      | Sim         | Saldo real/desejado da account em centavos. Aceita valores negativos, `0` ou positivos.           |
+| `targetBalanceCents` | `integer`      | Sim         | Saldo real/desejado da account em centavos. Aceita valores negativos, `0` ou positivos (dentro da faixa de inteiro seguro). |
 | `date`               | `DateOnly`     | Sim         | Data financeira no formato `YYYY-MM-DD` (enviada pelo frontend no fuso local do usuário).         |
 | `description`        | `string \| null` | Não       | Motivo opcional (máx. 500 caracteres). Quando omitido, `null` ou vazio, usa `"Reajuste de saldo"`. |
 
@@ -74,7 +74,7 @@ Retorna o mesmo modelo de transaction (`TransactionResponseDto`) de `POST /trans
 ## Erros Esperados
 
 - `VALIDATION_ERROR` (`400`)
-- `INVALID_TRANSACTION` (`400`)
+- `INVALID_TRANSACTION` (`400`): inclui diferença acima de `100000000000` centavos (R$ 1 bilhão)
 - `TRANSACTION_CATEGORY_UNAVAILABLE` (`400`)
 - `TRANSACTION_ACCOUNT_UNAVAILABLE` (`409`)
 - `BALANCE_ADJUSTMENT_NO_DIFFERENCE` (`409`)

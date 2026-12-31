@@ -55,7 +55,7 @@ Rotas mutáveis (`POST`, `PATCH` e `DELETE`) passam pela validação de origem (
    - Após qualquer criação, edição, exclusão ou cópia de orçamento — **e também** após criar, editar, efetivar ou excluir transações ou contas — invalide/recarregue `GET /budgets?yearMonth=...` (ex.: `queryClient.invalidateQueries({ queryKey: ['budgets', yearMonth] })`).
 5. **Subcategorias orçadas sem orçamento na Categoria Pai:** aparecem diretamente no nível raiz de `items[]` com `category.parent` preenchido e `subcategories: []`. Use `category.parent.displayName` para exibir o breadcrumb (ex.: `Moradia > Energia`) sem criar cards pai artificiais.
 6. **Categorias arquivadas (`category.isArchived === true`):** permanecem visíveis em `GET /budgets` com consumo preservado, mas devem ser exibidas como **somente leitura** (desabilitar edição de `limitCents`; permitir apenas `DELETE /budgets/:id`).
-7. **Integração com `categories`:** ao arquivar, excluir ou mesclar categorias na tela de Categorias, trate os novos códigos `409` (`CATEGORY_HAS_BUDGETS`, `CATEGORY_MERGE_BUDGET_CONFLICT`, `CATEGORY_MERGE_BUDGET_LIMIT_EXCEEDED`, `CATEGORY_MOVE_BUDGET_LIMIT_EXCEEDED`) descritos em [Error contract](../errors.md#categories).
+7. **Integração com `categories`:** ao arquivar, excluir ou mesclar categorias na tela de Categorias, trate os códigos `409` (`CATEGORY_HAS_BUDGETS`, `CATEGORY_MERGE_BUDGET_CONFLICT`, `CATEGORY_MERGE_BUDGET_LIMIT_EXCEEDED`, `CATEGORY_MOVE_BUDGET_LIMIT_EXCEEDED`) descritos em [Error contract](../errors.md#categories).
 
 ## Dicas de UX para Meses Passados (`periodType === 'PAST'`)
 
@@ -64,7 +64,7 @@ Rotas mutáveis (`POST`, `PATCH` e `DELETE`) passam pela validação de origem (
   - exiba um indicador visual de *"Mês encerrado"* quando `periodType === 'PAST'`;
   - oculte ou bloqueie edição rápida por padrão atrás de um toggle explícito (*"Desbloquear edição retroativa"*) ou modal de confirmação antes de enviar `POST` / `PATCH` / `DELETE`.
 
-## Transparência sobre `CREDIT_CARD` e `TRANSFER` `PENDING` na V1
+## Transparência sobre `CREDIT_CARD` e `TRANSFER` `PENDING`
 
-- Compras `EXPENSE` em contas `CREDIT_CARD` consomem o orçamento da categoria (`spentEffectiveCents`, `committedPendingCents`, `remainingCents`), porém contas `CREDIT_CARD` não entram em `operationalBalanceCents` nem em `pendingExpensesCents` na V1.
-- `pendingExpensesCents` e `pendingIncomeCents` consideram apenas transações `EXPENSE` e `INCOME` com `status = 'PENDING'` em contas operacionais ativas (`BANK` e `CASH` com `includeInTotal = true`), excluindo `TRANSFER` e `ADJUSTMENT` na V1.
+- Compras `EXPENSE` em contas `CREDIT_CARD` consomem o orçamento da categoria (`spentEffectiveCents`, `committedPendingCents`, `remainingCents`), porém contas `CREDIT_CARD` não entram em `operationalBalanceCents` nem em `pendingExpensesCents`.
+- `pendingExpensesCents` e `pendingIncomeCents` consideram apenas transações `EXPENSE` e `INCOME` com `status = 'PENDING'` em contas operacionais ativas (`BANK` e `CASH` com `includeInTotal = true`), excluindo `TRANSFER` e `ADJUSTMENT`.

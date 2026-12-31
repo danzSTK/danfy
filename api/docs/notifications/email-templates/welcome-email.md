@@ -18,7 +18,7 @@ source: api/email-templates/welcome-email/v1/template.html
 | Versão ativa  | `1`                                                  |
 | Tipo          | `WELCOME`                                            |
 | Categoria     | transacional                                         |
-| Trigger       | `user.created`                                       |
+| Trigger       | `user.created` (status diferente de `PENDING_EMAIL_VERIFICATION`) ou `user.email.verified` |
 | Fila/job      | `notifications.email` / `send-email-message`         |
 | Fonte HTML    | `api/email-templates/welcome-email/v1/template.html` |
 | Mapping Brevo | `BREVO_TEMPLATE_WELCOME_EMAIL_V1_ID`                 |
@@ -27,8 +27,11 @@ O valor do mapping pertence ao ambiente e não faz parte deste contrato.
 
 ## Finalidade
 
-Enviar boas-vindas após a criação de uma conta ativa e orientar o primeiro
-acesso ao painel Danfy.
+Enviar boas-vindas quando a conta fica disponível e orientar o primeiro acesso ao
+painel Danfy. Conta criada pendente de verificação de e-mail não recebe o e-mail
+na criação (recebe o de verificação); ele é enviado quando o e-mail é confirmado
+(`user.email.verified`). As demais contas recebem na própria criação
+(`user.created`).
 
 ## Idempotência
 
@@ -36,7 +39,9 @@ acesso ao painel Danfy.
 email:welcome:user:<userId>
 ```
 
-Reprocessar `user.created` recupera a mesma intenção e preserva sua versão.
+Reprocessar `user.created` ou `user.email.verified` recupera a mesma intenção e
+preserva sua versão. A chave é por usuário, então os dois eventos nunca produzem
+dois e-mails de boas-vindas.
 
 ## Parâmetros V1
 

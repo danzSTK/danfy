@@ -2,7 +2,7 @@
 area: categories
 type: reference
 status: current
-last_reviewed: 2026-12-08
+last_reviewed: 2026-12-31
 related:
   - ../README.md
   - ../flows/list-and-filter-categories.md
@@ -18,7 +18,9 @@ related:
 
 | Rota | Guard | Parâmetros de URL | Observação |
 | --- | --- | --- | --- |
-| `/categories` | `PrivateRoute` | `type=INCOME` (omitido para `EXPENSE`), `create=EXPENSE\|INCOME` (transitório, limpo com `replace: true`) | Título `Danfy \| Categorias` |
+| `/categories` | `PrivateRoute` | `type=INCOME` (omitido para `EXPENSE`), `create=EXPENSE\|INCOME` (transitório, limpo com `replace: true`; a aba passa a refletir o tipo da intenção) | Título `Danfy \| Categorias` |
+
+Valores padrão da listagem (`category.constants.ts`): `CATEGORY_DEFAULT_PAGE = 1`, `CATEGORY_DEFAULT_LIMIT = 20`, `CATEGORY_PAGE_SIZE_OPTIONS = [10, 20, 50, 100]` e `CATEGORY_SEARCH_DEBOUNCE_MS = 300`. `page` e `limit` são estado local de `CategoriesPage`, não parâmetros de URL.
 
 ## Contratos Principais (`src/features/categories/types/category.types.ts`)
 
@@ -59,7 +61,7 @@ related:
 | `CATEGORY_PARENT_TYPE_MISMATCH` | `correct-fields` | `ApiErrorAlert` (`CategoryFormSheet`) |
 | `CATEGORY_HIERARCHY_DEPTH_EXCEEDED` | `correct-fields` | `ApiErrorAlert` (`CategoryFormSheet`) |
 | `CATEGORY_INVALID_MERGE` | `choose-target` | `ApiErrorAlert` no dialog de merge |
-| `CATEGORY_NAME_ALREADY_EXISTS` | `correct-fields` | `ApiErrorAlert` em `CategoryFormSheet` ou `showApiErrorToast` em `Tornar principal` |
+| `CATEGORY_NAME_ALREADY_EXISTS` | `correct-fields` | `ApiErrorAlert` em `CategoryFormSheet`; `showApiErrorToast` em `Tornar principal` (`categories.update`) e em `Restaurar` (`categories.unarchive`) |
 | `CATEGORY_UPDATE_EMPTY` | `correct-fields` | `ApiErrorAlert` em `CategoryFormSheet` |
 | `INVALID_CATEGORY` | `correct-fields` | `ApiErrorAlert` em `CategoryFormSheet` |
 | `TECHNICAL_CATEGORY_CANNOT_BE_CREATED` | `correct-fields` | `ApiErrorAlert` em `CategoryFormSheet` |
@@ -84,8 +86,10 @@ Contextos registrados em `resolveApiError.ts`: `categories.list`, `categories.me
 - `../api/docs/integrations/categories/delete-category.md`
 - `../api/docs/integrations/categories/delete-category-with-merge.md`
 - `../api/docs/integrations/errors.md`
+- `../api/docs/integrations/budgets/README.md` (códigos de orçamento nas operações de categoria)
 
 ## Gaps e Símbolos Não Utilizados Observados no Código
 
 1. **Símbolos exportados sem consumidor ativo na UI:** `useCategory`, `categoryMergeTargetParams` (`api/queries.ts`), `CATEGORY_ROUTES` (`category.constants.ts`) e contexto `'categories.metadata'` (`resolveApiError.ts`).
 2. **Tipo `INVESTMENT`:** presente nos tipos de domínio (`ManageableCategoryType`), porém sem aba dedicada na interface `/categories`.
+3. **Primeira página de até 100 raízes nos seletores:** `CategoryFormSheet` (candidatas a Pai), `CategoryDeleteDialogs` (destinos de merge), `BudgetFormSheet`, `TransactionsPage` e `FiscalNotesRoutePage` chamam `useCategories` com `page: 1` e `limit: 100`, sem buscar páginas seguintes; o contrato aceita no máximo `100` raízes por página (`../api/docs/integrations/categories/list-categories.md`).

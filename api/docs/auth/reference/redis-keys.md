@@ -7,6 +7,7 @@ related:
   - ../decisions/stateful-refresh-token-in-redis.md
   - ../decisions/refresh-token-replay-detection.md
   - ../change-password/redis-keys.md
+  - ../email-verification/redis-keys.md
 ---
 
 # Redis Keys Auth
@@ -19,6 +20,10 @@ related:
 | `auth:sessions:{userId}`                         | set        | Índice legado de JTIs de refresh (`DB-COMPAT-007`); somente leitura/limpeza durante rollout/rollback, nunca muda de tipo               |
 | `auth:blacklist:{jti}`                           | string     | Blacklist pontual de access token                                                                                                      |
 | `auth:google-oauth-state:{flow}:{state}`         | string     | `state` OAuth Google (`login`/`link`): `code_verifier` PKCE, hash do nonce de navegador e `userId` (vínculo); TTL de 10 min, uso único |
+| `auth:email-verification:{userId}:manual-resends` | sorted set | Reenvios manuais de verificação confirmados na janela móvel de 24 horas                                                               |
+| `auth:email-verification:{userId}:cooldown`      | string     | Fim do cooldown do reenvio de verificação                                                                                              |
+| `auth:email-verification:{userId}:last-send`     | string     | Último envio lógico de verificação (JSON)                                                                                              |
+| `auth:email-verification:{userId}:pending`       | string     | Barreira curta de mutação do reenvio de verificação                                                                                    |
 | `auth:password-change:{userId}:failures`         | sorted set | Falhas de senha atual na janela de 15 minutos                                                                                          |
 | `auth:password-change:{userId}:block`            | string     | Instante em milissegundos do fim do bloqueio ativo                                                                                     |
 | `auth:password-change:{userId}:block-recurrence` | string     | Início do bloqueio anterior na janela de reincidência                                                                                  |
@@ -60,10 +65,14 @@ Ver [Detecção de replay](../decisions/refresh-token-replay-detection.md).
 `nonce` correspondente nunca é gravado no Redis, só seu SHA-256. Ver
 [State e PKCE do OAuth Google](../decisions/google-link-state-in-redis.md).
 
+Conteúdo, TTLs e invariantes das chaves `auth:email-verification:*` estão em
+[Chaves Redis do reenvio de verificação](../email-verification/redis-keys.md); nelas o
+`userId` também aparece entre chaves literais (hash tag).
+
 Nos nomes reais das seis chaves de estado, o `userId` aparece entre chaves
 literais (`{...}`) como hash tag de Redis Cluster. A ausência de `initialized`
 obriga a reconstrução por `password_change_events`; ela nunca é interpretada
-como autorização. Todas as chaves possuem TTL derivado da janela que representam.
+como autorização. Todas as chaves da alteração de senha possuem TTL derivado da janela que representam.
 
-Conteúdo, TTLs e invariantes das chaves estão detalhados em
+Conteúdo, TTLs e invariantes das chaves `auth:password-change:*` estão detalhados em
 [Chaves Redis da alteração de senha](../change-password/redis-keys.md).

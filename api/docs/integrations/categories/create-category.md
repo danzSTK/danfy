@@ -43,11 +43,11 @@ POST /categories
 | Campo | Tipo | Obrigatório | Observação |
 | --- | --- | :---: | --- |
 | `parentId` | `string \| null` | não | UUID da categoria pai raiz e ativa. Se omitido ou `null`, cria categoria raiz. |
-| `displayName` | `string` | sim | Nome exibido ao usuário. |
+| `displayName` | `string` | sim | Nome exibido ao usuário, com 1 a 255 caracteres (espaços nas pontas são removidos). Precisa conter ao menos uma letra, senão retorna `400 INVALID_CATEGORY`. |
 | `type` | `INCOME \| EXPENSE \| INVESTMENT` | condicional | Obrigatório para categoria raiz. Opcional quando `parentId` é informado (herda `parent.type`; se enviado e divergir, retorna `409 CATEGORY_PARENT_TYPE_MISMATCH`). `TRANSFER` e `ADJUSTMENT` são reservados ao backend. |
-| `description` | `string \| null` | não | Descrição opcional. |
-| `colorToken` | `string \| null` | não | Token oficial de cor; veja `GET /categories/metadata`. Quando omitido em subcategoria, persiste e retorna `null` (herança visual no frontend). |
-| `iconKey` | `string \| null` | não | Token oficial de ícone; veja `GET /categories/metadata`. Quando omitido em subcategoria, persiste e retorna `null` (herança visual no frontend). |
+| `description` | `string \| null` | não | Descrição opcional, com até 1000 caracteres. |
+| `colorToken` | `string \| null` | não | Token oficial de cor; veja `GET /categories/metadata`. Quando omitido (em raiz ou subcategoria), persiste e retorna `null` (herança visual no frontend). |
+| `iconKey` | `string \| null` | não | Token oficial de ícone; veja `GET /categories/metadata`. Quando omitido (em raiz ou subcategoria), persiste e retorna `null` (herança visual no frontend). |
 | `includeInReports` | `boolean` | não | Default `true` para raiz; quando omitido em subcategoria, herda `parent.includeInReports`. |
 | `sortOrder` | `number` | não | Default `0`; inteiro entre `0` e `2147483647` (máximo da coluna `integer` do PostgreSQL). Acima disso retorna `400 VALIDATION_ERROR`. |
 
@@ -94,7 +94,7 @@ Retorna `CategoryResponseDto` (`object: "category.item"`, `201 Created`).
 | Status | Código / Quando |
 | ---: | --- |
 | `201` | Categoria ou subcategoria criada. |
-| `400` | Body inválido, `type` ausente para categoria raiz ou tipo técnico enviado (`TECHNICAL_CATEGORY_CANNOT_BE_CREATED`). |
+| `400` | `VALIDATION_ERROR` — body inválido, campo fora do contrato, `type` ausente para categoria raiz ou `type` técnico (`TRANSFER`/`ADJUSTMENT`). `INVALID_CATEGORY` — `displayName` sem nenhuma letra. |
 | `401` | Sessão ausente ou inválida. |
 | `404` | `CATEGORY_PARENT_NOT_FOUND` — `parentId` não encontrado, de outro usuário ou sistêmico/técnico. |
 | `409` | `CATEGORY_PARENT_ARCHIVED` — categoria pai arquivada. |

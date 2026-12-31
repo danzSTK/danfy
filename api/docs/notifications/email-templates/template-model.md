@@ -27,26 +27,27 @@ Brevo.
 
 ## Fontes Do Contrato
 
-| Artefato                                      | Responsabilidade                                   |
-| --------------------------------------------- | -------------------------------------------------- |
-| `email-template.contract.ts`                  | chaves, versões e tipos TypeScript                 |
-| `email-template-contract.registry.ts`         | schemas Zod e validação runtime                    |
-| `api/email-templates/<key>/vN/template.html`  | HTML puro da versão                                |
-| `api/docs/notifications/email-templates/<key>.md` | finalidade, origem e segurança                     |
-| configuração de mail                          | mapping da referência lógica para o provider ativo |
+| Artefato                                      | Responsabilidade                                                                         |
+| --------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `email-template.contract.ts`                  | chaves, versões, versão ativa, parâmetros sensíveis e tipos TypeScript                   |
+| `email-template-contract.registry.ts`         | schemas Zod e validação runtime                                                          |
+| `api/email-templates/<key>/vN/template.html`  | HTML puro da versão                                                                      |
+| `api/docs/notifications/email-templates/<key>.md` | finalidade, origem e segurança                                                       |
+| `mail.config.ts`                              | mapping `<key>:v<N>` para o ID do provider ativo, lido de `BREVO_TEMPLATE_*_ID`          |
 
 Os quatro primeiros artefatos devem mudar juntos. O ID externo fica somente na
 configuração da infraestrutura.
 
 ## Ciclo De Vida
 
-1. Registrar chave, versão, tipo e schema.
+1. Registrar chave, versão, tipo da mensagem (`EmailMessageType`) e schema.
 2. Criar o HTML no diretório versionado.
 3. Executar `npm run email-templates:validate` a partir de `api/`.
 4. Documentar parâmetros, origem, sensibilidade e idempotência.
 5. Publicar a versão no provider pelo processo operacional vigente.
-6. Configurar o ID retornado na variável de ambiente da mesma versão.
-7. Ativar a versão para novas intenções.
+6. Configurar o ID retornado na variável de ambiente da mesma versão
+   (`BREVO_TEMPLATE_<CHAVE>_V<VERSÃO>_ID`, mapeada em `mail.config.ts`).
+7. Ativar a versão para novas intenções em `ActiveEmailTemplateVersion`.
 
 Uma versão publicada é imutável. Alterações de conteúdo entregue, assunto,
 semântica ou placeholders exigem `vN+1` e novo mapping. Intenções persistidas
@@ -57,16 +58,19 @@ continuam usando sua versão original.
 A criação da intenção valida os parâmetros antes do `INSERT`. O worker repete a
 validação depois de carregar o JSONB e antes do provider.
 
-O validador de fontes exige:
+O validador de fontes (`npm run email-templates:validate`) exige:
 
 - contrato para todo HTML e HTML para todo contrato;
 - igualdade entre placeholders `params.*` e parâmetros declarados;
-- doctype, `lang="pt-BR"`, título e preheader;
+- doctype, `lang="pt-BR"`, título e preheader oculto (`display:none`);
 - tabelas de apresentação e texto alternativo nas imagens;
+- imagens com origem `https` e links `https` ou placeholder `{{ params.<nome> }}`;
+- somente expressões `{{ params.<nome> }}` (sem filtros nem chaves triplas);
 - ausência de `script`, `form` e `iframe`.
 
-Falha de contrato ou mapping é permanente para a intenção. Falha temporária do
-provider continua retentável.
+Falha de contrato (`EMAIL_TEMPLATE_UNKNOWN`, `EMAIL_TEMPLATE_VERSION_UNSUPPORTED`,
+`EMAIL_TEMPLATE_PARAMS_INVALID`) ou de mapping (`MAIL_TEMPLATE_MAPPING_MISSING`) é
+permanente para a intenção. Falha temporária do provider continua retentável.
 
 ## Persistência
 
@@ -94,7 +98,7 @@ O banco não guarda HTML nem ID externo do template.
   letras Unicode separadas por espaço, hífen ou apóstrofo, sem `http`, `https` ou
   `www` (`USER_FIRST_NAME_REGEX`; ver
   [invariantes de users](../../users/reference/invariants.md)). O schema do contrato
-  rejeita qualquer outro valor com `PARAMS_INVALID`. Para dados legados fora da
+  rejeita qualquer outro valor com `EMAIL_TEMPLATE_PARAMS_INVALID`. Para dados legados fora da
   regra, os use cases montam a saudação neutra `cliente` e não definem nome de
   destinatário, em vez de falhar o envio.
 - A allowlist é estrita só na criação. No envio, `parseForDelivery` relê
@@ -108,6 +112,6 @@ O banco não guarda HTML nem ID externo do template.
   chaves triplas), e a allowlist de `first_name` impede marcação e URLs por construção.
 
 `email-verification:v1` declara `verification_url` como parâmetro sensível: o valor
-é persistido como envelope AES-256-GCM (com a escrita cifrada habilitada) e
-descartado ao entrar em estado terminal. Detalhes em
+é sempre persistido como envelope AES-256-GCM e descartado ao entrar em estado
+terminal. Detalhes em
 [Email Verification](./email-verification.md#segurança).

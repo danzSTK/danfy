@@ -22,19 +22,23 @@ Cada usuário pode manter no máximo `10` sessões simultâneas (`AUTH_CONSTANTS
 
 ## GET /auth/sessions
 
-Retorna no máximo `10` sessões ativas válidas com metadata:
+Exige o cookie `refreshToken` válido além do access token: o `jti` dele define `isCurrent`. Refresh token ausente, inválido ou expirado responde `401 INVALID_REFRESH_TOKEN`.
+
+Retorna no máximo `10` sessões ativas válidas (entradas do índice sem sessão correspondente são ignoradas e removidas) com metadata:
 
 - `jti`;
 - `isCurrent`;
-- browser;
-- sistema operacional;
-- dispositivo;
-- IP;
-- localização;
+- `browser`;
+- `os` (sistema operacional);
+- `device`;
+- `ip`;
+- `location`;
 - `loginAt`.
 
 ## DELETE /auth/sessions/:jti
 
-Revoga uma sessão específica (removendo-a do índice `v2` e do índice legado durante a janela `DB-COMPAT-007`).
+Revoga uma sessão específica (removendo-a do índice `v2` e do índice legado durante a janela `DB-COMPAT-007`, e a família correspondente). Responde `204`.
 
-Se o `jti` não existir para o usuário, retorna `404 Not Found`.
+Se o `jti` não existir para o usuário, retorna `404 SESSION_NOT_FOUND`.
+
+Ambas as rotas ficam disponíveis para conta `PENDING_EMAIL_VERIFICATION`.

@@ -87,9 +87,14 @@ andamento, nenhuma leitura pode usar uma projeção anterior como se fosse atual
 | `auth:password-change:cost:ip:<fingerprint>`      | STRING contador | quantidade de requisições | 60 s | Limitar custo agregado por IP  |
 | `auth:password-change:cost:session:<fingerprint>` | STRING contador | quantidade de requisições | 60 s | Limitar custo por access token |
 
-Os fingerprints são `HMAC-SHA256` codificados em base64url. HMAC não é
-criptografia reversível: ele oculta os valores originais no keyspace e, no caso
-do IP, impede comparação por dicionário sem o segredo configurado.
+Os limites são de 30 requisições por IP e 6 por access token em cada janela de
+60 segundos; a contagem acima do limite produz
+`PASSWORD_CHANGE_COST_LIMITED`.
+
+Os fingerprints são `HMAC-SHA256` codificados em base64url, calculados com o
+segredo `PASSWORD_CHANGE_RATE_LIMIT_HMAC_SECRET`. HMAC não é criptografia
+reversível: ele oculta os valores originais no keyspace e, no caso do IP,
+impede comparação por dicionário sem o segredo configurado.
 
 O identificador usado no limite chamado de “sessão” é atualmente o JTI do
 access token. Portanto, o limite é por access token, não por uma sessão estável

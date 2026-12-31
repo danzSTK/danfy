@@ -21,7 +21,7 @@ Mapeie a superficie de ataque tocada pelo diff e aplique os modulos corresponden
 
 ### 1. Identidade, Guards Globais, Multi-Tenancy e CSRF
 Leia `references/auth-tenant-csrf.md` sempre que o diff tocar controllers, guards, decorators, autenticacao, sessoes, OAuth ou acesso a recursos de usuario:
-- audite **todo** uso novo ou alterado de `@Public()`, `@SkipOriginCheck()`, `@AllowPendingEmailVerification()` e `@SkipThrottle()`;
+- audite **todo** uso novo ou alterado de `@IsPublic()`, `@SkipOriginCheck()`, `@AllowPendingEmailVerification()` e `@SkipThrottle()`;
 - rastreie fluxos de **BOLA / IDOR direto e indireto** (`userId` deve vir de `@CurrentUser()`, e todo recurso referenciado como `accountId`, `destinationAccountId`, `categoryId`, `assetId` ou `templateId` customizado deve validar ownership na mesma operacao/transacao);
 - verifique protecao de recursos institucionais/de sistema contra mutacao por usuarios comuns;
 - valide cookies `HttpOnly`/`Secure`/`SameSite`, rotacao de refresh token, `credential_version`, `state` OAuth e `OriginGuard` (CSRF).

@@ -1,3 +1,11 @@
+---
+area: tests
+type: reference
+status: current
+related:
+  - ./README.md
+---
+
 # `google-oauth-state-redis.integration-spec.ts`
 
 ## Classificação e objetivo
@@ -36,8 +44,7 @@
 | Docker      | versão disponível no host/runner | daemon local ou CI            | sim         |
 
 Não usa rede externa além do download inicial da imagem, credenciais reais ou
-portas fixas. Dependência já existente no job de integração; nenhuma mudança de
-pipeline foi necessária.
+portas fixas. O job `Integration tests` fornece o Docker necessário.
 
 ## Isolamento e cleanup
 

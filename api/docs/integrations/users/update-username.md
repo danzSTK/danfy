@@ -30,7 +30,7 @@ Use o cookie HttpOnly `accessToken` e envie a request com credenciais. Não envi
 | ---------- | -------- | ----------: | --------------------------------------------- |
 | `username` | `string` |         sim | 3 a 50 caracteres; letras, números, `_` e `-` |
 
-O backend remove espaços externos e converte para lowercase antes de validar e persistir.
+O backend remove espaços externos e converte para lowercase antes de validar e persistir. Se o valor normalizado for igual ao username atual, o `200` retorna o perfil sem alteração.
 
 ## Resposta `200`
 
@@ -45,6 +45,7 @@ Retorna o perfil completo atualizado:
   "lastName": "Silva",
   "avatarUrl": "https://assets.example.com/users/550e8400-e29b-41d4-a716-446655440000/avatars/avatar-id.webp",
   "status": "ACTIVE",
+  "timezone": "America/Sao_Paulo",
   "lastChangelogSeenAt": null,
   "providers": [],
   "createdAt": "2026-06-01T10:00:00.000Z",
@@ -52,7 +53,7 @@ Retorna o perfil completo atualizado:
 }
 ```
 
-`avatarUrl` pode ser `null` quando o usuário não tiver avatar pronto.
+O shape é o mesmo de [`GET /users/me`](../auth/get-me.md). `avatarUrl` pode ser `null` quando o usuário não tiver avatar pronto.
 
 ## Erros
 
@@ -61,6 +62,7 @@ Retorna o perfil completo atualizado:
 |  `400` | `VALIDATION_ERROR`        | Body enviado falha na validação do DTO |
 |  `400` | `INVALID_USERNAME_FORMAT` | Username viola regra do domínio        |
 |  `401` | `UNAUTHORIZED`            | Sessão ausente ou inválida             |
+|  `403` | `EMAIL_VERIFICATION_REQUIRED` | Usuário ainda está em `PENDING_EMAIL_VERIFICATION` |
 |  `404` | `USER_NOT_FOUND`          | Usuário autenticado não existe mais    |
 |  `409` | `USERNAME_ALREADY_EXISTS` | Username já pertence a outro usuário   |
 |  `429` | `TOO_MANY_REQUESTS`       | Limite de tentativas excedido          |

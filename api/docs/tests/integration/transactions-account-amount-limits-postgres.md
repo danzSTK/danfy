@@ -1,3 +1,11 @@
+---
+area: tests
+type: reference
+status: current
+related:
+  - ./README.md
+---
+
 # `transactions-account-amount-limits-postgres.integration-spec.ts`
 
 ## Classificação e objetivo
@@ -5,7 +13,7 @@
 - Arquivo: `api/test/transactions-account-amount-limits-postgres.integration-spec.ts`
 - Categoria: integração
 - Objetivo: provar em PostgreSQL 16 real a invariante de volume por account da issue #188 (`initial_balance_cents + SUM(amount_cents) <= Number.MAX_SAFE_INTEGER`), a serialização pelo lock da account e o erro tipado das leituras agregadas.
-- Fora de escopo: camada HTTP NestJS (mapeamento `422` coberto em `app-exception.filter.spec.ts`), Redis, BullMQ, provedores externos e `budgets`.
+- Fora de escopo: camada HTTP NestJS (mapeamento `422` coberto em `app-exception.filter.spec.ts`), Redis, BullMQ, provedores externos e os use cases de `budgets` (só o repositório de consulta de saldo operacional participa do cenário de overflow agregado).
 
 ## Comportamentos comprovados
 
@@ -17,11 +25,12 @@
 - em conta legada acima do volume seguro, editar descrição, reduzir valores e reduzir um lançamento legado ao teto continuam funcionando, enquanto aumentar volta a ser rejeitado;
 - `ConfirmTransactionUseCase` sem patch nunca consulta o volume e confirma uma conta no limite; confirmar com patch que move o lançamento para conta cheia é rejeitado sem alterar a linha;
 - `CreateBalanceAdjustmentUseCase` rejeita ajuste acima da folga de volume e aceita o que cabe;
-- `AccountBalanceRepository.getSummaries`/`getUserSummary` e `TransactionRepository.list` (resumo) lançam `AggregateAmountOutOfRangeError`, não `Error` genérico, quando dados legados passam da faixa segura.
+- `AccountBalanceRepository.getSummaries`/`getUserSummary` e `TransactionRepository.list` (resumo) lançam `AggregateAmountOutOfRangeError`, não `Error` genérico, quando dados legados passam da faixa segura;
+- somas acima de `2^63 - 1` evitam o overflow `22003` de `bigint` do PostgreSQL e também resultam em `AggregateAmountOutOfRangeError` (inclusive em `BudgetOverviewQueryRepository.getOperationalCashSnapshot`); agregações numéricas dentro da faixa segura voltam como centavos inteiros exatos (escala 0).
 
 ## Composição
 
-- Componentes reais: PostgreSQL 16, todas as migrations, repositórios TypeORM de accounts/categories/transactions, `AccountBalanceRepository`, adapters de lock e consulta de saldo, `TransactionReferenceValidator`, `AccountVolumeLimitService` e os quatro use cases.
+- Componentes reais: PostgreSQL 16, todas as migrations, repositórios TypeORM de accounts/categories/transactions, `AccountBalanceRepository`, adapters de lock e consulta de saldo, `TransactionReferenceValidator`, `AccountVolumeLimitService`, `BudgetOverviewQueryRepository` e os quatro use cases.
 - Componentes mockados: `FiscalNoteTransactionLifecyclePort` (sempre sem nota fiscal ativa). Volume legado é semeado por `INSERT` direto, pois DTO e domínio impedem criá-lo pela aplicação.
 
 ## Dependências de execução
@@ -50,7 +59,7 @@ npm run test:integration -- transactions-account-amount-limits-postgres.integrat
 npm run test:integration
 ```
 
-- Job de CI: `Integration tests` (Docker disponível; nenhuma mudança de pipeline).
+- Job de CI: `Integration tests` (Docker disponível).
 - Falhas de ambiente conhecidas: “Could not find a working container runtime strategy” indica Docker indisponível no host local.
 
 ## Quando atualizar

@@ -2,7 +2,7 @@
 area: budgets
 type: flow
 status: current
-last_reviewed: 2026-12-09
+last_reviewed: 2026-12-31
 related:
   - ../README.md
   - ../concepts/budget-model-and-safe-to-spend.md
@@ -41,8 +41,8 @@ flowchart LR
 ```
 
 1. `BudgetsPage` lê `searchParams.get('month')` e valida com `isValidYearMonthString` (`/^[1-9]\d{3}-(0[1-9]|1[0-2])$/`).
-2. Quando ausente ou inválido, chama `useBudgetsOverview(undefined)` (`GET /budgets`), garantindo que o mês corrente respeite `users.timezone` no backend sem risco de virada incorreta de fuso no navegador.
-3. Ao navegar entre meses pelo `MonthYearPicker` padrão Danfy, `handleYearMonthChange` atualiza `?month=YYYY-MM` na URL e reseta `isPastEditingUnlocked`, `expandedOverrides` e `statusFilter` para `'ALL'`.
+2. Quando ausente ou inválido, chama `useBudgetsOverview(undefined)` (`GET /budgets`), garantindo que o mês corrente respeite `users.timezone` no backend sem risco de virada incorreta de fuso no navegador. Até a primeira resposta chegar, o seletor usa o mês local apenas como rótulo provisório; depois disso, a competência ativa é sempre `overview.yearMonth`.
+3. Ao navegar entre meses pelo `MonthYearPicker` padrão Danfy ou pelos botões `Mês anterior` / `Próximo mês`, `handleYearMonthChange` adiciona uma entrada no histórico do navegador com `?month=YYYY-MM` (`replace: false`) e reseta `isPastEditingUnlocked`; um efeito sobre `activeYearMonth` também reseta `expandedOverrides` e `statusFilter` para `'ALL'` (`sortBy` é preservado).
 4. Com o overview carregado, a tela renderiza:
    - `BudgetSummaryHero` discriminado por `summary.object` (`current` / `past` / `future`) — exibido **mesmo quando `items.length === 0`**, porque saldo operacional, contas pendentes e receitas previstas existem independentemente de haver envelopes configurados.
    - Pills de filtro por status (`Todos`, `Estourado`, `Atenção`, `No ritmo`, `Limite atingido`) em faixa horizontal rolável no mobile com contadores calculados sobre pais e subcategorias (`countBudgetsByStatus`), além do seletor de ordenação (`Urgência (Pacing)`, `Ordem das categorias`, `Maior consumo`).
@@ -51,24 +51,24 @@ flowchart LR
 ## Fluxo — Trava Suave em Mês Encerrado (`PAST`)
 
 1. Quando `overview.periodType === 'PAST'`, `BudgetsPage` exibe o badge `Mês encerrado` e o banner `past-period-banner` informando que a edição está bloqueada para proteger o histórico.
-2. Enquanto `isPastEditingUnlocked === false` (`isEditingLocked === true`), as ações `Copiar mês` (no menu overflow `ResponsiveActionMenu`), `Novo orçamento`, `Criar primeiro orçamento`, `Copiar do mês anterior` e as ações mutáveis do menu do card (`ResponsiveActionMenu`: `Editar limite`, `Adicionar sub-limite`, `Excluir orçamento`) permanecem desabilitadas; apenas `Ver lançamentos` segue habilitado.
+2. Enquanto `isPastEditingUnlocked === false` (`isEditingLocked === true`), as ações `Copiar mês` (no menu overflow `ResponsiveActionMenu`), `Novo orçamento`, `Criar primeiro orçamento`, `Copiar do mês anterior`, o atalho `+ Sub-limite` (que deixa de ser exibido) e as ações mutáveis do menu do card (`ResponsiveActionMenu`: `Editar limite`, `Adicionar sub-limite`, `Excluir orçamento`) permanecem desabilitadas; apenas `Ver lançamentos` segue habilitado.
 3. Clicar em **Desbloquear edição retroativa** libera temporariamente todas as ações na competência visualizada e alterna o banner para o botão **Bloquear edição**.
 4. Qualquer mudança de `activeYearMonth` reativa automaticamente o bloqueio (`isPastEditingUnlocked = false`).
 
 ## Fluxo — Criar e Editar Orçamento (`BudgetFormSheet`)
 
 1. **Abertura:**
-   - **Criar global:** botão `Novo orçamento` (`+` compacto no mobile, ou `Criar primeiro orçamento` no empty state) abre `BudgetFormSheet` com `mode: 'create'`.
+   - **Criar global:** botão `Novo orçamento` da barra de ferramentas da lista (`+` compacto no mobile) ou `Criar primeiro orçamento` no empty state abre `BudgetFormSheet` com `mode: 'create'`. Com a lista visível, o menu `Mais opções de orçamentos` ao lado dele traz `Copiar mês`.
    - **Criar sub-limite:** botão `+ Sub-limite` ou item `Adicionar sub-limite` no menu `ResponsiveActionMenu` de uma Categoria Pai ativa abre `BudgetFormSheet` com `mode: 'create'` e `initialParentCategoryId`, restringindo o `CategoryCombobox` às subcategorias ativas ainda não orçadas daquela Pai.
    - **Editar limite:** item `Editar limite` abre `BudgetFormSheet` com `mode: 'edit'` e `item`. `categoryId` e `yearMonth` aparecem em bloco informativo imutável.
-2. **Carregamento lazy e elegibilidade:** `useCategories({ page: 1, limit: 100, type: 'EXPENSE', search: '', includeArchived: false }, { enabled: isOpen })` carrega somente ao abrir o sheet, filtrando categorias elegíveis (`EXPENSE`, ativas, não sistema, editáveis e visíveis em gestão) e omitindo categorias que já possuem orçamento no mês (`getBudgetedCategoryIds`).
+2. **Carregamento lazy e elegibilidade:** `useCategories({ page: 1, limit: 100, type: 'EXPENSE', search: '', includeArchived: false }, { enabled: isOpen })` carrega somente ao abrir o sheet, filtrando categorias elegíveis (`EXPENSE`, ativas, não sistema, editáveis e visíveis em gestão) e omitindo categorias que já possuem orçamento no mês (`getBudgetedCategoryIds`). Quando a Pai já tem orçamento, suas subcategorias ainda sem orçamento aparecem como itens avulsos `Pai › Filha`. Sem nenhuma categoria selecionável, o sheet mostra a mensagem de que todas já possuem orçamento e desabilita o envio.
 3. **Dica preventiva de teto hierárquico em tempo real (`computeBudgetHierarchyGuidance`):**
    - **Subcategoria cuja Pai possui orçamento no mês:** exibe banner informativo com `Disponível no teto de <Pai>: R$ X (Teto da categoria principal: R$ Y)` e alerta em `state-warning` se o valor digitado exceder o disponível.
    - **Categoria Pai com subcategorias já orçadas no mês:** exibe banner com `Soma das subcategorias neste mês: R$ Z` e alerta em `state-warning` se o valor digitado ficar abaixo dessa soma.
 4. **Submissão e erros:**
-   - Validação cliente via `budgetFormSchema` / `budgetEditSchema` (`limitCents` inteiro positivo, `categoryId` UUID na criação).
+   - Validação cliente via `budgetFormSchema` / `budgetEditSchema` (`limitCents` inteiro positivo até `Number.MAX_SAFE_INTEGER`, `categoryId` UUID na criação).
    - Chama `POST /budgets` (`useCreateBudget`) ou `PATCH /budgets/:id` (`useUpdateBudget`). Em sucesso, invalida `['budgets']` (`exact: false`), exibe toast de confirmação e fecha o sheet.
-   - Em erro (`400`/`409`/`422`), `resolveApiError` formata mensagens PT-BR ricas usando `details` (`availableForChildrenCents`, `parentLimitCents`, `childrenSumCents`, `deficitCents`), exibindo `ApiErrorAlert` inline e aplicando erros de campo via `applyApiFieldErrors`.
+   - Em erro (`400`/`404`/`409`/`422`), `resolveApiError` formata mensagens PT-BR ricas usando `details` (`availableForChildrenCents`, `parentLimitCents`, `childrenSumCents`, `deficitCents`), exibindo `ApiErrorAlert` inline e aplicando erros de campo via `applyApiFieldErrors`.
 
 ## Fluxo — Excluir Orçamento (`BudgetDeleteDialog`)
 
@@ -78,12 +78,13 @@ flowchart LR
 ## Fluxo — Cópia Mensal Idempotente (`CopyBudgetsDialog`)
 
 1. Clicar em **Copiar mês** (ou **Copiar do mês anterior**) abre `CopyBudgetsDialog` com `sourceYearMonth` pré-selecionado para o mês imediatamente anterior (`shiftYearMonthString(targetYearMonth, -1)`) e `targetYearMonth` fixo na competência atual.
-2. O usuário pode escolher qualquer outra competência de origem via `MonthYearPicker`; selecionar o mesmo mês de destino desabilita o envio e exibe alerta inline (e o backend também protege com `BUDGET_COPY_SAME_MONTH`).
+2. O usuário pode escolher qualquer outra competência de origem via `MonthYearPicker`, anterior ou posterior ao destino; selecionar o mesmo mês de destino desabilita o envio e exibe alerta inline (e o backend também protege com `BUDGET_COPY_SAME_MONTH`).
 3. Ao confirmar, `useCopyBudgets` chama `POST /budgets/copy` e invalida `['budgets']` (`exact: false`).
 4. O diálogo transiciona para a visão **Resultado da cópia**, apresentando:
    - 4 contadores: `Copiados` (`copiedCount`), `Já existentes` (`skippedExistingCount`), `Arquivadas` (`skippedArchivedCount`) e `Conflitos` (`skippedConflictCount`).
    - Estado explicativo quando origem não tinha orçamentos (`copiedCount === 0 && skippedCount === 0`).
-   - Lista detalhada de `skipped[]` com categoria, limite original, badge traduzido (`BUDGET_COPY_SKIP_REASON_LABELS` para `ALREADY_EXISTS`, `ARCHIVED_CATEGORY`, `PARENT_LIMIT_EXCEEDED`, `LIMIT_BELOW_SUBCATEGORIES_SUM`) e `message` explicativa.
+   - Lista detalhada de `skipped[]` com categoria, limite original, badge traduzido (`BUDGET_COPY_SKIP_REASON_LABELS` para `ALREADY_EXISTS`, `ARCHIVED_CATEGORY`, `PARENT_LIMIT_EXCEEDED`, `LIMIT_BELOW_SUBCATEGORIES_SUM`) e `message` explicativa vinda do backend.
+   - Botão `Concluir` para fechar o diálogo.
 
 ## Fluxo — Deep Link para Lançamentos (`/transactions`)
 
@@ -111,7 +112,7 @@ Como `TransactionsPage` adota `includeSubcategories=true` por padrão para categ
 | Empty (mês sem orçamentos) | Preserva `BudgetSummaryHero` acima de card vazio explicativo | CTAs **Criar primeiro orçamento** e **Copiar do mês anterior** (ou **Definir limites** no widget da Dashboard) |
 | Empty (filtro sem resultados) | Card vazio *\"Nenhum orçamento com este status.\"* | Botão **Mostrar todos** (`setStatusFilter('ALL')`) |
 | Pending | Botões desabilitados com `Loader2`, fechamento de modal/sheet travado durante envio | Preserva dados preenchidos evitando duplo envio |
-| Success | Invalidação de `['budgets']` (`exact: false`) + toast contextual (exceto cópia com 0 copiados, que mostra o relatório no diálogo) | Recarrega automaticamente Hero, lista e widget |
+| Success | Invalidação de `['budgets']` (`exact: false`) + toast contextual (exceto cópia com 0 copiados, que não dispara toast e mostra apenas o relatório no diálogo) | Recarrega automaticamente Hero, lista e widget |
 | Error | `ApiErrorAlert` inline na página, widget, sheet ou diálogo com copy PT-BR enriquecida por `details` | Botão `Tentar novamente`, correção de campo (`applyApiFieldErrors`) ou escolha de outro destino |
 
 ## Segurança e Privacidade
@@ -124,8 +125,8 @@ Como `TransactionsPage` adota `includeSubcategories=true` por padrão para categ
 
 | Operação | Autenticação | Contrato relevante | Efeito / Cache | Erros e recuperação | Fonte |
 | --- | --- | --- | --- | --- | --- |
-| `GET /budgets` / `GET /budgets?yearMonth=YYYY-MM` | Cookie HttpOnly | `yearMonth?: string` → `BudgetOverviewResponse` | Query `['budgets', 'overview', yearMonth ?? 'current']` (`staleTime: 30_000`) | `INVALID_BUDGET`, erros de rede → `ApiErrorAlert` com retry | `../api/docs/integrations/budgets/get-budgets-overview.md` |
-| `POST /budgets` | Cookie HttpOnly | `CreateBudgetDto` → `BudgetItemResponse` (`201`) | Invalida `['budgets']` (`exact: false`) | `BUDGET_ALREADY_EXISTS`, `BUDGET_CATEGORY_NOT_FOUND`, `BUDGET_CATEGORY_INELIGIBLE`, `BUDGET_CATEGORY_ARCHIVED`, `BUDGET_PARENT_LIMIT_EXCEEDED`, `BUDGET_LIMIT_BELOW_SUBCATEGORIES_SUM`, `VALIDATION_ERROR` | `../api/docs/integrations/budgets/manage-budgets.md` |
-| `PATCH /budgets/:id` | Cookie HttpOnly | `UpdateBudgetDto` → `BudgetItemResponse` (`200`) | Invalida `['budgets']` (`exact: false`) | `BUDGET_NOT_FOUND`, `BUDGET_CATEGORY_ARCHIVED`, `BUDGET_PARENT_LIMIT_EXCEEDED`, `BUDGET_LIMIT_BELOW_SUBCATEGORIES_SUM`, `VALIDATION_ERROR` | `../api/docs/integrations/budgets/manage-budgets.md` |
+| `GET /budgets` / `GET /budgets?yearMonth=YYYY-MM` | Cookie HttpOnly | `yearMonth?: string` → `BudgetOverviewResponse` | Query `['budgets', 'overview', yearMonth ?? 'current']` (`staleTime: 30_000`) | `VALIDATION_ERROR`, `AGGREGATE_AMOUNT_OUT_OF_RANGE` (sem retry automático), erros de rede → `ApiErrorAlert` com `Tentar novamente` | `../api/docs/integrations/budgets/get-budgets-overview.md` |
+| `POST /budgets` | Cookie HttpOnly | `CreateBudgetDto` → `BudgetItemResponse` (`201`) | Invalida `['budgets']` (`exact: false`) | `BUDGET_ALREADY_EXISTS`, `BUDGET_CATEGORY_NOT_FOUND`, `BUDGET_CATEGORY_INELIGIBLE`, `BUDGET_CATEGORY_ARCHIVED`, `BUDGET_PARENT_LIMIT_EXCEEDED`, `BUDGET_LIMIT_BELOW_SUBCATEGORIES_SUM`, `INVALID_BUDGET`, `VALIDATION_ERROR` | `../api/docs/integrations/budgets/manage-budgets.md` |
+| `PATCH /budgets/:id` | Cookie HttpOnly | `UpdateBudgetDto` → `BudgetItemResponse` (`200`) | Invalida `['budgets']` (`exact: false`) | `BUDGET_NOT_FOUND`, `BUDGET_CATEGORY_INELIGIBLE`, `BUDGET_CATEGORY_ARCHIVED`, `BUDGET_PARENT_LIMIT_EXCEEDED`, `BUDGET_LIMIT_BELOW_SUBCATEGORIES_SUM`, `INVALID_BUDGET`, `VALIDATION_ERROR` | `../api/docs/integrations/budgets/manage-budgets.md` |
 | `DELETE /budgets/:id` | Cookie HttpOnly | `204 No Content` | Invalida `['budgets']` (`exact: false`) | `BUDGET_NOT_FOUND` → `ApiErrorAlert` inline | `../api/docs/integrations/budgets/manage-budgets.md` |
 | `POST /budgets/copy` | Cookie HttpOnly | `CopyBudgetsDto` → `BudgetCopyResultResponse` (`200`) | Invalida `['budgets']` (`exact: false`) | `BUDGET_COPY_SAME_MONTH`, `INVALID_BUDGET`, `VALIDATION_ERROR` + relatório `skipped[]` | `../api/docs/integrations/budgets/copy-budgets.md` |

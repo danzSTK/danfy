@@ -20,4 +20,4 @@ Confirmar a remoção física com status `DELETED` e `deleted_at`, sem apagar im
 - diagnóstico de referências antigas;
 - distinção entre objeto removido e registro que nunca existiu.
 
-Uma política futura poderá remover registros antigos depois de uma janela de retenção definida.
+Nenhuma rotina remove linhas `DELETED`; a retenção é uma [pergunta em aberto](../reference/open-questions.md).

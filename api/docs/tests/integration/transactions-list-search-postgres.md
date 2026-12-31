@@ -1,3 +1,11 @@
+---
+area: tests
+type: reference
+status: current
+related:
+  - ./README.md
+---
+
 # `transactions-list-search-postgres.integration-spec.ts`
 
 ## Classificação e objetivo
@@ -47,7 +55,7 @@ npm run test:integration -- transactions-list-search-postgres.integration-spec.t
 npm run test:integration
 ```
 
-- Job de CI: `Integration tests` (Docker disponível; nenhuma mudança de pipeline).
+- Job de CI: `Integration tests` (Docker disponível).
 - Falhas de ambiente conhecidas: “Could not find a working container runtime strategy” indica Docker indisponível no host local.
 
 ## Quando atualizar

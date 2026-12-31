@@ -1,3 +1,11 @@
+---
+area: tests
+type: reference
+status: current
+related:
+  - ./README.md
+---
+
 # `fiscal-notes.e2e-spec.ts`
 
 ## Classificação e objetivo
@@ -20,6 +28,8 @@
 - validação de DTO rejeita `input` vazio ou `> 1024` caracteres e UUIDs inválidos com `400 VALIDATION_ERROR`;
 - conflitos `409 FISCAL_NOTE_ALREADY_IMPORTED` e `409 TRANSACTION_ALREADY_HAS_FISCAL_NOTE` expõem `details` estruturado via `AppExceptionFilter`;
 - `429 FISCAL_NOTE_RATE_LIMIT_EXCEEDED` e `503 SEFAZ_TEMPORARILY_UNAVAILABLE` propagam o header HTTP `Retry-After`;
+- erros do preview são mapeados para `404 FISCAL_NOTE_SEFAZ_NOT_FOUND`, `422` (`FISCAL_NOTE_UNSUPPORTED_UF`, `FISCAL_NOTE_HOMOLOGATION_NOT_ALLOWED`, `FISCAL_NOTE_CANCELLED_OR_DENIED`), `504 SEFAZ_TIMEOUT` e `502` (`FISCAL_NOTE_PARSE_FAILED`, `FISCAL_NOTE_RESPONSE_TOO_LARGE`);
+- o schema Swagger de `ImportFiscalNoteDto` deriva de `CreateTransactionDto` (sem `type`, `destinationAccountId` e `direction`; `input`, `accountId` e `categoryId` obrigatórios);
 - `GET /health/liveness` responde `200` isolado da disponibilidade da SEFAZ e sem dependência externa.
 
 ## Composição

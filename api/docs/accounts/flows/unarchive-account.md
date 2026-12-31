@@ -15,7 +15,7 @@ Restaura uma account arquivada.
 ## Fluxo Atual
 
 1. Busca account por `accountId + userId`.
-2. Se não existir, retorna `404`.
-3. Se não estiver arquivada, retorna conflito.
-4. Marca account como ativa.
-5. Salva a alteração.
+2. Se não existir, retorna `404 ACCOUNT_NOT_FOUND`.
+3. Se não estiver arquivada, retorna `409 ACCOUNT_NOT_ARCHIVED`.
+4. Marca account como ativa. Ela volta sem ser default.
+5. Salva a alteração e atualiza o cache.

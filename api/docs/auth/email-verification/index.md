@@ -6,6 +6,7 @@ status: current
 related:
   - ../../specs/auth/email-verification/specs/requirements.md
   - ../../specs/auth/email-verification/specs/design.md
+  - ../../specs/auth/email-verification/specs/decisions.md
   - ../../integrations/auth/email-verification.md
 ---
 
@@ -29,6 +30,8 @@ contrato público para o frontend está em
   API, schema, falhas e testes.
 - [Decisions](../../specs/auth/email-verification/specs/decisions.md): decisões e
   alternativas consideradas.
+- [Tasks](../../specs/auth/email-verification/specs/tasks.md): tarefas da
+  implementação.
 
 ## Resumo Da Política
 
@@ -38,4 +41,16 @@ contrato público para o frontend está em
 - estado Redis ausente é interpretado como vazio;
 - Redis indisponível bloqueia a operação manual com `503`;
 - o frontend consulta o status autenticado para sincronizar contador e tempo;
-- mensagens fora de `deliver_before` são canceladas antes do provider.
+- mensagens fora de `deliver_before` são canceladas antes do provider;
+- o token vale 15 minutos por padrão (`EMAIL_VERIFICATION_TOKEN_TTL_MINUTES`,
+  mínimo de 15, para que o cooldown máximo de 600 s e os 300 s de uso útil caibam
+  na validade).
+
+## Acesso De Conta Pendente
+
+Conta `PENDING_EMAIL_VERIFICATION` é barrada por `EmailVerificationStatusGuard`
+(`403 EMAIL_VERIFICATION_REQUIRED`) em toda rota autenticada, exceto nas marcadas
+com `@AllowPendingEmailVerification()` e nas públicas. A marca está em
+`GET /users/me`, `GET /auth/sessions`, `DELETE /auth/sessions/:jti`,
+`POST /auth/logout`, `POST /auth/email-verification/resend` e
+`GET /auth/email-verification/resend/status`.

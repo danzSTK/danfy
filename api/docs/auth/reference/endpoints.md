@@ -13,7 +13,7 @@ related:
 | `GET`    | `/users/me`                              | `JwtAuthGuard`                           | Retorna dados do usuário autenticado                        |
 | `POST`   | `/auth/sign-up`                          | público                                  | Cadastro por e-mail/senha                                   |
 | `POST`   | `/auth/sign-in`                          | `LocalAuthGuard`                         | Login por e-mail/senha                                      |
-| `GET`    | `/auth/google`                           | `GoogleAuthGuard`                        | Inicia login social com Google                              |
+| `GET`    | `/auth/google`                           | `GoogleLoginInitAuthGuard`               | Inicia login social com Google                              |
 | `GET`    | `/auth/google/callback`                  | `GoogleAuthGuard`                        | Callback OAuth Google                                       |
 | `POST`   | `/auth/refresh`                          | `JwtRefreshGuard`                        | Rotaciona tokens                                            |
 | `POST`   | `/auth/logout`                           | `JwtAuthGuard`                           | Logout da sessão atual                                      |
@@ -28,7 +28,7 @@ related:
 | `GET`    | `/auth/providers/link/google`            | `JwtAuthGuard + GoogleLinkInitAuthGuard` | Inicia vínculo Google                                       |
 | `GET`    | `/auth/providers/link/google/callback`   | `GoogleLinkAuthGuard`                    | Callback do vínculo Google                                  |
 
-Conta `PENDING_EMAIL_VERIFICATION` só acessa `GET /auth/sessions`,
+Conta `PENDING_EMAIL_VERIFICATION` só acessa `GET /users/me`, `GET /auth/sessions`,
 `DELETE /auth/sessions/:jti`, `POST /auth/logout`,
 `POST /auth/email-verification/resend` e
 `GET /auth/email-verification/resend/status` (além dos endpoints públicos).

@@ -1,3 +1,11 @@
+---
+area: tests
+type: reference
+status: current
+related:
+  - ./README.md
+---
+
 # `categories-subcategories.e2e-spec.ts`
 
 ## Classificação e objetivo

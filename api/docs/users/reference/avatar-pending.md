@@ -18,23 +18,22 @@ related:
 - processamento JPEG/PNG/WebP para WebP `512x512`;
 - persistência do ciclo de vida em `assets`;
 - eventos `user.avatar.updated` e `user.avatar.removed` via outbox;
-- remoção assíncrona e idempotente no Object Storage.
+- remoção assíncrona e idempotente no Object Storage;
+- reconciliação no worker de assets `DELETE_PENDING` (com quarentena e alerta crítico após 5 falhas) e de `PENDING_UPLOAD` abandonados há mais de 2 horas, que viram `FAILED` com o objeto apagado ([Reconcile assets](../../assets/flows/reconcile-assets.md)).
 
 ## Pendente
 
 ### Reconciliação
 
-Criar job para tratar:
+Ainda não existe rotina para:
 
-- assets `PENDING_UPLOAD` antigos;
-- assets `DELETE_PENDING` presos;
-- assets `FAILED` elegíveis para limpeza;
-- objetos órfãos existentes no R2 sem referência válida no PostgreSQL.
+- assets `FAILED` elegíveis para limpeza (as linhas permanecem na tabela);
+- objetos órfãos no R2 sem referência válida no PostgreSQL (ver [Assets open questions](../../assets/reference/open-questions.md)).
 
 ### Testes De Integração
 
-Adicionar cenário E2E autenticado para upload, substituição e remoção. O teste precisa verificar banco, outbox e Object Storage sem depender apenas de mocks unitários.
+Não há cenário E2E ou de integração autenticado para upload, substituição e remoção de avatar. Esse teste precisa verificar banco, outbox e Object Storage sem depender apenas de mocks unitários. Hoje a cobertura é de testes unitários dos use cases, do processor de imagem e dos handlers.
 
 ### Operação
 
-Adicionar métricas/alertas para mensagens de avatar em `FAILED` ou `DEAD`, falhas de compensação e crescimento de assets pendentes.
+Não há métricas nem alertas para mensagens de avatar da outbox em `FAILED` ou `DEAD`, para falhas de compensação do upload nem para crescimento de assets pendentes. O único alerta operacional do fluxo é o de asset em quarentena no reconciliador.

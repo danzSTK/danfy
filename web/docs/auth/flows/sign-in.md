@@ -2,7 +2,7 @@
 area: auth
 type: flow
 status: current
-last_reviewed: 2026-12-24
+last_reviewed: 2026-12-31
 related:
   - ../README.md
   - ../decisions/session-by-http-only-cookie.md
@@ -16,9 +16,11 @@ related:
 
 ## Entrada e pré-condições
 
-As rotas `/sign-in` e o alias `/login` são públicas. O usuário informa email e
-senha; o schema valida email e apenas exige que a senha não esteja vazia, sem
-revelar política de criação.
+`/sign-in` é pública (`PublicRoute`) e `/login` apenas redireciona para ela. O
+usuário informa email e senha; o schema valida email e apenas exige que a senha
+não esteja vazia, sem revelar política de criação. A mesma tela oferece "Continuar
+com Google" ([oauth-google](./oauth-google.md)) e o link para `/sign-up`, que
+preserva o `location.state` (e, com ele, a página pedida antes do login).
 
 ## Fluxo
 

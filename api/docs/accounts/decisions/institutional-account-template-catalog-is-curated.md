@@ -39,7 +39,7 @@ BrasilAPI v1 (`logo_url`)
 - PicPay
 - Mercado Pago
 
-Os identificadores, source logo URLs, tokens e storage keys exatos ficam no catálogo versionado e na spec da issue #91.
+Os identificadores, source logo URLs, checksums, tokens e storage keys exatos ficam no catálogo versionado (`api/src/modules/accounts/infrastructure/catalog/institutional-account-templates.catalog.ts`).
 
 ## Motivos
 
@@ -52,5 +52,5 @@ Os identificadores, source logo URLs, tokens e storage keys exatos ficam no cat�
 
 - Curadoria e seed são comandos diferentes.
 - O seed não roda em migration nem no startup normal.
-- Sincronização automática fica fora de escopo.
-- Inclusão, alteração, desativação ou remoção futura exige decisão consciente e versionada.
+- Não há sincronização automática com a BrasilAPI.
+- Inclusão, alteração, desativação ou remoção de instituição exige mudança versionada do catálogo e nova curadoria.

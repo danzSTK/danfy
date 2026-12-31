@@ -29,9 +29,11 @@ Cadastro por credenciais.
 
 ## Erros
 
-- E-mail já existente: `409 Conflict`.
-- Username já existente: `409 Conflict`.
-- DTO inválido: `400 Bad Request`.
+- E-mail já existente: `409 USER_EMAIL_ALREADY_EXISTS`.
+- Username já existente: `409 USERNAME_ALREADY_EXISTS`.
+- DTO inválido: `400 VALIDATION_ERROR`.
+
+Sucesso responde `201`. As verificações de e-mail e username e a criação do usuário rodam em uma transação; a sessão só é criada depois dela.
 
 ## Email Verification
 

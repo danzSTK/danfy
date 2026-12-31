@@ -1,7 +1,7 @@
 ---
 area: transactions
 type: concept
-status: draft
+status: current
 related:
   - ./transaction.md
   - ./transaction-status.md
@@ -12,7 +12,7 @@ related:
 
 Transaction date representa as datas financeiras relevantes de uma transaction.
 
-Na V0, uma transaction deve separar a data financeira do lançamento da data em que ele foi efetivado.
+Uma transaction separa a data financeira do lançamento do momento em que ele foi efetivado.
 
 ## Objetivo
 
@@ -60,7 +60,9 @@ Regra:
 - transaction `PENDING` deve ter `effectiveAt` vazio;
 - transaction `EFFECTIVE` deve ter `effectiveAt` preenchido;
 - ao confirmar uma transaction pendente, o sistema deve preencher `effectiveAt`;
-- uma transaction criada diretamente como efetivada já deve nascer com `effectiveAt`.
+- uma transaction criada diretamente como efetivada já nasce com `effectiveAt`.
+
+`effectiveAt` é sempre o instante em que o servidor registrou a efetivação (criação ou confirmação). Ele não é derivado de `date` e não pode ser enviado pelo cliente.
 
 ## Diferença Entre `date` E `effectiveAt`
 
@@ -87,7 +89,7 @@ Exemplo:
 
 O usuário cadastrou uma conta para o dia 15, mas pagou no dia 3.
 
-- `date`: dia 3 ou dia 15, dependendo da decisão final de edição na confirmação;
+- `date`: dia 15, se o usuário confirmar sem alterar a data, ou dia 3, se enviar `date` na confirmação;
 - `effectiveAt`: dia 3.
 
 ## Confirmação De Pendência
@@ -98,44 +100,27 @@ Exemplo:
 
 Uma despesa estava prevista para o dia 15, mas foi paga no dia 3.
 
-Na confirmação, o usuário pode alterar `date` para dia 3.
+Na confirmação, o usuário pode enviar `date` com o dia 3 (`PATCH /transactions/:id/confirm`). Sem `date` no body, a data original é mantida.
 
-Nesse caso, a V0 não precisa manter a data planejada original separadamente.
-
-A transaction passa a refletir a realidade confirmada.
+O sistema não guarda a data planejada original separadamente: a transaction passa a refletir a realidade confirmada.
 
 ## Data Planejada Original
 
-Na V0, não é necessário armazenar uma data planejada original separada.
+Não há campo para a data planejada original. Depois da confirmação com `date` alterada, o valor previsto deixa de existir.
 
 Motivo:
 
 - reduz complexidade;
 - evita transformar transaction em histórico de alteração;
-- atende o objetivo principal de refletir a realidade financeira atual;
-- histórico/auditoria pode ser criado no futuro, se necessário.
+- atende o objetivo principal de refletir a realidade financeira atual.
 
-Se no futuro o produto precisar comparar previsto vs realizado, pode ser criado um campo próprio ou uma estrutura de planejamento separada.
+## Schema
 
-## Schema Atual
-
-O schema legado possui apenas:
-
-```text
-transactions.date
-```
-
-Para suportar a regra da V0, o schema final deve adicionar uma data de efetivação.
-
-Nome sugerido:
-
-```text
-transactions.effective_at
-```
+`transactions.date` é `date not null default CURRENT_DATE` e `transactions.effective_at` é `timestamptz` nulo. A constraint `CHK_transactions_effective_at_status` amarra `effective_at` ao status. Detalhes em [Schema](../reference/schema.md).
 
 ## Regra Central
 
-Na V0, transaction deve ter duas datas conceituais:
+Transaction tem duas datas conceituais:
 
 - `date`: data financeira principal;
 - `effectiveAt`: data/momento em que a transaction foi efetivada.

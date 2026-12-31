@@ -2,7 +2,7 @@
 area: platform
 type: concept
 status: current
-last_reviewed: 2026-11-26
+last_reviewed: 2026-12-31
 related:
   - ../README.md
   - ./metrics-and-alerts.md
@@ -21,8 +21,9 @@ O objetivo é garantir rastreabilidade ponta a ponta com baixo overhead no Event
 
 Ambos os entrypoints conectam o logger da plataforma com `{ bufferLogs: true }` para capturar inclusive os logs iniciais de bootstrap antes da injeção completa do container:
 
-- **API (`api/src/main.ts`):** `NestFactory.create(ApiModule, { bufferLogs: true })` + `app.useLogger(...)` com `ObservabilityModule.forApi()` registrado globalmente em `ApiModule`.
-- **Worker (`api/src/worker.ts`):** `NestFactory.createApplicationContext(WorkerModule, { bufferLogs: true })` + `app.useLogger(...)` com `ObservabilityModule.forWorker()` registrado globalmente em `WorkerModule`.
+- **API (`api/src/main.ts`):** `NestFactory.create(ApiModule, { bufferLogs: true, abortOnError: false })` + `app.useLogger(...)` com `ObservabilityModule.forApi()` registrado globalmente em `ApiModule`.
+- **Worker (`api/src/worker.ts`):** `NestFactory.createApplicationContext(WorkerModule, { bufferLogs: true, abortOnError: false })` + `app.useLogger(...)` com `ObservabilityModule.forWorker()` registrado globalmente em `WorkerModule`.
+- **Falha de boot:** `abortOnError: false` deixa o erro chegar ao `failBootstrap`, que registra `BOOTSTRAP_FAILED` (sem segredos) e encerra com `process.exit(1)`.
 - **Compatibilidade:** módulos de domínio, aplicação e infraestrutura continuam usando `new Logger(Context)` do `@nestjs/common`, que passa a delegar automaticamente para a instância configurada do `pino`.
 
 ### Campos Base em Produção
@@ -33,7 +34,7 @@ Todo evento de log emitido em produção contém:
 - `service: 'danfy-backend'`;
 - `processRole`: `'api'` ou `'worker'`;
 - `env`: valor de `NODE_ENV`;
-- **Na API:** `requestId` propagado via `AsyncLocalStorage` interno do `nestjs-pino`;
+- **Na API:** `requestId`, definido pelo `ObservabilityRequestContextMiddleware` (aplicado a todas as rotas só na API) no `AsyncLocalStorage` de `observability-context.ts` e lido pelo `mixin()` do Pino; o log automático de acesso também o traz (`customAttributeKeys: { reqId: 'requestId' }`);
 - **No Worker:** `jobId`, `queueName`, `jobName` (e `correlationId` quando presente no payload), propagados via `observability-context.ts`.
 
 ### Produção (JSON) vs Desenvolvimento (`pino-pretty`)
@@ -41,8 +42,10 @@ Todo evento de log emitido em produção contém:
 | Ambiente | Formato | Destino | Controle |
 | --- | --- | --- | --- |
 | `NODE_ENV=production` | JSON estruturado (uma linha por evento) | `stdout` | `LOG_LEVEL` (padrão `info`) |
-| `NODE_ENV=development` | Saída legível formatada via `pino-pretty` (`devDependencies`) | `stdout` | `LOG_LEVEL` (padrão `info`) |
-| `NODE_ENV=test` | JSON/estruturado suprimido por padrão | `stdout` | `LOG_LEVEL` (`silent` por padrão em `test`) |
+| `NODE_ENV=development` | Saída legível formatada via `pino-pretty` (`devDependencies`), em linha única e colorida | `stdout` | `LOG_LEVEL` (padrão `info`) |
+| `NODE_ENV=test` | JSON, mas sem emissão por padrão | `stdout` | `LOG_LEVEL` (`silent` por padrão em `test`) |
+
+`LOG_LEVEL` aceita `fatal`, `error`, `warn`, `info`, `debug`, `trace` ou `silent`; valor fora dessa lista impede o boot. O `pino-pretty` é usado em todo `NODE_ENV` diferente de `production` e `test`.
 
 ## Correlação Ponta a Ponta
 
@@ -50,7 +53,7 @@ Todo evento de log emitido em produção contém:
 
 A função `resolveRequestId(req, res)` garante um identificador de correlação seguro e previsível em toda requisição HTTP:
 
-1. Lê `req.headers['x-request-id']`.
+1. Reaproveita `req.id` se já for válido; do contrário, lê `req.headers['x-request-id']` (primeiro valor, se houver mais de um).
 2. Aceita o valor enviado pelo cliente **somente** se for uma string não vazia com no máximo `128` caracteres correspondendo à expressão regular `/^[a-zA-Z0-9._-]+$/`.
 3. Se o cabeçalho estiver ausente, vazio, exceder `128` caracteres ou contiver caracteres fora do padrão (como quebras de linha ou tentativas de log injection), descarta o valor e gera um novo UUID v4 via `randomUUID()` (`node:crypto`).
 4. Define o cabeçalho de resposta `X-Request-Id` com o identificador efetivo e o propaga automaticamente via `AsyncLocalStorage` para todos os logs gerados durante o ciclo da requisição.
@@ -69,17 +72,20 @@ Logs estruturados são infraestrutura compartilhada e **nunca** podem armazenar 
 
 ### Redaction Global
 
-O Pino é configurado com `redact` global usando `censor: '[REDACTED]'` para os seguintes caminhos:
+O Pino é configurado com `redact` global usando `censor: '[REDACTED]'` para os caminhos de `PINO_REDACT_PATHS` (`api/src/shared/observability/constants/observability.constants.ts`):
 
-- **Cabeçalhos HTTP:** `req.headers.authorization`, `req.headers.cookie`, `res.headers['set-cookie']`
-- **Credenciais e tokens:** `*.password`, `*.currentPassword`, `*.newPassword`, `*.confirmPassword`, `*.token`, `*.accessToken`, `*.refreshToken`, `*.secret`, `*.apiKey`, `*.botToken`
-- **Dados pessoais e fiscais brutos:** `*.cpf`, `*.cnpj`, `*.consumerDocument`, `*.consumerName`, `*.rawHtml`
+- **Cabeçalhos HTTP:** `req.headers.authorization`, `req.headers.cookie`, `res.headers["set-cookie"]`
+- **Credenciais e tokens:** `password`, `currentPassword`, `newPassword`, `confirmPassword`, `token`, `accessToken`, `refreshToken`, `secret`, `apiKey`, `botToken`, tanto na raiz do objeto logado quanto um nível abaixo (`*.password`, `*.token` e assim por diante)
+- **Dados pessoais e fiscais brutos:** `cpf`, `cnpj`, `consumerDocument`, `consumerName`, `rawHtml`, também na raiz e um nível abaixo (`*.cpf`, `*.rawHtml` e assim por diante)
+- **Erros de banco:** `err.parameters`, `err.query`, `err.driverError.parameters`, `err.driverError.detail`, `*.parameters` e `*.driverError.detail`, para que parâmetros de SQL e o detalhe do driver (que pode conter valores de colunas) sejam mascarados quando um erro do driver for logado
+
+O curinga cobre só um nível: um segredo aninhado mais fundo não é mascarado e continua dependendo de o código nunca o logar.
 
 ### Serializers HTTP e `sanitizeUrl`
 
 Para impedir vazamento acidental em logs automáticos de acesso ou erro:
 
-- **`req(req)`:** serializa exclusivamente `{ id, method, url: sanitizeUrl(req.url), remoteAddress }` — **nunca** inclui `req.headers` completos nem `req.body`.
+- **`req(req)`:** serializa exclusivamente `{ id, method, url: sanitizeUrl(req.originalUrl ?? req.url), remoteAddress }` — **nunca** inclui `req.headers` completos nem `req.body`.
 - **`res(res)`:** serializa exclusivamente `{ statusCode }`.
 - **`sanitizeUrl(url)`:** preserva o pathname e mascara com `[REDACTED]` os valores de parâmetros de query sensíveis (`token`, `access_token`, `refresh_token`, `code`, `state`, `password`, `key`, `hash`, `p`, `secret`, `api_key`, `cpf`, `cnpj`).
 
@@ -98,7 +104,7 @@ Para evitar que probes frequentes de orquestração saturem o `stdout` sem ocult
 
 | Condição | Nível de Log | Motivo |
 | --- | --- | --- |
-| `req.url?.startsWith('/health') && res.statusCode < 400 && !err` | `silent` | Suprime ruído de `/health/liveness` e `/health/readiness` saudáveis (`200`) |
+| pathname (sem query) igual a `/health` ou iniciado por `/health/`, `res.statusCode < 400` e sem `err` | `silent` | Suprime ruído de `/health/liveness` e `/health/readiness` saudáveis (`200`) |
 | `res.statusCode === 503 && !err` | `warn` | Indisponibilidade esperada (`503 DATABASE_UNAVAILABLE` e readiness `503`): visível, mas sem falso alarme crítico |
 | `res.statusCode >= 500 \|\| Boolean(err)` | `error` | Destaca falhas internas (demais `5xx`) |
 | `res.statusCode >= 400` | `warn` | Registra erros de cliente/validação/autorização sem falso alarme crítico |

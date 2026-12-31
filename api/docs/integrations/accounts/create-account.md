@@ -34,7 +34,7 @@ POST /accounts
 | Campo                 | Tipo                                |                 Obrigatório | Observação                                                                       |
 | --------------------- | ----------------------------------- | --------------------------: | -------------------------------------------------------------------------------- |
 | `name`                | `string`                            |                         sim | Nome exibido ao usuário; mínimo 3 e máximo 255 caracteres                        |
-| `type`                | `BANK \| CREDIT_CARD \| INVESTMENT` |                         sim | Tipo da account criada pelo usuário                                              |
+| `type`                | `BANK \| CREDIT_CARD \| INVESTMENT` (`CASH` é aceito pelo DTO, mas não deve ser enviado) |                         sim | Tipo da account criada pelo usuário; valor fora do enum é `400 VALIDATION_ERROR` |
 | `initialBalanceCents` | `number`                            |                         não | Saldo inicial em centavos; default `0` quando omitido; inteiro entre `0` e `100000000000` (R$ 1 bilhão); fora disso `400 VALIDATION_ERROR` |
 | `template`            | objeto discriminado                 |         não | Identidade institucional ou customizada descrita abaixo; quando omitido, cria template `CUSTOM` privado vazio; não aceita `null` |
 | `includeInTotal`      | `boolean`                           |         não | Default `true`; define se entra em totais agregados                              |
@@ -61,7 +61,12 @@ O backend confirma que o ID pertence a um template institucional ativo. O `type`
 }
 ```
 
-`colorToken` e `iconKey` são opcionais e aceitam `null`. O backend cria o template como `CUSTOM`, atribui o usuário autenticado como owner e não aceita `templateId`, owner nem metadados institucionais neste branch.
+`colorToken` e `iconKey` são opcionais e aceitam `null`. Valores fora dos enums são `400 VALIDATION_ERROR`:
+
+- `colorToken`: `slate`, `gray`, `zinc`, `red`, `orange`, `amber`, `yellow`, `lime`, `green`, `emerald`, `teal`, `cyan`, `sky`, `blue`, `indigo`, `violet`, `purple`, `fuchsia`, `pink`, `rose`.
+- `iconKey`: `wallet`, `landmark`, `credit-card`, `banknote`, `coins`, `piggy-bank`, `utensils`, `shopping-cart`, `car`, `bus`, `train`, `home`, `heart-pulse`, `stethoscope`, `gamepad-2`, `film`, `music`, `dumbbell`, `graduation-cap`, `book-open`, `plane`, `fuel`, `wifi`, `smartphone`, `lightbulb`, `shield`, `gift`, `briefcase-business`, `trending-up`, `circle-help`, `receipt`, `hand-coins`.
+
+O backend cria o template como `CUSTOM` com o nome da account, atribui o usuário autenticado como owner e não aceita `templateId`, owner nem metadados institucionais neste branch.
 
 ## Resposta
 
@@ -95,7 +100,7 @@ O backend confirma que o ID pertence a um template institucional ativo. O `type`
 ## Regras Para O Frontend
 
 - Não envie `userId`; o backend usa a sessão autenticada.
-- Não use `POST /accounts` para criar `CASH`; a `CASH` default é criada pelo backend no onboarding.
+- Não use `POST /accounts` para criar `CASH`; a `CASH` default é criada pelo backend no onboarding e o banco não aceita uma segunda `CASH` por usuário.
 - Envie `template` para definir identidade institucional ou customizada. Quando `template` for omitido, o backend materializa um template `CUSTOM` privado com `colorToken: null` e `iconKey: null`.
 - Não envie campos legados `color` ou `icon` no nível da account: eles foram removidos na `v0.3.0` e são rejeitados com `400 VALIDATION_ERROR`.
 - `templateId` na resposta é sempre não nulo (`string`).
@@ -107,6 +112,6 @@ O backend confirma que o ID pertence a um template institucional ativo. O `type`
 | Status | Quando                                            |
 | -----: | ------------------------------------------------- |
 |  `201` | Account criada                                    |
-|  `400` | Body inválido (incluindo campos legados `color`/`icon`) |
+|  `400` | Body inválido (incluindo campos legados `color`/`icon`) ou regra de domínio (`INVALID_ACCOUNT`, `INVALID_ACCOUNT_TEMPLATE`) |
 |  `401` | Sessão ausente ou inválida                        |
-|  `409` | Conflito de regra de negócio                      |
+|  `404` | `ACCOUNT_TEMPLATE_NOT_FOUND`: `templateId` inexistente, inativo ou que não é institucional |

@@ -1,3 +1,11 @@
+---
+area: tests
+type: reference
+status: current
+related:
+  - ./README.md
+---
+
 # `google-login-account-linking-postgres.integration-spec.ts`
 
 ## Classificação e objetivo

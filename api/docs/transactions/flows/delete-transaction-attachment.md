@@ -5,6 +5,8 @@ status: current
 related:
   - ../README.md
   - ../concepts/transaction-attachment.md
+  - ./delete-transaction.md
+  - ./add-transaction-attachment.md
   - ../../assets/flows/delete-asset.md
   - ../../assets/flows/reconcile-assets.md
 ---
@@ -17,12 +19,15 @@ Este documento descreve os fluxos de exclusão de comprovantes, tanto de forma i
 
 Quando o usuário decide remover um comprovante específico da galeria:
 
-1. **Lock Pessimista:** Adquire lock `FOR UPDATE` na transação financeira.
-2. **Validação de Vínculo:** Localiza o registro em `transaction_attachments` para garantir que o anexo pertence àquela transação.
-3. **Desassociação Imediata:** Remove a linha em `transaction_attachments` via `DELETE`.
-4. **Reordenação Contígua:** Reordena as posições dos anexos remanescentes para `0 .. N-1` mantendo a ordem relativa anterior.
-5. **Transição de Ciclo de Vida do Asset:** Localiza o `Asset` vinculado e, se estiver em `READY` ou `FAILED`, move para `DELETE_PENDING`.
-6. **Desalocação Assíncrona:** A remoção física dos bytes no Cloudflare R2 e a marcação final para `DELETED` é realizada em segundo plano pelo `AssetReconcilerService`.
+1. **Lock Pessimista:** Adquire lock `FOR UPDATE` na transação financeira (inexistente, de outro usuário ou deletada: `404 TRANSACTION_NOT_FOUND`).
+2. **Expurgo de Vínculos Inativos:** Remove os vínculos cujos assets não estão mais ativos (`FAILED`, `DELETE_PENDING` ou `DELETED`).
+3. **Validação de Vínculo:** Localiza o registro em `transaction_attachments` para garantir que o anexo pertence àquela transação; senão, `404 TRANSACTION_ATTACHMENT_NOT_FOUND`.
+4. **Desassociação Imediata:** Remove a linha em `transaction_attachments` via `DELETE`.
+5. **Reordenação Contígua:** Reordena as posições dos anexos remanescentes para `0 .. N-1` mantendo a ordem relativa anterior.
+6. **Transição de Ciclo de Vida do Asset:** Localiza o `Asset` vinculado e, se estiver em `READY` ou `FAILED`, move para `DELETE_PENDING`.
+7. **Desalocação Assíncrona:** A remoção física dos bytes no Cloudflare R2 e a marcação final para `DELETED` é realizada em segundo plano pelo `AssetReconcilerService`.
+
+Responde `204 No Content`. Repetir a chamada para o mesmo anexo responde `404 TRANSACTION_ATTACHMENT_NOT_FOUND`.
 
 ## 2. Exclusão em Cascata da Transação Pai (`DELETE /transactions/:id`)
 
@@ -30,5 +35,5 @@ Quando a transação financeira é excluída:
 
 1. **Lock Pessimista e Soft Delete:** Sob transação com lock `FOR UPDATE`, executa `transaction.delete()`, gravando `deleted_at = now()`.
 2. **Varredura de Anexos:** Consulta todos os `transaction_attachments` vinculados à transação.
-3. **Marcação Atômica de Exclusão:** Para cada asset vinculado que esteja em `READY` ou `FAILED`, move o status para `DELETE_PENDING`.
+3. **Marcação Atômica de Exclusão:** Para cada asset vinculado que esteja em `READY` ou `FAILED`, move o status para `DELETE_PENDING`. Assets em `PENDING_UPLOAD` não são alterados aqui: um upload em andamento detecta a exclusão da transação ao confirmar e descarta o lote ([Add transaction attachments](./add-transaction-attachment.md)).
 4. **Sem Outbox / Sem Acoplamento:** Nenhuma chamada direta ao SDK S3 é feita no endpoint da API. O `AssetReconcilerService` varre os registros em `DELETE_PENDING` e limpa o bucket privado de forma idempotente e segura.

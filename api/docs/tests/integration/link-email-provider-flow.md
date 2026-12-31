@@ -1,3 +1,11 @@
+---
+area: tests
+type: reference
+status: current
+related:
+  - ./README.md
+---
+
 # `link-email-provider-flow.integration-spec.ts`
 
 ## Classificação e objetivo

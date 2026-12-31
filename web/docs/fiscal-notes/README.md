@@ -2,7 +2,7 @@
 area: fiscal-notes
 type: index
 status: current
-last_reviewed: 2026-12-01
+last_reviewed: 2026-12-31
 related:
   - ../README.md
   - ../architecture/module-boundaries.md
@@ -17,7 +17,7 @@ related:
 
 # Módulo `fiscal-notes`
 
-O módulo `fiscal-notes` implementa a leitura de **Nota Fiscal de Consumidor Eletrônica (NFC-e)** da **SEFAZ (suporte multi-UF guiado pelo backend — atualmente Ceará `23`, Piauí `22` e futuras UFs sem deploy frontend; modelo `65`, produção)** por câmera ao vivo, foto/print da galeria ou entrada manual (URL do QR Code, payload `p` ou chave de 44 dígitos), a página dedicada `/fiscal-notes` (`FiscalNotesPage` — listagem paginada, busca por loja/item, filtros combináveis em URL, ordenação, KPIs do recorte e inspeção lazy via `GET /fiscal-notes/:id`), além da exibição da **lista de compras** detalhada e dos fluxos de importação, vínculo e desvínculo em despesas (`EXPENSE`).
+O módulo `fiscal-notes` implementa a leitura de **Nota Fiscal de Consumidor Eletrônica (NFC-e)** da **SEFAZ (suporte multi-UF guiado pelo backend — atualmente Ceará `23` e Piauí `22`; modelo `65`, produção)** por câmera ao vivo, foto/print da galeria ou entrada manual (URL do QR Code, payload `p` ou chave de 44 dígitos), a página dedicada `/fiscal-notes` (`FiscalNotesPage` — listagem paginada, busca por loja/item, filtros combináveis em URL, ordenação, KPIs do recorte e inspeção lazy via `GET /fiscal-notes/:id`), além da exibição da **lista de compras** detalhada e dos fluxos de importação, vínculo e desvínculo em despesas (`EXPENSE`).
 
 Todo o código proprietário reside em `src/features/fiscal-notes/`, com instruções operacionais locais em `src/features/fiscal-notes/AGENTS.md`. O módulo mantém fronteira acíclica estrita: **não** importa de `transactions`, `accounts`, `categories` ou `auth`, expondo sua API pública exclusivamente via `src/features/fiscal-notes/index.ts`.
 
@@ -37,7 +37,7 @@ Todo o código proprietário reside em `src/features/fiscal-notes/`, com instru�
 - [Superfícies, Atomic Design e API Pública](./components/surfaces-and-api.md) — Contratos exportados por `src/features/fiscal-notes/index.ts`, árvore Atomic Design (incluindo `FiscalNotesPage` e componentes da listagem), ownership de estado e pontos de extensão.
 
 ### Referência (`reference/`)
-- [Endpoints, Query Keys, Schemas e Códigos de Erro](./reference/api-and-error-codes.md) — Os 7 endpoints consumidos (incluindo `GET /fiscal-notes` e `GET /fiscal-notes/:id`), rota `/fiscal-notes`, `FISCAL_NOTES_QUERY_KEYS`, prefixos de invalidação cross-module, schemas Zod, os 15 códigos de erro, 6 contextos `fiscal-notes.*` e escopo/limites atuais.
+- [Endpoints, Query Keys, Schemas e Códigos de Erro](./reference/api-and-error-codes.md) — Os 7 endpoints consumidos (incluindo `GET /fiscal-notes` e `GET /fiscal-notes/:id`), rota `/fiscal-notes`, `FISCAL_NOTES_QUERY_KEYS`, prefixos de invalidação cross-module, schemas Zod, os 15 códigos de erro, 6 contextos `fiscal-notes.*` e escopo/limites atuais. O contrato HTTP do backend está em `../api/docs/integrations/fiscal-notes/README.md`.
 
 ## Fronteiras e Dependências
 
@@ -63,6 +63,6 @@ Todo o código proprietário reside em `src/features/fiscal-notes/`, com instru�
 - [x] Consulta lazy (`GET /transactions/:id/fiscal-note` e `GET /fiscal-notes/:id`), card resumo (`FiscalNoteSummaryCard`), lista completa com busca em tempo real (`FiscalNoteDetailsSheet` + `FiscalNoteItemsList`) e desvínculo isolado (`FiscalNoteUnlinkDialog` + `DELETE /transactions/:id/fiscal-note`).
 - [x] Cobertura dos 15 códigos de erro e 6 contextos `fiscal-notes.*` (incluindo `'fiscal-notes.list'`) em `src/shared/errors/`, incluindo countdown para `429`/`503` (`retryAfterSeconds`) e fallback seguro para `503 SEFAZ_TEMPORARILY_UNAVAILABLE` sem `Retry-After`.
 
-### Gaps Conhecidos / Fora de Escopo (V1)
-- [ ] Apenas NFC-e modelo `65` em ambiente de produção de UFs habilitadas no backend (atualmente CE `23` e PI `22`) são aceitas; demais UFs recebem `422 FISCAL_NOTE_UNSUPPORTED_UF` (alimentando `fiscal_notes.unsupported_uf.total{uf}`).
-- [ ] Itens, cabeçalho e pagamentos da nota são estritamente somente leitura, e notas fiscais permanecem sempre vinculadas 1:1 a uma despesa (`EXPENSE`) ativa (sem listas de compras independentes de transação).
+### Limites do Escopo Atual
+- Apenas NFC-e modelo `65` em ambiente de produção de UFs habilitadas no backend (atualmente CE `23` e PI `22`) são aceitas; demais UFs recebem `422 FISCAL_NOTE_UNSUPPORTED_UF` (alimentando `fiscal_notes.unsupported_uf.total{uf}`).
+- Itens, cabeçalho e pagamentos da nota são estritamente somente leitura, e notas fiscais permanecem sempre vinculadas 1:1 a uma despesa (`EXPENSE`) ativa (sem listas de compras independentes de transação).

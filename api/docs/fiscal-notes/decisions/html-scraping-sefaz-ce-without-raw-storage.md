@@ -12,10 +12,10 @@ related:
 
 ## Decisão
 
-- Consultar exclusivamente os endpoints internos observados da SEFAZ-CE (`POST /nfce/api/notasFiscal/qrcodev2/` e `qrcodev3/`) sob `FISCAL_NOTES_SEFAZ_CE_BASE_URL` (padrão `http://nfce.sefaz.ce.gov.br`), isolando o uso de `http://` exclusivamente dentro de `SefazCeHttpClient`.
+- Consultar exclusivamente os endpoints internos observados da SEFAZ-CE (`POST /nfce/api/notasFiscal/qrcodev2/` e `qrcodev3/`) sob `FISCAL_NOTES_SEFAZ_CE_BASE_URL` (padrão `http://nfce.sefaz.ce.gov.br`), isolando o uso de `http://` em `SefazCeHttpClient` (modo direto) e no destino fixo do relay (`sefaz-relay/src/core/relay.allowlist.ts`).
 - Realizar o parsing do HTML retornado e a decodificação de entidades HTML malformadas no campo `erro` utilizando `cheerio/slim`.
 - Descartar integralmente o bloco `Consumidor` antes da extração dos dados e **nunca** persistir o HTML/XML bruto no PostgreSQL, no Redis, no Object Storage (R2) ou em logs.
-- Limitar o MVP exclusivamente à NFC-e (modelo `65`), rejeitando chaves de NF-e (modelo `55`) na validação local.
+- Limitar o escopo exclusivamente à NFC-e (modelo `65`), rejeitando chaves de NF-e (modelo `55`) na validação local.
 
 ## Motivos
 
@@ -25,11 +25,11 @@ related:
    - *Alternativa descartada — `node-html-parser`:* menor conformidade HTML5 para entidades malformadas.
    - *Alternativa descartada — `jsdom`:* consumo elevado de memória/CPU e execução desnecessária de ambiente DOM completo.
 3. **Isolamento de Segurança para `http://`:** A API observada da SEFAZ-CE responde em `http://nfce.sefaz.ce.gov.br` (HTTPS não responde). Isolar a configuração `FISCAL_NOTES_SEFAZ_CE_BASE_URL` no cliente HTTP específico evita relaxar configurações globais de TLS do Node.js (como `NODE_TLS_REJECT_UNAUTHORIZED`) e mantém proteção anti-SSRF via allowlist e `redirect: 'error'`.
-4. **Escopo Coeso do MVP (Sem NF-e Modelo 55):** A NF-e modelo `55` possui layout, portal e fluxo de consulta distintos dos da NFC-e modelo `65` (cupom de varejo por QR Code). Restringir `FISCAL_NOTE_MODEL_NFCE = '65'` no `FiscalNoteInput` garante comportamento determinístico e falha clara para entradas fora do escopo.
+4. **Escopo Coeso (Sem NF-e Modelo 55):** A NF-e modelo `55` possui layout, portal e fluxo de consulta distintos dos da NFC-e modelo `65` (cupom de varejo por QR Code). Restringir `FISCAL_NOTE_MODEL_NFCE = '65'` no `FiscalNoteInput` garante comportamento determinístico e falha clara para entradas fora do escopo.
 
 ## Trade-offs e Riscos Aceitos
 
 - **Acoplamento à Estrutura HTML da SEFAZ-CE:** Mudanças visuais ou estruturais no portal da SEFAZ-CE podem quebrar os seletores do `SefazCeHtmlParser`.
-  - *Mitigação:* Versionamento explícito em `parser_version` (`sefaz-ce-html-v1`), validação rigorosa de integridade pós-parsing (chave extraída, CNPJ, itens e soma dentro de 1 centavo) e disparo automático de alerta `CRITICAL` (`FISCAL_NOTE_SEFAZ_PARSER_FAILURE`) + abertura de Circuit Breaker ao detectar falhas estruturais.
+  - *Mitigação:* Versionamento explícito em `parser_version` (`sefaz-ce-html-v1`), validação rigorosa de integridade pós-parsing (chave extraída, CNPJ, itens e soma dentro de 1 centavo) e disparo automático de alerta `CRITICAL` (`FISCAL_NOTE_SEFAZ_PARSER_FAILURE`) + contagem da falha no Circuit Breaker (que abre ao atingir o limiar de falhas consecutivas) ao detectar falhas estruturais.
 - **Impossibilidade de Reprocessamento Offline do HTML:** Por não guardar o HTML bruto, não é possível re-parsear notas antigas sem nova consulta à SEFAZ.
   - *Mitigação:* O trade-off é intencional para garantir Zero-PII e reduzir volume de armazenamento; `parser_version` identifica o contrato aplicado em cada registro.

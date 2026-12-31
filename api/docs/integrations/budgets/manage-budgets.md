@@ -152,8 +152,11 @@ DELETE /budgets/7f9c2b8a-9c5b-4a34-9d5e-2e3f6c9d1b4a
 
 | HTTP | `code` | Rotas | Quando ocorre | `details` |
 | :---: | --- | --- | --- | --- |
-| `400` | `VALIDATION_ERROR` | `POST`, `PATCH`, `DELETE` | UUID inválido, campo extra, `yearMonth` inválido ou `limitCents` fora de `1..MAX_SAFE_INTEGER`. | `{ fields: [...] }` |
+| `400` | `VALIDATION_ERROR` | `POST`, `PATCH` | `categoryId` que não é UUID, campo extra, `yearMonth` inválido ou `limitCents` fora de `1..MAX_SAFE_INTEGER` (ou não inteiro). | `{ fields: [...] }` |
+| `400` | `BAD_REQUEST` | `PATCH`, `DELETE` | `:id` da rota que não é UUID. | `null` |
 | `400` | `INVALID_BUDGET` | `POST`, `PATCH` | Violação de invariante de domínio em `Budget`. | `null` |
+| `401` | `UNAUTHORIZED` | `POST`, `PATCH`, `DELETE` | Sessão ausente, expirada ou inválida. | `null` |
+| `403` | `EMAIL_VERIFICATION_REQUIRED` | `POST`, `PATCH`, `DELETE` | Usuário autenticado ainda não confirmou o e-mail. | `null` |
 | `404` | `BUDGET_CATEGORY_NOT_FOUND` | `POST`, `PATCH` | `categoryId` não existe ou pertence a outro usuário. | `null` |
 | `404` | `BUDGET_NOT_FOUND` | `PATCH`, `DELETE` | Orçamento não existe ou pertence a outro usuário (proteção anti-IDOR). | `null` |
 | `422` | `AGGREGATE_AMOUNT_OUT_OF_RANGE` | `POST`, `PATCH` | Soma dos limites das subcategorias fora da faixa de inteiro seguro. | `null` |

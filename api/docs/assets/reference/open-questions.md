@@ -7,9 +7,8 @@ status: open
 # Assets Open Questions
 
 - Manter `CHK_assets_checksum` fixo em SHA-256 ou registrar também o algoritmo?
-- Por quanto tempo linhas `DELETED` serão retidas antes de eventual expurgo histórico?
-- Como detectar objetos existentes no R2 sem linha no banco sem listar namespaces excessivamente grandes?
-- Repository de assets terá cache? A tendência inicial é não, pois seus estados operacionais exigem leitura consistente.
+- Por quanto tempo linhas `DELETED` serão retidas antes de eventual expurgo histórico? Hoje nenhuma rotina as remove.
+- Como detectar objetos existentes no R2 sem linha no banco sem listar namespaces excessivamente grandes? Hoje o reconciliador só trata assets que têm linha.
 
 ## Dívida Técnica Registrada
 

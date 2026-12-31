@@ -60,7 +60,7 @@ O domínio suporta dois modos de entrada, ambos produzindo uma transaction `ADJU
 
 ### Concorrência e Falhas
 
-- O lock pessimista `FOR UPDATE` nas linhas das accounts envolvidas (adquirido em ordem determinística de `id` via `AccountBalanceLockPort`) serializa o reajuste automático não apenas contra outros reajustes simultâneos (ex.: duplo clique), mas também contra todas as mutações concorrentes de `transactions` que alteram saldo (`POST /transactions`, `PATCH /transactions/:id`, `POST /transactions/:id/confirm` e `DELETE /transactions/:id`).
+- O lock pessimista `FOR UPDATE` nas linhas das accounts envolvidas (adquirido em ordem determinística de `id` via `AccountBalanceLockPort`) serializa o reajuste automático não apenas contra outros reajustes simultâneos (ex.: duplo clique), mas também contra todas as mutações concorrentes de `transactions` que alteram saldo (`POST /transactions`, `PATCH /transactions/:id`, `PATCH /transactions/:id/confirm` e `DELETE /transactions/:id`).
 - Quando duas requisições de reajuste concorrem para o mesmo saldo alvo, a segunda enxergará `delta === 0` após o commit da primeira e responderá `409 Conflict` (`BALANCE_ADJUSTMENT_NO_DIFFERENCE`), evitando ajustes duplicados.
 - Quando uma mutação de transação concorre com um reajuste na mesma conta, as operações executam em ordem serializada, impedindo que o reajuste calcule o delta sobre um saldo obsoleto.
 - Se qualquer validação falhar dentro da transação SQL, ocorre rollback integral sem efeito colateral.
@@ -68,7 +68,7 @@ O domínio suporta dois modos de entrada, ambos produzindo uma transaction `ADJU
 ### Erros Possíveis
 
 - `VALIDATION_ERROR` (`400`): payload inválido (`accountId`, `targetBalanceCents`, `date`, `description` ou campos extras).
-- `INVALID_TRANSACTION` (`400`): `targetBalanceCents` fora de inteiro seguro ou `|delta|` acima do teto `TRANSACTION_AMOUNT_CENTS_MAX`.
+- `INVALID_TRANSACTION` (`400`): `|delta|` acima do teto `TRANSACTION_AMOUNT_CENTS_MAX`. Um `targetBalanceCents` fora do intervalo de inteiros seguros já é recusado na validação do body (`VALIDATION_ERROR`).
 - `TRANSACTION_CATEGORY_UNAVAILABLE` (`400`): categoria técnica `ADJUSTMENT` do usuário ausente ou arquivada.
 - `TRANSACTION_ACCOUNT_UNAVAILABLE` (`409`): account inexistente, de outro usuário ou arquivada.
 - `BALANCE_ADJUSTMENT_NO_DIFFERENCE` (`409`): o saldo atual da account já é igual a `targetBalanceCents`.

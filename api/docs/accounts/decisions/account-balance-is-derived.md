@@ -29,6 +29,6 @@ Para a account consultada:
 - Evita divergência entre saldo persistido e movimentações.
 - Torna o histórico a fonte da verdade.
 
-## Futuro
+## Estado Atual
 
-Snapshots podem ser adicionados como otimização se o volume exigir.
+O saldo é calculado na leitura por consulta SQL (`AccountBalanceRepository`); não há snapshot nem coluna de saldo em `accounts`.

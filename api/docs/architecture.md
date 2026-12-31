@@ -2,8 +2,9 @@
 area: platform
 type: architecture
 status: current
-last_reviewed: 2026-07-23
+last_reviewed: 2026-12-31
 related:
+  - ./architecture/module-boundaries.md
   - ./specs/platform/api-worker-separation/specs/design.md
   - ./specs/platform/api-worker-separation/specs/decisions.md
   - ./events/README.md
@@ -44,9 +45,10 @@ flowchart TD
   Proxy --> API["Danfy API<br/>main.ts + ApiModule"]
 
   API --> PG[("PostgreSQL<br/>dados + outbox + intenções")]
-  API --> Redis[("Redis<br/>cache + sessões")]
+  API --> Redis[("Redis<br/>cache, sessões e rate limit")]
   API --> Queue[("Redis dedicado<br/>BullMQ")]
   API --> R2["Cloudflare R2<br/>objetos binários"]
+  API --> Relay["SEFAZ BR Relay<br/>consulta de NFC-e"]
 
   Worker["Danfy Worker<br/>worker.ts + WorkerModule"] --> PG
   Worker --> Redis
@@ -76,7 +78,8 @@ Responsabilidades:
 - autenticar usuários e executar casos de uso síncronos;
 - persistir dados de negócio;
 - gravar eventos na outbox dentro da transação de negócio;
-- produzir jobs BullMQ quando houver uma intenção persistida;
+- produzir jobs BullMQ: e-mails a partir de uma intenção persistida e a otimização de anexos de transações;
+- consultar NFC-e nas SEFAZs (em produção, por meio do SEFAZ BR Relay);
 - expor liveness e readiness.
 
 A API não registra:
@@ -93,7 +96,7 @@ Escalar a API aumenta a capacidade HTTP, mas não cria novos consumidores assín
 
 O processo worker começa em `api/src/worker.ts` e usa `WorkerModule` como composition root.
 
-Ele é iniciado com `NestFactory.createApplicationContext()` e não abre servidor HTTP de negócio.
+Ele é iniciado com `NestFactory.createApplicationContext()` e não abre servidor HTTP de negócio. O polling da outbox só começa depois que o bootstrap termina.
 
 Responsabilidades:
 
@@ -101,26 +104,29 @@ Responsabilidades:
 - reidratar eventos persistidos;
 - publicar eventos no EventEmitter2 local;
 - executar handlers assíncronos;
-- consumir jobs BullMQ;
+- consumir jobs BullMQ (e-mails e otimização de anexos de transações);
 - reconciliar intenções de e-mail que ainda não chegaram à fila;
-- remover assets substituídos ou desvinculados;
+- reconciliar assets: remover objetos `DELETE_PENDING` e dar baixa em uploads `PENDING_UPLOAD` abandonados;
 - enviar e-mails por meio do provider configurado;
+- monitorar PostgreSQL, Redis de cache e Redis BullMQ e pausar os pollers com backoff enquanto o PostgreSQL estiver fora;
 - manter heartbeat e encerrar o processamento de forma graciosa.
 
 Escalar o worker aumenta a capacidade assíncrona sem expor novas rotas públicas.
 
 ### Dependências por processo
 
-| Capacidade               | API                            | Worker                                |
-| ------------------------ | ------------------------------ | ------------------------------------- |
-| PostgreSQL               | leitura e escrita              | leitura, escrita e claim da outbox    |
-| Redis de cache e sessões | cache, sessões e rate limiting | cache exigido por repositories ativos |
-| Redis BullMQ             | producer                       | producer e consumer                   |
-| Object Storage           | upload e leitura de assets     | limpeza de assets                     |
-| JWT, OAuth e CSRF        | sim                            | não                                   |
-| Provider de e-mail       | não                            | sim                                   |
-| Controllers e Swagger    | sim                            | não                                   |
-| EventEmitter2 e handlers | não                            | sim                                   |
+| Capacidade               | API                                              | Worker                                          |
+| ------------------------ | ------------------------------------------------ | ----------------------------------------------- |
+| PostgreSQL               | leitura e escrita                                | leitura, escrita e claim da outbox              |
+| Redis de cache e sessões | cache, sessões, rate limiting e Fiscal Notes     | cache exigido por repositories ativos           |
+| Redis BullMQ             | producer                                         | producer e consumer                             |
+| Object Storage           | upload e leitura de assets                       | limpeza de assets e otimização de anexos        |
+| JWT, OAuth e CSRF        | sim                                              | não                                             |
+| SEFAZ e SEFAZ BR Relay   | sim (Fiscal Notes)                               | não                                             |
+| Provider de e-mail       | não                                              | sim                                             |
+| Controllers e Swagger    | sim                                              | não                                             |
+| EventEmitter2 e handlers | não                                              | sim                                             |
+| Monitor de dependências  | não                                              | sim                                             |
 
 API e worker usam a mesma imagem Docker, mas recebem commands, roles e conjuntos de secrets distintos.
 
@@ -136,9 +142,11 @@ api/src/
 └── app/
     ├── api/
     │   ├── api.controller.ts
-    │   └── api.module.ts
+    │   ├── api.module.ts
+    │   └── swagger.setup.ts
     ├── shared/
-    │   └── assert-process-role.ts
+    │   ├── assert-process-role.ts
+    │   └── bootstrap-failure.ts
     └── worker/
         ├── composition/
         │   ├── outbox-rehydrators.module.ts
@@ -148,21 +156,24 @@ api/src/
         └── worker.module.ts
 ```
 
-`PROCESS_ROLE` valida que o entrypoint e o papel configurado correspondem. Ele não funciona como feature flag dentro dos providers: o próprio grafo de módulos determina as capacidades ativas.
+`PROCESS_ROLE` (`api` ou `worker`, com `api` como padrão) valida que o entrypoint e o papel configurado correspondem; se divergirem, o processo não sobe. Ele não funciona como feature flag dentro dos providers: o próprio grafo de módulos determina as capacidades ativas. Falhas de boot são registradas como `BOOTSTRAP_FAILED` e encerram o processo com código `1`.
 
 ### Grafo da API
 
 ```text
 ApiModule
 ├── ConfigModule
+├── ObservabilityModule.forApi()
 ├── PostgresModule
+├── ThrottlerModule (storage no Redis de cache)
 ├── RedisModule
 ├── JobsModule
-├── OutboxWriterModule
-├── NotificationsProducerModule
-├── módulos HTTP de negócio
-├── HealthModule
-└── guards e filter globais
+├── OutboxModule (somente o writer)
+├── CommonModule e SessionModule
+├── módulos HTTP e de negócio: Users, Auth, Health, Accounts, Assets, Budgets,
+│   Categories, Transactions e FiscalNotes
+├── NotificationsModule (somente o producer)
+└── providers globais: 4 guards e o AppExceptionFilter
 ```
 
 ### Grafo do worker
@@ -170,6 +181,7 @@ ApiModule
 ```text
 WorkerModule
 ├── ConfigModule
+├── ObservabilityModule.forWorker()
 ├── PostgresModule
 ├── RedisModule
 ├── JobsModule
@@ -177,8 +189,11 @@ WorkerModule
 ├── OutboxDispatcherModule
 ├── OutboxRehydratorsModule
 ├── WorkerEventConsumersModule
+├── AssetsWorkerModule
 ├── NotificationsWorkerModule
-└── WorkerOperationsModule
+├── TransactionsWorkerModule
+├── WorkerOperationsModule
+└── DependencyMonitorModule
 ```
 
 Testes de composição protegem esses grafos contra imports indiretos que poderiam reintroduzir processors na API ou controllers no worker.
@@ -188,6 +203,7 @@ Testes de composição protegem esses grafos contra imports indiretos que poderi
 ```text
 api/src/
 ├── app/             composition roots e lifecycle dos processos
+├── commands/        scripts de linha de comando (templates de e-mail e de contas)
 ├── common/          contratos e mecanismos transversais da API
 ├── config/          leitura e validação de configuração
 ├── database/        conexões compartilhadas e migrations
@@ -234,7 +250,7 @@ Novas variáveis devem:
 - ser lidas em uma configuração com responsabilidade clara;
 - ser validadas no bootstrap;
 - respeitar o conjunto de secrets necessário para cada processo;
-- ser adicionadas ao `.env.exemple`;
+- ser adicionadas ao `.env.exemple`, na raiz do repositório;
 - nunca possuir fallback que misture Redis de cache com Redis BullMQ.
 
 ### `database/`
@@ -266,11 +282,15 @@ Os módulos atuais são:
 - `accounts`;
 - `assets`;
 - `auth`;
+- `budgets`;
 - `categories`;
+- `fiscal-notes`;
 - `health`;
 - `notifications`;
 - `transactions`;
 - `users`.
+
+As fronteiras e a dívida técnica registrada entre eles estão em [Limites entre módulos](./architecture/module-boundaries.md).
 
 ### `shared/`
 
@@ -280,8 +300,13 @@ Contém capacidades técnicas reutilizáveis que não pertencem a um único dom�
 - filas e configuração BullMQ;
 - envio de e-mail;
 - Object Storage;
+- detecção de tipo de arquivo pelos bytes;
 - transactional outbox;
-- tracking de sessão.
+- tracking de sessão;
+- guards globais;
+- logs, métricas e alertas operacionais;
+- circuit breaker distribuído;
+- backoff dos pollers e porta de disponibilidade de dependências.
 
 `shared/` define contratos técnicos e adapters. Ele não deve importar módulos de negócio para descobrir quais eventos ou handlers existem. Essa ligação é responsabilidade das composition roots.
 
@@ -403,9 +428,11 @@ Exemplos atuais:
 
 - Accounts e Categories separam core, HTTP e handlers de onboarding;
 - Users separa persistência, core HTTP/avatar e hydrators;
-- Auth separa o core de verificação de e-mail dos controllers e strategies;
+- Auth separa os cores de sessão, verificação de e-mail e troca de senha dos controllers e strategies, e mantém hydrators e handlers em módulos próprios;
 - Notifications separa persistência, producer, handlers e worker;
-- Assets separa core de lifecycle e handlers de limpeza.
+- Assets separa core de lifecycle, handlers de limpeza e o worker do reconciliador;
+- Transactions mantém a facade HTTP com o producer da fila de anexos e separa o processor dessa fila em `TransactionsWorkerModule`;
+- Budgets e Fiscal Notes separam o core da facade HTTP.
 
 Crie um módulo por capacidade quando importar a facade completa ativaria controllers, processors, secrets ou bindings desnecessários.
 
@@ -444,7 +471,7 @@ Imports de código do projeto usam o alias `@/`. Não use imports `src/*`.
 
 ```text
 Request
--> middleware e guards globais
+-> middleware e guards globais (OriginGuard, JwtAuthGuard, EmailVerificationStatusGuard, AuthThrottlerGuard)
 -> DTO + ValidationPipe
 -> controller
 -> use case
@@ -454,6 +481,8 @@ Request
 -> PostgreSQL ou serviço técnico
 -> response DTO
 ```
+
+Os quatro guards são globais e rodam nessa ordem. Rotas são protegidas por padrão; `@IsPublic()`, `@SkipOriginCheck()`, `@AllowPendingEmailVerification()` e `@SkipThrottle()` são exceções explícitas.
 
 O controller não conhece detalhes de persistência. O use case não conhece o protocolo HTTP. O domínio não conhece o framework.
 
@@ -517,6 +546,13 @@ BullMQ executa tarefas assíncronas com retry. Ele não substitui a outbox.
 - cada fila define nomes de job e payloads versionáveis;
 - payloads carregam somente identificadores mínimos, nunca secrets.
 
+Filas atuais:
+
+| Fila                                   | Job                               | Payload              | Producer           | Processor                                    |
+| -------------------------------------- | --------------------------------- | -------------------- | ------------------ | -------------------------------------------- |
+| `notifications.email`                  | `send-email-message`              | `emailMessageId`     | API e worker       | `EmailMessageProcessor` (Notifications)      |
+| `transaction-attachments-optimization` | `optimize-transaction-attachment` | `assetId` e `userId` | API (Transactions) | `TransactionAttachmentOptimizationProcessor` |
+
 ### Redis dedicado
 
 BullMQ usa uma instância Redis separada do cache e das sessões.
@@ -528,6 +564,8 @@ Motivos:
 - AOF preserva dados operacionais;
 - carga de filas não compete com sessões e cache;
 - credenciais e falhas ficam isoladas.
+
+O Redis de cache e sessões também roda com AOF e `noeviction` no Docker Compose; a separação existe para isolar carga, credenciais e falhas, e porque nenhuma variável `BULLMQ_*` usa o Redis de cache como fallback.
 
 ### Intenção persistida e reconciliação
 
@@ -546,6 +584,8 @@ Se o commit no PostgreSQL ocorrer e o enqueue falhar, o reconciliador do worker 
 
 Isso garante recuperação da intenção, mas não promete exactly-once no provider externo. Se o provider aceitar o e-mail e o processo morrer antes de persistir `SENT`, um retry pode repetir o envio.
 
+A otimização de anexos não usa intenção persistida: o job é enfileirado depois do commit e, se o enqueue falhar, o erro é apenas registrado em log e o anexo permanece com o arquivo original, sem reconciliação.
+
 Detalhes operacionais estão em [Workers e Filas](./platform/workers/README.md).
 
 ## Assets e Cloudflare R2
@@ -560,6 +600,8 @@ O backend separa identidade e lifecycle do arquivo dos bytes armazenados.
 | Cloudflare R2                 | armazena os objetos pela API compatível com S3              |
 
 O PostgreSQL não armazena a imagem. Ele armazena o registro do asset. O R2 não decide ownership, purpose ou regra de negócio.
+
+Há dois buckets: o público guarda avatares (`USER_AVATAR`) e o privado guarda anexos de transações (`TRANSACTION_ATTACHMENT`), lidos por URL assinada de curta duração.
 
 ### Fluxo atual de avatar
 
@@ -582,6 +624,8 @@ sequenceDiagram
   Worker->>Assets: marcar DELETED
 ```
 
+Remover o avatar (`DELETE /users/me/avatar`) segue o mesmo caminho: o evento `user.avatar.removed` leva o worker a remover o objeto.
+
 Regras:
 
 - `file-type` identifica o formato pelos bytes;
@@ -590,10 +634,14 @@ Regras:
 - a URL pública é derivada de `publicBaseUrl + storageKey`;
 - endpoint, bucket e URL não são persistidos como regra do domínio;
 - exclusão externa é idempotente;
-- falha temporária mantém o asset recuperável em `DELETE_PENDING`;
+- falha temporária mantém o asset recuperável em `DELETE_PENDING`, e o reconciliador do worker repete a remoção;
 - SDK S3 fica restrito ao adapter `S3ObjectStorageAdapter`.
 
-Leia [Assets](./assets/README.md), [Object Storage](./storage/README.md) e [Update User Avatar](./users/flows/update-user-avatar.md).
+### Anexos de transações
+
+O upload de anexos passa pela API, que registra os assets no bucket privado e enfileira a otimização. O worker baixa o original, gira por EXIF, reduz para caber em 2560x2560 sem ampliar, converte para WebP e sobrescreve o objeto na mesma key, sob lock do asset e com compensação se ele deixar de estar `READY` durante o processamento. A otimização é best-effort: sem ela, o arquivo original continua válido.
+
+Leia [Assets](./assets/README.md), [Object Storage](./storage/README.md), [Update User Avatar](./users/flows/update-user-avatar.md) e [Add Transaction Attachment](./transactions/flows/add-transaction-attachment.md).
 
 ## Autenticação orientada a sessões
 
@@ -605,7 +653,8 @@ Tokens são transportados em cookies HTTP-only:
 O Redis mantém estado de sessão por `jti` do refresh token:
 
 - metadata da sessão;
-- conjunto de sessões ativas do usuário;
+- índice de sessões ativas do usuário, limitado a 10 sessões (as mais antigas são descartadas primeiro);
+- família do refresh token, que aponta para o único `jti` vivo da cadeia;
 - blacklist de access tokens revogados.
 
 Esse desenho permite:
@@ -617,9 +666,9 @@ Esse desenho permite:
 - invalidar access tokens antes do vencimento;
 - rotacionar refresh tokens a cada renovação.
 
-Em uma rotação, a sessão anterior é removida e uma nova sessão é registrada. Se um refresh token criptograficamente válido apontar para um `jti` inexistente, o sistema interpreta o cenário como possível replay, revoga as sessões do usuário e retorna erro de autenticação.
+Todo refresh token carrega o `fid` da família criada no login. Na rotação, um script Lua atômico remove a sessão anterior, registra a nova e aponta a família para o novo `jti`. Se o token apresentado for válido, mas seu `jti` não for o vivo da família, o sistema interpreta o cenário como replay: revoga todas as sessões do usuário, incrementa `users.credential_version` e responde `401` com `POTENTIAL_SESSION_HIJACKING`. Token de uma sessão já encerrada (família inexistente) recebe `401` simples, sem revogar as demais sessões.
 
-Cookies reduzem exposição do token ao JavaScript. Mutations autenticadas também passam pelo `OriginGuard`, que valida `Origin` ou `Referer` para mitigar CSRF.
+Cookies reduzem exposição do token ao JavaScript. O `OriginGuard` valida `Origin` ou `Referer` contra `CSRF_ALLOWED_ORIGINS` em toda requisição de método não seguro (fora `GET`, `HEAD` e `OPTIONS`) para mitigar CSRF; requisições sem nenhum dos dois cabeçalhos, como as de clientes de linha de comando, passam.
 
 Leia [Auth](./auth/README.md) e [Sessão Stateful](./auth/concepts/session-state.md).
 
@@ -639,16 +688,16 @@ Repository interfaces pertencem ao domínio. Implementações TypeORM pertencem 
 
 ### Redis
 
-Existem responsabilidades distintas:
+Existem duas instâncias, ambas com AOF e `noeviction` no Docker Compose:
 
-- Redis de cache e sessões, com política adequada a dados descartáveis e acesso rápido;
-- Redis BullMQ, dedicado a filas e configurado com `noeviction`.
+- Redis de cache e sessões: cache de leitura (descartável), sessões, rate limiting, estado de troca de senha e dados de Fiscal Notes;
+- Redis BullMQ, dedicado a filas.
 
-Nenhum fluxo deve assumir que uma entrada de cache é a fonte da verdade.
+Nenhum fluxo deve assumir que uma entrada de cache é a fonte da verdade. Como o Redis de cache e sessões não evicta chaves, ao atingir `maxmemory` as escritas passam a falhar em vez de descartar entradas.
 
 ### Valores monetários
 
-Dinheiro não usa `number` para cálculos financeiros arbitrários. No contrato atual, valores são armazenados como centavos inteiros.
+Dinheiro não usa `number` fracionário. Valores são armazenados e trafegados como centavos inteiros seguros (`amountCents`, coluna `bigint`).
 
 ### Dados temporais
 
@@ -690,7 +739,7 @@ As suítes têm responsabilidades diferentes.
 | Composição      | `api/src/app/process-composition.spec.ts`   | container DI do Nest                       | capacidades presentes e ausentes em API e worker                    |
 | E2E             | `api/test/*.e2e-spec.ts`                    | aplicação Nest inicializada                | contrato HTTP, guards, pipes, filters e serialização                |
 | Integração      | `api/test/*.integration-spec.ts`            | Testcontainers e Toxiproxy                 | PostgreSQL, Redis, BullMQ, leases, concorrência e recuperação       |
-| Smoke da imagem | GitHub Actions + Docker Compose             | imagem final e serviços reais descartáveis | migrations, API, worker, readiness e health do artefato implantável |
+| Smoke da imagem | GitHub Actions + Docker Compose             | imagem final e serviços reais descartáveis | varredura da imagem, migrations, API, worker, readiness e health do artefato implantável |
 
 ### Testes unitários
 
@@ -738,6 +787,8 @@ npm run test:e2e
 npm run test:integration
 npm run test:cov
 ```
+
+O catálogo das suítes E2E e de integração está em [Testes do backend](./tests/README.md).
 
 ## Como evoluir a arquitetura
 
@@ -859,7 +910,8 @@ npm run test:cov
 | R2 falha na limpeza                   | asset permanece `DELETE_PENDING`      | retry da outbox repete remoção idempotente          |
 | Redis de cache perde dado             | cache miss                            | repository consulta a fonte persistente             |
 | Redis de sessões indisponível         | autenticação stateful fica degradada  | health e operação precisam sinalizar a dependência  |
-| PostgreSQL indisponível               | operações persistentes falham         | readiness e deploy impedem tráfego saudável         |
+| PostgreSQL indisponível               | API responde `503 DATABASE_UNAVAILABLE`; pollers do worker pausam com backoff | readiness e deploy impedem tráfego saudável; o monitor do worker alerta |
+| Enqueue da otimização de anexo falha  | anexo permanece com o arquivo original | nenhuma; a otimização é best-effort                 |
 | Deploy sobrepõe workers               | possível repetição de tentativa       | `SKIP LOCKED`, ownership e idempotência             |
 
 ## Decisões e trade-offs
@@ -876,10 +928,12 @@ As escolhas principais são:
 - worker combinado inicialmente, com módulos internos separáveis;
 - semântica at-least-once em vez de uma promessa incorreta de exactly-once.
 
-Essas decisões reduzem complexidade operacional na v0 e preservam caminhos claros de evolução.
+Essas decisões reduzem a complexidade operacional e preservam caminhos claros de evolução.
 
 ## Documentos relacionados
 
+- [Limites entre módulos](./architecture/module-boundaries.md)
+- [Compatibilidade de rollout e contratos ativos](./architecture/compatibility.md)
 - [Database Schema](./database/schema.md)
 - [Events](./events/README.md)
 - [Workers e Filas](./platform/workers/README.md)
@@ -887,5 +941,8 @@ Essas decisões reduzem complexidade operacional na v0 e preservam caminhos clar
 - [Object Storage](./storage/README.md)
 - [Auth](./auth/README.md)
 - [Platform Error Handling](./errors/README.md)
+- [Observabilidade](./platform/observability/README.md)
+- [Fiscal Notes](./fiscal-notes/README.md)
+- [Testes do backend](./tests/README.md)
 - [Deploy](./deploy.md)
 - [Specs](./specs/)

@@ -15,7 +15,9 @@ related:
 ## Visão geral
 
 A feature combina uma transação PostgreSQL, uma projeção Redis e eventos de
-outbox. Cada componente possui uma autoridade diferente:
+outbox. Cada componente possui uma autoridade diferente. A consulta
+`GET /auth/password/change/status` usa o mesmo loader e a mesma policy, mas só
+lê: não adquire a barreira nem grava fatos.
 
 ```mermaid
 flowchart LR
@@ -46,7 +48,7 @@ flowchart LR
 | Camada         | Componentes principais                                        | Responsabilidade                                         |
 | -------------- | ------------------------------------------------------------- | -------------------------------------------------------- |
 | Presentation   | `AuthController`, `PasswordChangeCostGuard`                   | Autenticar, validar HTTP, limitar custo e limpar cookies |
-| Application    | `ChangeUserPasswordUseCase`, loader, assembler e synchronizer | Orquestrar o fluxo e transformar fatos em estado         |
+| Application    | `ChangeUserPasswordUseCase`, `GetPasswordChangeStatusUseCase`, loader, assembler e synchronizer | Orquestrar o fluxo, responder a consulta de status e transformar fatos em estado |
 | Domain         | `PasswordChangeEvent`, `ChangePasswordPolicy`, eventos        | Representar fatos, invariantes e regras temporais        |
 | Infrastructure | repository PostgreSQL, store Redis, Lua e rehydrators         | Persistir, projetar e transportar eventos                |
 | Worker         | handlers de auth e notifications                              | Repetir efeitos e produzir e-mails depois do commit      |
@@ -61,7 +63,8 @@ de bloqueio. Também é a fonte usada para reconstruir o Redis.
 ### `users.credential_version`
 
 Versão incrementada na mesma transação que troca o hash. Tokens com versão
-anterior são rejeitados independentemente da limpeza física das sessões.
+anterior são rejeitados independentemente da limpeza física das sessões. Tokens
+emitidos sem a claim são tratados como versão `1`.
 
 ### Projeção Redis
 

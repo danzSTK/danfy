@@ -1,7 +1,7 @@
 ---
 area: transactions
 type: decision
-status: draft
+status: current
 related:
   - ../concepts/transaction-status.md
   - ../concepts/transaction-date.md
@@ -14,7 +14,7 @@ related:
 
 Transactions pendentes não devem afetar o saldo atual da account.
 
-Elas podem afetar projeções, pendências e saldo previsto, mas não o saldo real.
+Elas afetam apenas o saldo projetado e as pendências, não o saldo real.
 
 ## Contexto
 
@@ -51,12 +51,12 @@ Regra esperada:
 currentBalance = initialBalanceCents + effective transactions
 ```
 
-O cálculo de saldo previsto pode considerar transactions pendentes conforme a regra do produto.
+O saldo projetado de uma account só é calculado quando a leitura informa `projectedUntil`: soma `initialBalanceCents` às transactions `EFFECTIVE` e `PENDING` não deletadas com `date <= projectedUntil` (veja [Account balance](../../accounts/concepts/account-balance.md)).
 
 Regra conceitual:
 
 ```text
-projectedBalance = currentBalance + pending transactions
+projectedBalance = initialBalanceCents + (effective + pending transactions com date <= projectedUntil)
 ```
 
 ## Relação Com `effectiveAt`
@@ -94,8 +94,8 @@ Por isso, transaction atrasada:
 
 - não afeta saldo atual;
 - pode aparecer em alertas;
-- pode aparecer em listagens de atraso;
-- pode afetar saldo previsto, se o produto decidir assim.
+- pode ser listada com `GET /transactions?status=PENDING`;
+- entra no saldo projetado se sua `date` estiver até `projectedUntil`.
 
 ## Consequência Para O Usuário
 

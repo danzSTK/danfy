@@ -13,8 +13,8 @@ related:
 
 Dividir o módulo em dois módulos NestJS com responsabilidades distintas e comunicação exclusiva por portas públicas de aplicação:
 
-1. **`FiscalNotesCoreModule`:** Sem dependência de `TransactionsModule`. Encapsula as entidades ORM (`FiscalNoteOrmEntity`, `FiscalNoteItemOrmEntity`, `FiscalNotePaymentOrmEntity`), `IFiscalNoteRepository` (`FiscalNoteRepository`) e exporta `FiscalNoteTransactionLifecyclePort` (`FiscalNoteTransactionLifecycleAdapter`).
-2. **`TransactionsModule`:** Importa `FiscalNotesCoreModule` (consumindo `FiscalNoteTransactionLifecyclePort` para popular `hasFiscalNote`, bloquear mudança de `type` e executar soft delete sincronizado) e exporta `TransactionFiscalNotePort` (`TransactionFiscalNoteAdapter`).
+1. **`FiscalNotesCoreModule`:** Sem dependência de `TransactionsModule`. Encapsula as entidades ORM (`FiscalNoteOrmEntity`, `FiscalNoteItemOrmEntity`, `FiscalNotePaymentOrmEntity`) e `IFiscalNoteRepository` (`FiscalNoteRepository`), e exporta o repositório e `FiscalNoteTransactionLifecyclePort` (`FiscalNoteTransactionLifecycleAdapter`).
+2. **`TransactionsModule`:** Importa `FiscalNotesCoreModule` (consumindo `FiscalNoteTransactionLifecyclePort` para popular `hasFiscalNote` e executar soft delete sincronizado) e exporta `TransactionFiscalNotePort` (`TransactionFiscalNoteAdapter`).
 3. **`FiscalNotesModule`:** Importa `FiscalNotesCoreModule`, `TransactionsModule` e `CircuitBreakerModule`, orquestrando controllers, casos de uso, cache Redis, rate limiter e provedores SEFAZ.
 
 ## Motivos

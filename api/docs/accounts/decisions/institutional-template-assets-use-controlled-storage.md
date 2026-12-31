@@ -17,10 +17,10 @@ Armazenar logos institucionais no Object Storage público da Danfy sem criar reg
 
 O `account_template` persiste somente a storage key relativa. Bucket e base URL são resolvidos por configuração interna da aplicação.
 
-Destino definido para a primeira curadoria:
+Destino:
 
 ```text
-bucket: danfy-public-bucket
+bucket: bucket público configurado em R2_PUBLIC_BUCKET_NAME
 prefixo: banking-institutions-icons/
 ```
 
@@ -32,7 +32,7 @@ O comando de curadoria consulta a BrasilAPI v1 e confere a `logo_url` versionada
 https://cdn.jsdelivr.net/npm/logos-bancos-br@0/logos/svg/<ispb>.svg
 ```
 
-Status, origem HTTPS, prefixo, content type, tamanho, checksum e estrutura SVG são validados. O arquivo vetorial é preservado para qualidade de renderização, mas DTD/entities, `script`, `foreignObject`, atributos de evento e referências externas executáveis são rejeitados. Checksums SHA-256 impedem que uma alteração sob a mesma URL substitua silenciosamente um asset já curado.
+Status, origem HTTPS, prefixo, content type (`image/svg+xml`), tamanho (até 256 KiB), checksum e estrutura SVG são validados. O arquivo vetorial é preservado para qualidade de renderização, mas DTD/entities, `script`, `foreignObject`, atributos de evento e referências externas executáveis são rejeitados. Checksums SHA-256 impedem que uma alteração sob a mesma URL substitua silenciosamente um asset já curado.
 
 ## Motivos
 
@@ -45,4 +45,4 @@ Status, origem HTTPS, prefixo, content type, tamanho, checksum e estrutura SVG s
 
 - O frontend recebe uma URL já derivada; nunca recebe bucket ou storage key.
 - Falha de download, validação ou upload impede publicar o item curado.
-- Lifecycle detalhado de substituição/remoção de logos será definido antes da primeira atualização posterior ao catálogo inicial.
+- Não há lifecycle de substituição ou remoção de logos: a curadoria se recusa a sobrescrever um objeto cujo checksum difere do versionado no catálogo.

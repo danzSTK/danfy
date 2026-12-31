@@ -26,7 +26,7 @@ related:
 | Use case grava o evento na outbox   | current |
 | Consumidor remove o avatar anterior | current |
 
-O evento é produzido pelo fluxo `PUT /users/me/avatar` e consumido de forma assíncrona por `assets`.
+O evento é produzido pelo fluxo `PUT /users/me/avatar` e consumido de forma assíncrona por `assets` (`DeleteReplacedAvatarOnUserHandler`). O hydrator é `UserAvatarUpdatedEventHydrator`.
 
 ## Contrato
 
@@ -50,7 +50,7 @@ Esse evento não usa uma chave global de deduplicação. O mesmo asset pode volt
 
 ## Produção
 
-O use case de atualização deve executar em uma única transação PostgreSQL:
+`UpdateUserAvatarUseCase` executa em uma única transação PostgreSQL:
 
 1. carregar o usuário com `findByIdForUpdate()`;
 2. tornar o novo asset `READY`;
@@ -62,15 +62,16 @@ O lock serializa duas atualizações concorrentes para o mesmo usuário. Sem ele
 
 ## Consumo
 
-Quando `previousAssetId` não for `null`, o consumidor de `assets` deve:
+Quando `previousAssetId` não for `null` (e diferente de `currentAssetId`), o consumidor de `assets` executa `DeleteAvatarAssetUseCase`:
 
-- localizar o asset pelo ID e pelo `userId` do evento;
-- ignorar com sucesso se ele já estiver `DELETED` ou não existir;
-- retomar a remoção se ele já estiver `DELETE_PENDING`;
-- marcar o asset como `DELETE_PENDING`;
-- solicitar a exclusão idempotente no Object Storage;
-- marcar o asset como `DELETED` depois da confirmação.
+- localiza o asset pelo ID e pelo `userId` do evento;
+- ignora com sucesso se ele já estiver `DELETED` ou não existir;
+- retoma a remoção se ele já estiver `DELETE_PENDING`;
+- marca o asset como `DELETE_PENDING`;
+- solicita a exclusão idempotente no Object Storage;
+- marca o asset como `DELETED` depois da confirmação;
+- falha se o asset não for do tipo avatar de usuário.
 
-`currentAssetId` nunca deve ser removido por esse consumidor. Ownership precisa ser validado mesmo que o payload venha da outbox.
+`currentAssetId` nunca é removido por esse consumidor. Ownership é validado mesmo que o payload venha da outbox.
 
 O handler usa `suppressErrors: false`. Assim, falhas no Object Storage chegam ao `OutboxProcessorService`, e a mensagem entra em retry em vez de ser marcada incorretamente como publicada.

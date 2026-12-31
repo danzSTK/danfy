@@ -4,6 +4,7 @@ type: decision
 status: current
 related:
   - ../concepts/transaction-amount.md
+  - ../flows/balance-adjustment.md
   - ../reference/invariants.md
   - ../../accounts/reference/invariants.md
   - ../../specs/transactions/amount-limits/specs/decisions.md
@@ -39,6 +40,6 @@ Saldo, projeção e somas por período são agregados de muitas transactions. Li
 ## O Que Não Muda
 
 - O banco só garante `amount_cents > 0`; os tetos são regras de negócio no domínio e nos DTOs e podem mudar sem migration.
-- Política de saldo negativo continua em aberto ([open questions](../reference/open-questions.md)).
+- A política de saldo negativo continua em aberto ([open questions de accounts](../../accounts/reference/open-questions.md)).
 
 Spec completa: [amount-limits](../../specs/transactions/amount-limits/specs/design.md).

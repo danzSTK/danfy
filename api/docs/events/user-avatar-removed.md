@@ -25,12 +25,14 @@ related:
 
 ## Produção
 
-`RemoveUserAvatarUseCase` bloqueia o usuário, chama `User.removeAvatarAsset()`, salva o usuário e grava o evento na outbox dentro da mesma transação.
+`RemoveUserAvatarUseCase` (`DELETE /users/me/avatar`) bloqueia o usuário, chama `User.removeAvatarAsset()`, salva o usuário e grava o evento na outbox dentro da mesma transação.
 
 Se o usuário já estiver sem avatar, a operação termina sem alterar o aggregate e sem produzir evento.
+
+Metadados: `eventVersion` `1`, `aggregateType` `User`, `aggregateId` `userId` e `deduplicationKey` `null`. O hydrator é `UserAvatarRemovedEventHydrator`, que valida `userId` e `previousAssetId` como UUID.
 
 ## Consumo
 
 `DeleteRemovedAvatarOnUserHandler` chama `DeleteAvatarAssetUseCase` com `previousAssetId`.
 
-O consumidor retoma assets em `DELETE_PENDING`, considera `DELETED` como sucesso e propaga falhas com `suppressErrors: false` para permitir retry da outbox.
+O consumidor retoma assets em `DELETE_PENDING`, considera `DELETED` ou asset inexistente como sucesso e propaga falhas com `suppressErrors: false` para permitir retry da outbox. Ele valida o `userId` do evento contra o dono do asset e rejeita asset que não seja do tipo avatar de usuário.

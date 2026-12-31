@@ -44,7 +44,8 @@ vincula por e-mail e recusa com `account_link_required` quando o e-mail já tem 
    redireciona com `error=missing_state` (sem `state`) ou `error=invalid_state`
    (`state` desconhecido, expirado, reutilizado, navegador divergente, sem sessão ou
    sessão de outro usuário), sem trocar o código e sem vincular nada.
-4. Se a troca do código OAuth falhar (código inválido, expirado ou reutilizado,
+4. Se o callback chegar sem `code` nem `error`, ou se a troca do código OAuth
+   falhar (código inválido, expirado ou reutilizado,
    consentimento negado, falha ao falar com o Google), o `GoogleLinkAuthGuard`
    redireciona com `error=google_oauth_failed` e o fluxo termina aqui.
 5. `GoogleLinkStrategy` recebe o `userId` já validado pelo state store e executa
@@ -66,4 +67,5 @@ vincula por e-mail e recusa com `account_link_required` quando o e-mail já tem 
 - `missing_state` / `invalid_state`: ver passo 3 do callback. O motivo exato
   (`MissingState`, `InvalidState`, `BrowserMismatch`, `SessionMismatch`) só aparece
   no log `warn` `GOOGLE_OAUTH_CALLBACK_FAILED`.
-- `google_provider_conflict`: Google já vinculado à mesma conta ou a outra conta.
+- `google_provider_conflict`: Google já vinculado à mesma conta ou a outra conta
+  (ou usuário do `state` inexistente).

@@ -2,7 +2,7 @@
 area: tests
 type: index
 status: current
-last_reviewed: 2026-12-24
+last_reviewed: 2026-12-31
 related:
   - ../README.md
   - ./session-limit-redis.md
@@ -11,7 +11,8 @@ related:
 # Suítes de integração
 
 Todas as suítes `api/test/*.integration-spec.ts` executam pelo comando agregado
-`npm run test:integration`, após o build, em modo sequencial. O job de CI é
+`npm run test:integration`, após o build, em modo sequencial (`--runInBand`), com
+`testTimeout` de 120 s por teste (`api/test/jest-integration.json`). O job de CI é
 `Integration tests` e possui Docker disponível para Testcontainers.
 
 | Suíte                                                                         | PostgreSQL | Redis cache | Redis BullMQ | Toxiproxy | Processos Nest |
@@ -46,8 +47,8 @@ Todas as suítes `api/test/*.integration-spec.ts` executam pelo comando agregado
 | [v0-3-migrations-postgres](./v0-3-migrations-postgres.md)                     |     1      |     não     |     não      |    não    |      não       |
 | [v0-4-migrations-postgres](./v0-4-migrations-postgres.md)                     |     1      |     não     |     não      |    não    |      não       |
 
-As imagens atuais são `postgres:16-alpine`, `redis:7-alpine` e a imagem padrão do
-Testcontainers para Toxiproxy. Portas são efêmeras e nenhuma suíte acessa produção.
+As imagens atuais são `postgres:16-alpine`, `redis:7-alpine` e
+`ghcr.io/shopify/toxiproxy:2.12.0`. Portas são efêmeras e nenhuma suíte acessa produção.
 
 ```bash
 npm run test:integration

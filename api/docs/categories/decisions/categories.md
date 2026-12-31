@@ -61,9 +61,10 @@ Categorias têm dois nomes:
 2. usa normalização Unicode `NFD`;
 3. remove acentos;
 4. converte para lowercase;
-5. remove números e símbolos;
+5. remove tudo que não for letra, espaço ou hífen (números e símbolos);
 6. troca espaços por hífen;
-7. compacta hífens repetidos.
+7. compacta hífens repetidos;
+8. remove hífens nas pontas.
 
 Exemplos:
 
@@ -78,6 +79,8 @@ O `name` não aceita números. O padrão esperado é:
 ```text
 ^[a-z]+(-[a-z]+)*$
 ```
+
+Um `displayName` sem nenhuma letra (por exemplo `123`) gera `name` vazio e falha com `400 INVALID_CATEGORY`.
 
 ## Unicidade
 
@@ -117,7 +120,7 @@ Categoria de investimento.
 
 Representa movimentos relacionados a investimento. A semântica final ainda pode evoluir conforme o módulo de investimentos amadurecer.
 
-Na V0, pode existir como categoria gerenciável, mas relatórios precisam tratar investimento com cuidado para não misturar automaticamente com despesa comum.
+Pode ser criada, editada e arquivada como categoria gerenciável (o onboarding cria `Aportes` e `Renda variável`), mas nenhum tipo de transaction aceita categoria `INVESTMENT`: `INCOME` exige categoria `INCOME`, `EXPENSE` exige `EXPENSE`, e transferência e ajuste usam as categorias técnicas. Relatórios precisam tratar investimento com cuidado para não misturar automaticamente com despesa comum.
 
 ### TRANSFER
 
@@ -151,7 +154,7 @@ Categorias `ADJUSTMENT` seguem a mesma proteção de `TRANSFER`.
 
 Não significa "foi criada pelo sistema".
 
-Categorias default visíveis, como possíveis categorias iniciais "Alimentação", "Moradia" ou "Salário", podem ser criadas automaticamente no onboarding, mas não são sistêmicas se o sistema não depende especificamente delas.
+Categorias default visíveis, como "Moradia", "Mercado" ou "Salário", são criadas automaticamente no onboarding, mas não são sistêmicas porque o sistema não depende especificamente delas.
 
 Regras de categoria sistêmica:
 
@@ -184,7 +187,7 @@ A visibilidade de gerenciamento é regra de domínio:
 isVisibleInManagement = !isTechnical
 ```
 
-Categorias técnicas podem aparecer em outros contextos no futuro, como detalhe de transaction técnica ou relatório de transferências, mas não aparecem no CRUD comum de categories.
+Categorias técnicas não aparecem no CRUD comum de categories; ficam reservadas aos fluxos internos de transferência e ajuste.
 
 ## Edição
 
@@ -241,6 +244,8 @@ Regras hierárquicas de arquivamento (sem cascata):
 
 Categorias sistêmicas e técnicas não podem ser arquivadas.
 
+Uma categoria com orçamentos pode ser arquivada. Os orçamentos dela deixam de aceitar criação e edição, mas continuam visíveis e podem ser excluídos (veja [Subcategories](./subcategories.md#integração-de-lifecycle-com-orçamentos-mensais-budgets)).
+
 ## Delete Simples
 
 Uma categoria pode ser deletada diretamente quando:
@@ -249,7 +254,8 @@ Uma categoria pode ser deletada diretamente quando:
 - não é sistêmica;
 - não é técnica;
 - não possui subcategorias vinculadas (ativas ou arquivadas); caso contrário retorna `CATEGORY_HAS_SUBCATEGORIES`;
-- não possui transactions vinculadas.
+- não possui transactions vinculadas (`CATEGORY_HAS_TRANSACTIONS`);
+- não possui orçamentos vinculados em nenhum mês (`CATEGORY_HAS_BUDGETS`).
 
 Essa rota existe para casos em que o usuário criou uma categoria errada e quer remover antes de qualquer uso.
 
@@ -262,11 +268,12 @@ Nesse caso o usuário pode deletar com merge:
 1. o backend valida que a categoria origem não possui subcategorias vinculadas (ativas ou arquivadas; caso possua, bloqueia com `CATEGORY_HAS_SUBCATEGORIES`);
 2. escolhe uma categoria destino (raiz ou subcategoria ativa compatível — no caso de uma subcategoria, inclusive o próprio pai);
 3. o backend valida se destino pertence ao mesmo usuário;
-4. o backend valida se destino é ativa, gerenciável e do mesmo tipo;
-5. todas as transactions da origem são movidas para o destino;
-6. a categoria origem é deletada.
+4. o backend valida se destino é ativa, gerenciável, do mesmo tipo e diferente da origem (`CATEGORY_INVALID_MERGE`);
+5. se a origem possui orçamentos, o backend os move para o destino, ou bloqueia com `CATEGORY_MERGE_BUDGET_CONFLICT` (origem e destino orçados no mesmo mês) ou `CATEGORY_MERGE_BUDGET_LIMIT_EXCEEDED` (a hierarquia de orçamentos deixaria de fechar). Regras completas em [Subcategories](./subcategories.md#integração-de-lifecycle-com-orçamentos-mensais-budgets);
+6. todas as transactions da origem são movidas para o destino;
+7. a categoria origem é deletada.
 
-Essa operação deve ser atômica. Ou move todas as transactions e deleta a origem, ou não faz nada.
+Essa operação deve ser atômica. Ou move orçamentos e transactions e deleta a origem, ou não faz nada.
 
 ## Relatórios
 
@@ -280,7 +287,10 @@ Mesmo que exista algum erro operacional, `TRANSFER` nunca deve ser tratada como 
 
 O evento [user.created](../../events/user-created.md) é consumido pelo módulo `categories` (`ProvisionDefaultCategoriesOnUserHandler` / `ProvisionDefaultCategoriesUseCase`) para criar as categorias iniciais do usuário de forma idempotente:
 
-- categorias default visíveis de `INCOME`, `EXPENSE` e `INVESTMENT` com `isSystem=false` e `parentId=null` (planas, somente raízes);
+- categorias default visíveis de `INCOME`, `EXPENSE` e `INVESTMENT` com `isSystem=false` e `parentId=null` (planas, somente raízes):
+  - `EXPENSE`: Moradia, Mercado, Restaurante, Transporte, Saúde, Educação, Lazer, Assinaturas, Impostos e Outros gastos;
+  - `INCOME`: Salário, Freelance, Reembolso, Rendimentos e Outras receitas;
+  - `INVESTMENT`: Aportes e Renda variável;
 - categorias técnicas `TRANSFER` e `ADJUSTMENT` com `isSystem=true` e `parentId=null`;
 - tokens visuais oficiais para cada categoria default;
 - idempotência por usuário, tipo, escopo de raiz (`parentId=null`) e nome canônico.
@@ -294,8 +304,5 @@ O frontend não deve enviar `userId`, e o backend não deve confiar em `userId` 
 ## Questões Abertas
 
 - semântica final de `INVESTMENT`;
-- como budgets/orçamentos serão vinculados às categorias e subcategorias (Etapa 2);
-- como itens de NFC-e serão associados a subcategorias (Etapa 3);
-- evolução futura do onboarding com subcategorias pré-configuradas, caso desejado;
 - como categorias técnicas aparecerão em telas de detalhe de transaction;
 - se relatórios terão telas específicas para `TRANSFER` e `ADJUSTMENT`.

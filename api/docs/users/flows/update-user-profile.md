@@ -28,6 +28,8 @@ UsersController
 - Strings são validadas pelo DTO e novamente pelo domínio.
 - `firstName` segue a allowlist de [`reference/invariants.md`](../reference/invariants.md) (letras, espaço, hífen, apóstrofo; 2 a 50 caracteres).
 - Espaços externos são removidos antes da persistência.
+- Valor igual ao atual não altera o usuário.
+- A resposta é o perfil completo, com `avatarUrl` resolvida como em `GET /users/me`.
 - `username` e `email` não pertencem a este fluxo.
 
 ## Erros
@@ -35,5 +37,6 @@ UsersController
 - `USER_UPDATE_INPUT_VOID`: nenhum campo editável foi enviado.
 - `INVALID_USER`: nome viola tamanho ou a allowlist de caracteres do domínio.
 - `VALIDATION_ERROR`: payload inválido na borda HTTP.
+- `EMAIL_VERIFICATION_REQUIRED`: usuário ainda em `PENDING_EMAIL_VERIFICATION`.
 
 Catálogo público: [Error contract](../../integrations/errors.md).

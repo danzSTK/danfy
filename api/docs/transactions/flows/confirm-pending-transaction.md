@@ -27,14 +27,16 @@ O body pode ser vazio ou conter os mesmos campos editáveis do update (o `type` 
 
 ## Fluxo
 
-1. Use case busca transaction não deletada do usuário.
+1. Em transação de banco, use case busca transaction não deletada do usuário com lock (`FOR UPDATE`).
 2. Use case rejeita transaction já `EFFECTIVE`.
-3. Use case valida as referências depois dos ajustes opcionais, conforme o `type` armazenado, e resolve category técnica para `TRANSFER`/`ADJUSTMENT`.
+3. Use case trava as accounts atuais e as do patch e valida as referências, conforme o `type` armazenado, resolvendo category técnica para `TRANSFER`/`ADJUSTMENT`.
 4. Entidade aplica o patch opcional.
 5. Entidade muda status para `EFFECTIVE`.
-6. Entidade preenche `effectiveAt`.
+6. Entidade preenche `effectiveAt` com o instante da confirmação (`date` só muda se vier no patch).
 7. Serviço de volume revalida `initial + soma dos lançamentos <= Number.MAX_SAFE_INTEGER` apenas quando o patch aumenta o volume de alguma account (valor maior, conta nova); confirmar sem patch não consulta o volume.
 8. Repository salva e retorna a transaction.
+
+Confirmar duas vezes não é idempotente: a segunda chamada responde `409 TRANSACTION_ALREADY_EFFECTIVE` e não altera nada.
 
 ## Impacto
 
@@ -44,10 +46,10 @@ Depois de confirmada, a transaction passa a afetar saldo atual conforme seu type
 
 Principais codes:
 
-- `TRANSACTION_NOT_FOUND`;
-- `TRANSACTION_ALREADY_EFFECTIVE`;
-- `INVALID_TRANSACTION`;
-- `TRANSACTION_ACCOUNT_UNAVAILABLE`;
-- `TRANSACTION_CATEGORY_UNAVAILABLE`;
-- `TRANSACTION_CATEGORY_INCOMPATIBLE`;
-- `ACCOUNT_AMOUNT_LIMIT_EXCEEDED` (só quando o patch aumenta o volume).
+- `TRANSACTION_NOT_FOUND` (`404`);
+- `TRANSACTION_ALREADY_EFFECTIVE` (`409`);
+- `INVALID_TRANSACTION` (`400`);
+- `TRANSACTION_ACCOUNT_UNAVAILABLE` (`409`);
+- `TRANSACTION_CATEGORY_UNAVAILABLE` (`400`);
+- `TRANSACTION_CATEGORY_INCOMPATIBLE` (`400`);
+- `ACCOUNT_AMOUNT_LIMIT_EXCEEDED` (`422`, só quando o patch aumenta o volume).

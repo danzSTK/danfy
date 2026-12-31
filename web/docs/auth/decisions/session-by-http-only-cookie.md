@@ -2,7 +2,7 @@
 area: auth
 type: decision
 status: current
-last_reviewed: 2026-11-24
+last_reviewed: 2026-12-31
 decision-id: DEC-AUTH-002
 decision-status: accepted
 related:
@@ -23,7 +23,8 @@ ao JavaScript e contradiz o contrato atual do backend.
 
 O sign-in usa `POST /auth/sign-in` com `withCredentials`; cookies HttpOnly são a
 credencial. O frontend não lê, persiste ou monta tokens. Depois da operação,
-`GET /users/me` sincroniza o perfil que alimenta store, cache e redirect.
+`GET /users/me` sincroniza o perfil que alimenta o store; o `PublicRoute` usa o
+store autenticado para concluir o redirect.
 
 ## Consequência
 

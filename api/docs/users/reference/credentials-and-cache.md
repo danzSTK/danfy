@@ -6,9 +6,10 @@ related:
   - ../../auth/concepts/auth-provider.md
   - ../../auth/reference/redis-keys.md
   - ../../tests/integration/users-password-hash-cache-postgres-redis.md
+  - ../../auth/change-password/decisions/credential-version-session-revocation.md
 ---
 
-# Hash de senha e cache de usuário
+# Hash de senha, versão de credenciais e cache de usuário
 
 O hash bcrypt local vive em `auth_providers.password_hash` e nunca faz parte do
 estado de leitura comum do usuário.
@@ -38,7 +39,17 @@ O cache de perfil usa `CacheKeys.users.byId` = `users:v2:id:<userId>`. A chave a
 `users:id:<userId>` (formato que continha `passwordHash`) deixou de ser lida ou escrita; entradas
 remanescentes expiram pelo TTL padrão de 5 minutos (e, durante um rollout com instâncias na
 versão anterior, essas instâncias continuam gravando a chave antiga até serem substituídas).
-Os índices `users:email-index:*` e `users:username-index:*` guardam apenas o `userId` e não mudaram.
+Os índices `users:email-index:*` e `users:username-index:*` guardam apenas o `userId`; `users:username-exists:*` guarda apenas a marca de username já usado. Todos usam o TTL padrão de 5 minutos.
+
+Escritas por `save()` invalidam `users:v2:id:<id>`, o índice de e-mail e os índices de username (atual e anterior). Os casos de avatar e de changelog invalidam o cache depois do commit da própria operação.
+
+## Versão de credenciais
+
+`users.credential_version` (`integer`, `NOT NULL`, padrão `1`, `CHECK > 0`) invalida todos os tokens já emitidos ao ser incrementada. Quem incrementa: a troca de senha e a detecção de replay de refresh token (`User.incrementCredentialVersion`).
+
+As estratégias JWT de access e refresh comparam a versão do claim `credentialVersion` (ausente conta como `1`) com a versão do banco, lida por `IUserRepository.findCredentialVersionById`. Essa leitura vai direto ao banco, sem passar pelo cache de perfil, para que a revogação seja imediata mesmo com o perfil em cache. Divergência rejeita o token com `401 UNAUTHORIZED` (o motivo `credential_version_mismatch` não é exposto ao cliente).
+
+Decisão e fluxo de troca de senha: [`credentialVersion` e revogação de sessões](../../auth/change-password/decisions/credential-version-session-revocation.md).
 
 ## Teste
 

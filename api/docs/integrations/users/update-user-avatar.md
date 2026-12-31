@@ -22,7 +22,7 @@ Use o cookie HttpOnly `accessToken` e envie a request com credenciais. Não envi
 
 | Campo  | Tipo            | Obrigatório | Regra                       |
 | ------ | --------------- | ----------: | --------------------------- |
-| `file` | arquivo binário |         sim | Até 5 MB; JPEG, PNG ou WebP |
+| `file` | arquivo binário |         sim | Até 5 MB e 25 milhões de pixels; JPEG, PNG ou WebP |
 
 O backend não confia no MIME informado pelo navegador. O formato é detectado pela assinatura dos bytes, decodificado pelo Sharp e normalizado para WebP `512x512`.
 
@@ -45,10 +45,12 @@ Após a troca, `GET /users/me` também retorna esse avatar em `avatarUrl` enquan
 | -----: | ---------------------------------------------- | ------------------------------------------- |
 |  `400` | `BAD_REQUEST`                                  | Campo `file` não foi enviado                |
 |  `401` | `UNAUTHORIZED`                                 | Sessão ausente ou inválida                  |
+|  `403` | `EMAIL_VERIFICATION_REQUIRED`                  | Usuário ainda está em `PENDING_EMAIL_VERIFICATION` |
+|  `404` | `USER_NOT_FOUND`                               | Usuário autenticado não existe mais         |
 |  `413` | `AVATAR_FILE_TOO_LARGE` ou `PAYLOAD_TOO_LARGE` | Arquivo excede 5 MB                         |
 |  `415` | `UNSUPPORTED_AVATAR_FILE`                      | Formato real não é JPEG, PNG ou WebP        |
-|  `422` | `INVALID_AVATAR_IMAGE`                         | Imagem não pode ser decodificada/processada |
-|  `503` | `AVATAR_UPLOAD_FAILED`                         | R2 não concluiu o upload                    |
+|  `422` | `INVALID_AVATAR_IMAGE`                         | Imagem não pode ser decodificada/processada ou excede 25 milhões de pixels |
+|  `503` | `AVATAR_UPLOAD_FAILED`                         | R2 não concluiu o upload; o avatar atual não muda |
 |  `429` | `TOO_MANY_REQUESTS`                            | Limite de tentativas excedido               |
 
 ## Throttling

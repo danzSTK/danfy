@@ -33,6 +33,8 @@ Exemplo:
 
 O frontend não deve converter esse valor para `Date`/datetime antes de enviar.
 
+A API valida o formato e a existência da data no calendário: valor fora de `YYYY-MM-DD` ou data inexistente (`2026-02-30`) responde `400` `VALIDATION_ERROR`.
+
 `2026-06-28` deve continuar sendo `2026-06-28` em qualquer timezone.
 
 ## Instant
@@ -63,7 +65,8 @@ Para cálculos civis que dependem de `"hoje"` e do mês corrente no servidor —
 
 - **Valor padrão:** `'America/Sao_Paulo'`.
 - **Exposição:** retornado em modo **somente leitura** em [`GET /users/me`](./auth/get-me.md).
-- **Governança exclusiva do backend:** o catálogo oficial de identificadores IANA suportados (`SUPPORTED_USER_TIMEZONES`) é mantido e validado exclusivamente pelo backend. Quando uma futura tela de preferências permitir alteração do fuso horário, o frontend deverá apenas exibir as opções fornecidas pelo backend, sem enviar strings IANA arbitrárias.
+- **Governança exclusiva do backend:** o catálogo oficial de identificadores IANA suportados (`SUPPORTED_USER_TIMEZONES`) é mantido e validado exclusivamente pelo backend. Não há endpoint para alterar o fuso: o valor só chega ao frontend em `GET /users/me`. Valor fora do catálogo é tratado como `'America/Sao_Paulo'`.
+- **Catálogo suportado:** `America/Sao_Paulo`, `America/Manaus`, `America/Rio_Branco`, `America/Noronha`, `UTC`, `Europe/Lisbon`, `Europe/London`, `America/New_York`, `America/Chicago`, `America/Los_Angeles` e `Asia/Tokyo`.
 
 ## Resumo
 

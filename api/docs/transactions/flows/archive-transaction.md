@@ -9,9 +9,7 @@ related:
 
 # Archive Transaction
 
-Transactions não devem ser arquivadas.
-
-Este fluxo não faz parte da V0.
+Este fluxo não existe: transactions não são arquivadas. Não há rota, campo ou estado de arquivamento no módulo.
 
 ## Decisão
 
@@ -19,7 +17,7 @@ Transaction representa histórico financeiro.
 
 Se o usuário precisa remover uma transaction do histórico ativo, o comportamento de produto é delete.
 
-Archive deve continuar sendo usado para cadastros como account e category, não para transaction.
+Archive é usado para cadastros como account e category, não para transaction.
 
 ## Referência
 

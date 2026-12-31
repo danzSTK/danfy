@@ -1,3 +1,11 @@
+---
+area: tests
+type: reference
+status: current
+related:
+  - ./README.md
+---
+
 # `fiscal-notes.integration-spec.ts`
 
 ## Classificação e objetivo
@@ -19,13 +27,15 @@
 - `RedisFiscalNoteCache` entrega `cacheHit: true` no Redis real mesmo com `CircuitBreakerService` em estado `OPEN`;
 - `RedisFiscalNoteRateLimiter` aplica scripts Lua reais no Redis (`user 1m/1h` antes de `global UF 1m`);
 - `CircuitBreakerService` abre após `failureThreshold`, aplica cooldown progressivo (`60s -> 120s -> 300s`), permite sonda única em `HALF_OPEN`, fecha em sucesso e garante atomicidade de `recordFailure` sob concorrência real no Redis via script Lua (`5` chamadas concorrentes incrementam `consecutiveFailures` até `5`, abrem o circuito exatamente uma vez e limpam `:probe`);
-- `SefazCeHttpClient` + `SefazCeHtmlParser` consultam servidor HTTP stub local em porta efêmera validando timeout, limite de 1 MB, 1 retry transitório e descarte do bloco `Consumidor`;
+- importar uma nota com `payableAmountCents === 0` falha com `INVALID_TRANSACTION` e faz rollback da transação e da nota; vincular a uma despesa existente não altera os campos dela, desvincular faz soft delete e permite reimportar;
+- o `CircuitBreakerService` libera o lock de sonda `HALF_OPEN` quando o rate limiter rejeita a sonda, e o próximo usuário elegível sonda de imediato;
+- `SefazCeHttpClient` + `SefazCeHtmlParser` consultam servidor HTTP stub local em porta efêmera validando timeout, limite de 1 MB, 1 retry transitório (`503 -> 200`), bloqueio de redirect `302` (o destino não é chamado), QR Code de host desconhecido (a consulta vai ao stub configurado, não ao host do QR, e emite alerta `WARN` `FISCAL_NOTE_UNKNOWN_QR_HOST`) e descarte do bloco `Consumidor`;
 - `SefazPiHttpClient` + `SefazPiParser` + `ImportFiscalNoteUseCase` persistem em PostgreSQL real uma `FiscalNote` da UF `22` (`source_uf = '22'`, `parser_version = 'sefaz-pi-json-v1'`, `xsltVersion` nulo, itens e pagamentos) a partir de fixture sanitizada servida pelo stub em `GET /nfce/api/consultaInfoChave?chave=<44-digitos>&data=&total=`, e comprovam que dados-isca colocados nas abas ignoradas (CPF, nome de consumidor e de atendente) não aparecem no resultado nem no cache Redis;
 - **isolamento do Circuit Breaker por UF no Redis real:** com `failureThreshold = 2`, duas falhas `503` da SEFAZ-PI abrem apenas `fiscal-notes:cb:v1:22` (a terceira consulta falha rápido sem novo hit no stub) enquanto uma consulta da UF `23` continua funcionando e seu circuito permanece `CLOSED` sem falhas consecutivas.
 
 ## Composição
 
-- Componentes reais: `postgres:16-alpine`, `redis:7-alpine`, migrations TypeORM, `FiscalNotesModule`, `TransactionsModule`, `CircuitBreakerModule`, `RedisFiscalNoteCache`, `RedisFiscalNoteRateLimiter`, `SefazCeProvider` e servidor HTTP stub local em `127.0.0.1` com porta efêmera (`0`).
+- Componentes reais: `postgres:16-alpine`, `redis:7-alpine`, migrations TypeORM, `FiscalNotesModule`, `TransactionsModule`, `CircuitBreakerModule`, `RedisFiscalNoteCache`, `RedisFiscalNoteRateLimiter`, `SefazCeProvider`, `SefazPiProvider` e servidor HTTP stub local em `127.0.0.1` com porta efêmera (`0`).
 - Componentes mockados: notificações Telegram (`NODE_ENV=test` força `NoopOperationalAlertNotifier`) e respostas da SEFAZ servidas pelo servidor HTTP stub local (sem rede externa).
 
 ## Dependências de execução

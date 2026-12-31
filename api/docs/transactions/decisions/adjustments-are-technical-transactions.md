@@ -1,10 +1,11 @@
 ---
 area: transactions
 type: decision
-status: draft
+status: current
 related:
   - ../concepts/transaction-type.md
   - ../concepts/transaction-amount.md
+  - ../flows/balance-adjustment.md
   - ../../categories/decisions/categories.md
   - ../../accounts/concepts/account-balance.md
 ---
@@ -13,9 +14,9 @@ related:
 
 ## Decisão
 
-Ajustes de saldo devem ser tratados como transactions técnicas.
+Ajustes de saldo são transactions técnicas.
 
-No domínio de transactions, um ajuste deve ser representado com type `ADJUSTMENT`.
+No domínio de transactions, um ajuste é representado com type `ADJUSTMENT`. Ele pode ser criado por `POST /transactions` (delta e `direction` informados) ou por `POST /transactions/balance-adjustments` (saldo alvo; o backend calcula delta e `direction`), como descrito em [Balance adjustment](../flows/balance-adjustment.md).
 
 ## Contexto
 
@@ -45,9 +46,7 @@ A correção deve entrar no histórico como uma transaction técnica.
 
 ## Relação Com Categories
 
-A category técnica `ADJUSTMENT` já é prevista no domínio de categories.
-
-Transactions de ajuste devem usar essa semântica técnica.
+A category técnica `ADJUSTMENT` pertence ao domínio de categories e é resolvida pelo backend; o cliente não envia `categoryId` para ajustes.
 
 Essa category não deve aparecer como categoria comum de receita ou despesa.
 
@@ -57,7 +56,7 @@ Um ajuste pode aumentar ou reduzir o saldo de uma account.
 
 Como `amount` deve continuar positivo, a direção do ajuste deve ser explícita.
 
-Modelo recomendado:
+Modelo:
 
 ```text
 type = ADJUSTMENT
@@ -77,7 +76,7 @@ direction = DECREASE
 
 `direction` representa a direção do ajuste de saldo.
 
-Na V0, `direction` é exclusivo de transactions com type `ADJUSTMENT`.
+`direction` é exclusivo de transactions com type `ADJUSTMENT`.
 
 Transactions dos tipos `INCOME`, `EXPENSE` e `TRANSFER` não devem usar `direction`.
 
@@ -128,7 +127,7 @@ A direção é um detalhe exclusivo do ajuste.
 
 ## Motivo Do Ajuste
 
-Um ajuste deve exigir motivo ou observação.
+Um ajuste exige motivo ou observação (`description` não vazia, protegida também por `CHK_transactions_adjustment_description`). No reajuste por saldo alvo, a descrição é opcional e o padrão é `Reajuste de saldo`.
 
 Exemplos:
 
@@ -145,7 +144,7 @@ Ajuste não deve entrar como receita comum.
 
 Ajuste não deve entrar como despesa comum.
 
-Ele pode aparecer em relatórios técnicos, auditoria simples ou histórico da account, mas não deve poluir relatórios comuns de renda e gastos.
+Ele aparece em `GET /transactions?type=ADJUSTMENT`, mas a listagem sem `type` traz só `INCOME` e `EXPENSE` e não o inclui.
 
 ## Regra Técnica
 

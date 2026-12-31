@@ -28,9 +28,9 @@ Anexos permitem associar comprovantes de imagem a lançamentos de receita ou des
 
 - O backend armazena arquivos em bucket privado (Cloudflare R2) e retorna URLs pré-assinadas com validade de `300s` (5 minutos) e `cacheMaxAgeSeconds: 240`.
 - A listagem de transações (`GET /transactions`) retorna apenas `attachmentsCount` (sem gerar URLs pré-assinadas).
-- A query `useTransactionAttachments` (`['transaction-attachments', transactionId]`) usa `staleTime: 240_000` (4 minutos) para equilibrar reuso de cache e renovação antes da expiração da assinatura.
+- A query `useTransactionAttachments` (`['transaction-attachments', transactionId]`, fora da raiz `['transactions']`) usa `staleTime: 240_000` (4 minutos) para equilibrar reuso de cache e renovação antes da expiração da assinatura.
 
 ## Dois Modos de Operação: Galeria Viva vs. Staging Local
 
 1. **Galeria viva (`TransactionAttachmentsGallery`):** usada em `TransactionDetailsSheet` e em `TransactionFormSheet` (`mode: 'edit'`). Opera diretamente sobre os endpoints `/transactions/:id/attachments*`.
-2. **Staging local (`TransactionStagedAttachmentsField`):** usada em `TransactionFormSheet` (`mode: 'create'`). Mantém `StagedTransactionAttachment[]` em memória com `URL.createObjectURL` (revogados em remoção, reset e unmount), permitindo pré-visualização, lightbox e reordenação antes do `POST /transactions`. Após a criação do lançamento, os arquivos em staging são enviados sequencialmente via `POST /transactions/:id/attachments`.
+2. **Staging local (`TransactionStagedAttachmentsField`):** usada em `TransactionFormSheet` (`mode: 'create'`). Mantém `StagedTransactionAttachment[]` em memória com `URL.createObjectURL` (revogados em remoção, reset e unmount), permitindo pré-visualização, lightbox e reordenação antes do `POST /transactions`. Após a criação do lançamento, os arquivos em staging são enviados em uma única requisição `multipart/form-data` (`uploadTransactionAttachments`) para `POST /transactions/:id/attachments`. O mesmo staging é usado na importação de NFC-e (`?create=FISCAL_NOTE`), com envio após a importação.

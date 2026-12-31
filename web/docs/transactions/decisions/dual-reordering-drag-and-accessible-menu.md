@@ -2,7 +2,7 @@
 area: transactions
 type: decision
 status: current
-last_reviewed: 2026-11-24
+last_reviewed: 2026-12-31
 decision-id: DEC-TRX-004
 decision-status: accepted
 related:
@@ -20,8 +20,8 @@ Arrastar e soltar (drag-and-drop) oferece a interação mais intuitiva por toque
 
 ## Decisão
 
-1. Disponibilizar reordenação direta por arraste (pointer/touch) sobre as miniaturas de `TransactionAttachmentThumbnail`.
-2. Simultaneamente, oferecer em cada miniatura um menu de ações acessível (`...`) com opções explícitas **"Mover para a esquerda"** e **"Mover para a direita"**.
+1. Disponibilizar reordenação direta por arraste (HTML5 drag-and-drop) sobre as miniaturas de `TransactionAttachmentThumbnail`.
+2. Simultaneamente, oferecer em cada miniatura um menu de ações acessível (`...`) com opções explícitas **"Mover para esquerda"** e **"Mover para direita"**.
 3. Aplicar atualização otimista imediata na lista de anexos em cache do TanStack Query (`useReorderTransactionAttachments`), revertendo para o snapshot anterior (`rollback`) e notificando erro via toast caso `PATCH /transactions/:id/attachments/positions` falhe.
 
 ## Consequência

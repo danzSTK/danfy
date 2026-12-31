@@ -4,7 +4,7 @@ type: decision
 status: current
 decision-id: DEC-004
 decision-status: accepted
-last_reviewed: 2026-12-04
+last_reviewed: 2026-12-31
 related:
   - ../README.md
   - ../concepts/category-model-and-ownership.md
@@ -30,7 +30,7 @@ Ao evoluir categorias para uma árvore em 2 níveis (`Categoria Principal -> Sub
 1. **Hierarquia em 2 níveis sem Drag & Drop:** toda reorganização ocorre por caminhos canônicos, acessíveis por teclado/mobile e independentes de paginação — seletor pesquisável **Categoria pai** no `CategoryFormSheet` (`rootsOnly`) e atalhos contextuais no `CategoryActionsMenu` (`Nova subcategoria`, `Editar`, `Tornar principal` via `usePromoteCategory`).
 2. **Herança visual explícita (`null` vs. sobrescrita):** quando `parentId !== null` no `CategoryFormSheet`, Cor e Ícone oferecem o modo explícito **`Herdar da categoria pai`** (padrão na criação de subcategoria, enviando `null` no DTO e exibindo prévia do visual do Pai), permitindo sobrescrever apenas o atributo desejado ou reverter para herança na edição. A resolução efetiva é centralizada em `resolveCategoryColorOption` e `resolveCategoryIconOption`.
 3. **Árvore recolhida por padrão com auto-expansão contextual:** em `/categories`, Categorias Pai iniciam recolhidas com pill de contagem (`N subcategorias`) e botão discreto `+ Subcategoria`. No mobile, subcategorias vivem em um `Collapsible` interno dentro do card da Pai (sem cards aninhados). A página auto-expande automaticamente quando há busca ativa (`search`), quando uma raiz ativa hospeda filhas arquivadas na visão `Arquivadas` e logo após criar uma subcategoria sob um Pai.
-4. **Combobox pesquisável baseado em `Command` (`cmdk`):** adotar `CategoryHierarchyCommand` + `CategoryCombobox` (`Popover` com `modal={false}` + `Command`) como seletor hierárquico padrão de `categories`, `transactions` (`TransactionCategorySelect`, `TransactionFiltersSheet`) e `FiscalNotesRoutePage`, reutilizando `CategoryHierarchyCommand` **inline** no `Dialog` de merge. Cada `CommandItem` usa `value` único baseado no `id` combinado aos nomes/slugs do Pai e da Filha para busca sem acento e desambiguação total de nomes repetidos.
+4. **Combobox pesquisável baseado em `Command` (`cmdk`):** adotar `CategoryHierarchyCommand` + `CategoryCombobox` (`Popover` com `modal={false}` + `Command`) como seletor hierárquico padrão de `categories`, `transactions` (`TransactionCategorySelect`, `TransactionFiltersSheet`), `budgets` (`BudgetFormSheet`) e, indiretamente, `FiscalNotesRoutePage` (via `TransactionCategorySelect`), reutilizando `CategoryHierarchyCommand` **inline** no `Dialog` de merge. Cada `CommandItem` usa `value` único baseado no `id` combinado aos nomes do Pai e da Filha e `keywords` com `displayName` e `name` canônico de ambos, para busca sem acento e desambiguação total de nomes repetidos.
 
 ## Consequência
 

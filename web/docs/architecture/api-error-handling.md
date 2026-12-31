@@ -2,7 +2,7 @@
 area: architecture
 type: reference
 status: current
-last_reviewed: 2026-12-24
+last_reviewed: 2026-12-31
 related:
   - ../README.md
   - ./module-boundaries.md
@@ -71,7 +71,7 @@ e nunca exibe `message`:
 | `DATABASE_UNAVAILABLE` | `503` | Serviço temporariamente indisponível | Aguarde alguns instantes e tente novamente. Seus dados continuam nesta tela. | `retry` |
 | `SERVICE_UNAVAILABLE` | `503` | Serviço temporariamente indisponível | Aguarde alguns instantes e tente novamente. Seus dados continuam nesta tela. | `retry` |
 
-`PAYLOAD_TOO_LARGE` vive no bloco global do catálogo (não é mais um código de
+`PAYLOAD_TOO_LARGE` vive no bloco global do catálogo (não é específico de
 avatar). O upload de avatar mantém a copy própria de `AVATAR_FILE_TOO_LARGE`
 (5 MB) e de `UNSUPPORTED_AVATAR_FILE`.
 
@@ -127,6 +127,18 @@ confirmação ou peça um novo e-mail." com recuperação `sign-in`, sem botão
   termos de banco/servidor) e respeita `Retry-After` em uma contagem regressiva
   antes de habilitar `"Tentar novamente"`. Em telas já carregadas, erros `503`
   continuam inline (`ApiErrorAlert`) para não perder contexto nem dados.
+
+## Lacunas do catálogo em relação ao contrato
+
+O catálogo `apiErrorCodes.ts` não registra três códigos documentados em
+`../api/docs/integrations/errors.md`: `PASSWORD_BYTE_LIMIT_EXCEEDED` (`400`),
+`EMAIL_VERIFICATION_OPERATION_PENDING` (`429`) e
+`TRANSACTION_ATTACHMENT_FILES_EMPTY` (`400`). Sem código registrado, a
+resolução cai no fallback por status ou do contexto. `ACCOUNT_LINK_REQUIRED` e
+`GOOGLE_EMAIL_NOT_VERIFIED` não são tratados como erro de API: chegam como
+parâmetros de redirect do callback OAuth (`account_link_required`,
+`google_email_not_verified`). Em sentido inverso, o catálogo mantém
+`ACCOUNT_TEMPLATE_INPUT_CONFLICT`, que o contrato atual não documenta mais.
 
 ## Sessão encerrada por segurança
 

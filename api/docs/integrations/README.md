@@ -2,7 +2,7 @@
 area: integrations
 type: index
 status: current
-last_reviewed: 2026-12-08
+last_reviewed: 2026-12-31
 related:
   - ../architecture.md
   - ../auth/README.md
@@ -45,7 +45,7 @@ curl -X GET http://localhost:3000/users/me \
 
 ## CSRF / Origin check
 
-Para métodos mutáveis, configure `CSRF_ALLOWED_ORIGINS` com as origens do frontend e, se usar Swagger em `/docs`, inclua também a origem da API (`APP_URL`).
+Para métodos mutáveis, configure `CSRF_ALLOWED_ORIGINS` com as origens do frontend e, se usar Swagger em `/docs`, inclua também a origem da API (`APP_URL`). Requisição mutável com `Origin` ou `Referer` fora da lista recebe `403` (`FORBIDDEN`); requisição sem nenhum dos dois headers (cliente fora do navegador) passa.
 
 ## Módulos
 

@@ -1,3 +1,11 @@
+---
+area: tests
+type: reference
+status: current
+related:
+  - ./README.md
+---
+
 # `observability-alerts.integration-spec.ts`
 
 ## Classificação e objetivo

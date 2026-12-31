@@ -41,7 +41,7 @@ api/src/modules/accounts/application/handlers/provision-default-account-on-user.
 
 ## 1. Criar O Domain Event
 
-O evento fica no domínio do módulo que produz o fato.
+O evento fica no domínio do módulo que produz o fato. O nome canônico entra primeiro em `AppEventNames` (`api/src/shared/events/app-event-names.ts`), e o evento usa essa constante.
 
 Ele deve implementar `DomainEvent` e expor:
 
@@ -50,7 +50,7 @@ Ele deve implementar `DomainEvent` e expor:
 - `aggregateType`;
 - `aggregateId`;
 - `occurredAt`;
-- `deduplicationKey`, quando fizer sentido;
+- `deduplicationKey`, quando fizer sentido (a chave tem unique index parcial na outbox: repetir uma chave faz o `INSERT` falhar e desfaz a transação do use case);
 - `toPayload()`;
 - método `create()` para evento novo;
 - método `rehydrate()` para reconstrução a partir da outbox.
@@ -117,7 +117,7 @@ return savedUser;
 
 ## 4. Criar O Hydrator
 
-O hydrator fica em infraestrutura do módulo produtor.
+O hydrator fica em `infrastructure/events/` do módulo produtor.
 
 Ele deve implementar `EventRehydrator`.
 
@@ -210,14 +210,18 @@ Exemplo atual:
 export class ProvisionDefaultAccountOnUserHandler {
   constructor(private readonly createDefaultAccountUseCase: CreateDefaultAccountUseCase) {}
 
-  @OnEvent(UserCreatedEvent.eventName)
+  @OnEvent(UserCreatedEvent.eventName, { suppressErrors: false })
   async handle(event: UserCreatedEvent): Promise<Account> {
     return await this.createDefaultAccountUseCase.execute({ userId: event.userId });
   }
 }
 ```
 
+`suppressErrors: false` é obrigatório. Sem ele o `EventEmitter2` engole a exceção, a outbox marca a mensagem como `PUBLISHED` e o retry nunca acontece.
+
 O handler deve chamar use case. Evite concentrar regra de negócio diretamente no handler.
+
+Todo evento precisa de pelo menos um handler no worker: sem listeners registrados, `AppEventPublisher.emitAsync()` lança erro e a mensagem entra em retry.
 
 Exporte o handler por um módulo `<Domain>EventHandlersModule` e registre esse módulo em `WorkerEventConsumersModule`. Não importe handlers no módulo HTTP/API.
 
@@ -230,7 +234,7 @@ Checklist:
 - se repetir o mesmo evento, o resultado continua correto;
 - se dois workers tentarem ao mesmo tempo, o banco impede duplicidade;
 - unique violation esperada pode ser tratada como sucesso;
-- efeitos externos futuros, como email, precisam de deduplication própria.
+- efeitos externos, como e-mail, precisam de deduplicação própria (os e-mails usam `email_messages.idempotency_key` único, por exemplo `email:welcome:user:<userId>`).
 
 Exemplo atual:
 

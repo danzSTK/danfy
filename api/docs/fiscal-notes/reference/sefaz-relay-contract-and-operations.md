@@ -41,7 +41,7 @@ Público, sem segredo e sem chamadas externas. Aceita `GET` e `HEAD`; outros mé
 
 | Header | Obrigatório | Descrição |
 | --- | --- | --- |
-| `Content-Type: application/json` | Sim | Corpo JSON de até `4096` bytes (`RELAY_MAX_REQUEST_BYTES`) |
+| `Content-Type: application/json` | Sim (enviado pela API; o relay não o valida) | Corpo JSON de até `4096` bytes (`RELAY_MAX_REQUEST_BYTES`) |
 | `X-Relay-Secret` | Sim | Valor de `FISCAL_NOTES_BR_RELAY_SECRET`; comparado em tempo constante (SHA-256 + `timingSafeEqual`) |
 | `X-Request-Id` | Não | Aceito se casar `^[A-Za-z0-9._-]{1,128}$`; do contrário o relay gera um UUID. Ecoado no header de resposta e nos logs |
 
@@ -62,8 +62,8 @@ Todo envelope contém `protocolVersion: "v1"`.
 | Corpo da SEFAZ > 1 MiB | `200` | `ok: false`, `failureOrigin: "sefaz"`, `errorCode: "UPSTREAM_RESPONSE_TOO_LARGE"` | `FiscalNoteResponseTooLargeError` → `502` |
 | Erro de rede/TLS na SEFAZ | `200` | `ok: false`, `failureOrigin: "sefaz"`, `errorCode: "UPSTREAM_NETWORK_ERROR"` | `SefazTemporarilyUnavailableError` (`sefaz`) → `503` |
 | Segredo ausente/incorreto | `401` | `failureOrigin: "relay"`, `errorCode: "RELAY_UNAUTHORIZED"` | `SefazRelayMisconfiguredError` → `503`, alerta `CRITICAL`, **sem** `recordFailure` |
-| Payload inválido/UF ou operação fora da allowlist | `400` | `failureOrigin: "relay"`, `errorCode: "RELAY_INVALID_REQUEST"` | `SefazRelayMisconfiguredError` (idem) |
-| Método ≠ `POST` | `405` | `RELAY_METHOD_NOT_ALLOWED` | `SefazTemporarilyUnavailableError` (`relay`) |
+| JSON inválido, payload inválido, UF ou operação fora da allowlist | `400` | `failureOrigin: "relay"`, `errorCode: "RELAY_INVALID_REQUEST"` | `SefazRelayMisconfiguredError` (idem) |
+| Método ≠ `POST` (avaliado antes da autenticação) | `405` | `RELAY_METHOD_NOT_ALLOWED` | `SefazTemporarilyUnavailableError` (`relay`) |
 | Corpo > 4 KiB | `413` | `RELAY_PAYLOAD_TOO_LARGE` | `SefazTemporarilyUnavailableError` (`relay`) |
 | `FISCAL_NOTES_BR_RELAY_SECRET` ausente ou < 32 caracteres no relay | `500` | `RELAY_NOT_CONFIGURED` (fail-closed) | `SefazTemporarilyUnavailableError` (`relay`) |
 | Falha de plataforma (`5xx`), timeout ou rede entre API e relay, envelope inválido | — | — | `SefazTemporarilyUnavailableError`/`SefazTimeoutError` com `failureOrigin: relay` |
@@ -87,7 +87,7 @@ O relay precisa abortar a SEFAZ **antes** de a API abortar o relay (`6000 < 7000
 
 ## 3. Variáveis de Ambiente
 
-### Danfy API (somente processo `api`; detalhes em [Configuração](../../configuration.md))
+### Danfy API (consumidas pelo processo `api`; o boot do `worker` também valida URL e segredo em conjunto; detalhes em [Configuração](../../configuration.md))
 
 | Variável | Regra | Default | Descrição |
 | --- | --- | --- | --- |
@@ -153,7 +153,7 @@ O gatilho é `release: published` não-prerelease (`vX.Y.Z`) em `.github/workflo
 
 ```text
 Release vX.Y.Z
-  └── build-and-scan -> publish-manifest
+  └── plan -> build-and-scan -> publish-manifest (+ build-web)
                           ├──> deploy-sefaz-relay (Environment sefaz-relay-production)
                           │      valida tag e secrets/vars
                           │      npm ci, typecheck, npm test em sefaz-relay
@@ -163,8 +163,8 @@ Release vX.Y.Z
                                  (needs: publish-manifest + deploy-sefaz-relay)
 ```
 
-- O job `deploy-sefaz-relay` só executa quando `sefaz-relay/` mudou desde o último deploy do relay e depois de todos os builds da release ([critério](../../../../docs/ci-cd/continuous-delivery.md)). Usa o GitHub Environment dedicado `sefaz-relay-production` (isolado de `production` para não marcar `production` como verde quando o build/scan da imagem ou o deploy da VPS falhar) e `concurrency` própria (`production-sefaz-relay-deploy`, sem cancelar execuções em andamento). Regras de proteção do Environment `sefaz-relay-production` (aprovação, quando configuradas) valem para ele.
-- A Vercel CLI é fixada em `devDependencies` de `sefaz-relay/package.json` (`vercel@68.0.0`) com integridade verificada em `sefaz-relay/package-lock.json`, instalada via `npm ci` (em step sem segredos de deploy e com cache desabilitado via `package-manager-cache: false`) e executada por `npx --no-install vercel` — sem `npm install --global`. Atualizações são acompanhadas via Dependabot (`/sefaz-relay`).
+- O job `deploy-sefaz-relay` só executa quando `sefaz-relay/` mudou desde o último deploy do relay e depois de todos os builds da release ([critério](../../../../docs/ci-cd/continuous-delivery.md)); se o relay não mudou, o job é pulado e a API segue. Usa o GitHub Environment dedicado `sefaz-relay-production` (isolado de `production` para não marcar `production` como verde quando o build/scan da imagem ou o deploy da VPS falhar) e `concurrency` própria (`production-sefaz-relay-deploy`, sem cancelar execuções em andamento). Regras de proteção do Environment `sefaz-relay-production` (aprovação, quando configuradas) valem para ele.
+- A Vercel CLI é fixada em `devDependencies` de `sefaz-relay/package.json` (`vercel@68.10.0`) com integridade verificada em `sefaz-relay/package-lock.json`, instalada via `npm ci` (em step sem segredos de deploy e com cache desabilitado via `package-manager-cache: false`) e executada por `npx --no-install vercel` — sem `npm install --global`. Atualizações são acompanhadas via Dependabot (`/sefaz-relay`).
 - **Ordem segura:** se o deploy ou o health do relay falhar, `deploy-production` **não executa** e a VPS permanece na versão anterior. Como o contrato `v1` é aditivo, relay novo + API antiga e relay novo + API nova são compatíveis (inclusive durante rollback da API).
 - O CI (`sefaz-relay-quality` em `backend-ci.yml`) valida formatação, lint, tipos, build e testes unitários em PRs/pushes que toquem `sefaz-relay/**`.
 

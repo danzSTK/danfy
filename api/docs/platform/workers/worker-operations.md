@@ -13,7 +13,7 @@ related:
 
 # Worker Operations
 
-O worker é um application context NestJS sem servidor HTTP. Ele processa outbox, handlers EventEmitter2, jobs de e-mail e reconciliação de enqueue.
+O worker é um application context NestJS sem servidor HTTP. Ele processa outbox, handlers EventEmitter2, jobs de e-mail, otimização de anexos de transações e reconciliação de enqueue de e-mails e de assets. Também roda o monitor de dependências e escreve o heartbeat da instância.
 
 ## Comandos
 
@@ -25,7 +25,7 @@ npm run start:worker:prod
 npm run health:worker
 ```
 
-O health one-shot retorna `0` somente quando PostgreSQL, Redis de cache, Redis BullMQ e o heartbeat da instância estão disponíveis. Ele não registra processors, handlers ou timers periódicos.
+O health one-shot retorna `0` somente quando PostgreSQL, Redis de cache, Redis BullMQ e o heartbeat da instância estão disponíveis; em falha, registra o erro e termina com código `1`. Ele não registra processors, handlers ou timers periódicos. No Docker Compose, é o healthcheck do serviço `worker` (`node dist/worker-health.js`).
 
 As dependências são verificadas em paralelo e cada operação possui timeout de 2 segundos. Assim, uma conexão silenciosamente bloqueada torna o worker `unhealthy` antes do timeout de 10 segundos configurado no Docker.
 
@@ -41,7 +41,7 @@ A chave usa o formato:
 <BULLMQ_PREFIX>:worker:heartbeat:<WORKER_INSTANCE_ID|hostname>
 ```
 
-`WORKER_HEARTBEAT_INTERVAL_MS` deve ser menor que `WORKER_HEARTBEAT_TTL_MS`. Em orquestradores, configure `WORKER_INSTANCE_ID` com um identificador único e estável por instância.
+`WORKER_HEARTBEAT_INTERVAL_MS` (padrão `10000`) deve ser menor que `WORKER_HEARTBEAT_TTL_MS` (padrão `30000`); a validação de configuração rejeita o contrário. A chave é gravada com esse TTL e removida no shutdown gracioso. O health one-shot procura a chave da própria instância, então ele precisa rodar com o mesmo `WORKER_INSTANCE_ID` (ou hostname) do worker. Em orquestradores, configure `WORKER_INSTANCE_ID` com um identificador único e estável por instância.
 
 ## Testes De Integração
 
@@ -51,7 +51,7 @@ Com Docker disponível, execute em `api/`:
 npm run test:integration
 ```
 
-O comando compila os entrypoints e cria dependências efêmeras. Ele valida concorrência e leases da outbox em PostgreSQL, múltiplos workers BullMQ, reconciliação de e-mail, heartbeat/TTL, contratos de secrets, smoke completo e indisponibilidade/recuperação por falhas de rede controladas.
+O comando compila os entrypoints e cria dependências efêmeras. Ele valida concorrência e leases da outbox em PostgreSQL, múltiplos workers BullMQ, reconciliação de e-mail, heartbeat/TTL, contratos de secrets, smoke completo, monitor de dependências e indisponibilidade/recuperação por falhas de rede controladas.
 
 ## Consultas PostgreSQL
 
@@ -91,6 +91,7 @@ Não registre `recipient_email`, `template_params`, tokens ou secrets em logs e 
 ## Alertas Mínimos
 
 - alerta `CRITICAL` `worker:dependency:*` sem o `RESOLVED` correspondente;
+- alerta `CRITICAL` `worker:asset-reconciler:quarantine:*` (asset que esgotou as tentativas de exclusão física no storage);
 - heartbeat ausente por mais de dois TTLs;
 - crescimento contínuo de `PENDING`/`FAILED` na outbox;
 - qualquer aumento de mensagens `DEAD`;
@@ -99,7 +100,7 @@ Não registre `recipient_email`, `template_params`, tokens ou secrets em logs e 
 
 ## Shutdown E Recuperação
 
-Em SIGTERM, o worker para novos claims, interrompe timers e aguarda o lote ativo até `WORKER_SHUTDOWN_TIMEOUT_MS`. Leases não concluídos podem ser recuperados por outra instância após `locked_until`.
+Em SIGTERM, o worker para novos claims, interrompe timers (outbox, reconciliadores e monitor de dependências) e aguarda o lote ativo da outbox até `WORKER_SHUTDOWN_TIMEOUT_MS` (padrão `30000`). Remove o heartbeat da instância. Leases não concluídos podem ser recuperados por outra instância após `locked_until`.
 
 Nunca limpe Redis BullMQ ou `outbox_messages` durante rollback. Para voltar temporariamente, pare o worker novo, restaure a imagem anterior e preserve PostgreSQL e ambos os Redis.
 

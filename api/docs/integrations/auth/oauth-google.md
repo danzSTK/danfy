@@ -1,12 +1,25 @@
+---
+area: auth
+type: integration
+status: current
+related:
+  - ./README.md
+  - ./link-providers.md
+  - ../errors.md
+  - ../../auth/flows/google-login.md
+  - ../../auth/decisions/google-link-state-in-redis.md
+---
+
 # 🔐 OAuth Google
 
 ## GET /auth/google
 
 Inicia login OAuth com Google.
 
-- Público
-- Status: `302` para consent screen do Google, com `state` aleatório, `code_challenge`
-  e `code_challenge_method=S256` (PKCE)
+- Público; limitado a 5 requisições por minuto por IP (bloqueio de 10 min; veja os
+  [limites](./README.md#limites-de-requisições)), e o excesso responde `429` em JSON
+- Status: `302` para consent screen do Google (escopos `email` e `profile`), com `state`
+  aleatório, `code_challenge` e `code_challenge_method=S256` (PKCE)
 - Define o cookie `googleOAuthState` (HttpOnly, `SameSite=Lax`, `Path=/auth/google/callback`,
   10 min) que prende o `state` ao navegador. O frontend deve iniciar o login com
   navegação (`window.location`), nunca com `fetch`/XHR, e o callback precisa chegar
@@ -33,7 +46,9 @@ Set-Cookie: refreshToken=...; HttpOnly; Path=/auth; ...
 
 - Identidade Google já vinculada a uma conta: autentica essa conta.
 - Identidade nova com e-mail Google **verificado** sem conta: cria a conta
-  (`PENDING_PROFILE`) e autentica.
+  (`status = PENDING_PROFILE`, sem `userName` e sem senha local) e autentica. O nome do
+  Google preenche `firstName` apenas se atender à regra de
+  [`firstName`](./sign-up.md#validação-do-corpo); o restante vira `lastName`.
 - Identidade nova com e-mail que já pertence a uma conta: o login é recusado. O
   Google nunca é vinculado automaticamente por e-mail.
 - Identidade nova sem e-mail verificado no Google: o login é recusado.

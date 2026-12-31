@@ -2,7 +2,7 @@
 area: transactions
 type: decision
 status: current
-last_reviewed: 2026-11-24
+last_reviewed: 2026-12-31
 decision-id: DEC-TRX-002
 decision-status: accepted
 supersedes: ./pending-deep-link-date-range.md

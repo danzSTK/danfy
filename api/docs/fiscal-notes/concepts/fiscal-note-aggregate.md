@@ -38,7 +38,7 @@ O agregado existe como uma abstração separada de `Transaction` para isolar met
 
 A política de privacidade do agregado proíbe a persistência e a exposição de dados pessoais do consumidor final:
 
-1. **Descarte na Origem:** O parser remove explicitamente qualquer seção colapsável de `Consumidor` (CPF/CNPJ, nome e endereço do comprador) antes de extrair e validar os demais campos da nota.
+1. **Descarte na Origem:** O parser da SEFAZ-CE remove explicitamente qualquer seção colapsável de `Consumidor` (CPF/CNPJ, nome e endereço do comprador) antes de extrair e validar os demais campos da nota. O parser da SEFAZ-PI lê só as abas estruturadas do emitente, produtos, totais, cobrança e dados da NFC-e, e nunca as abas de destinatário, informações adicionais e cupom.
 2. **Sem HTML/XML Bruto:** Apenas os campos estruturados e sanitizados são gravados no PostgreSQL e no cache Redis; HTML bruto jamais é persistido em banco, cache, object storage ou logs.
 3. **Chaves Mascaradas em Logs:** Logs estruturados e alertas operacionais nunca registram payloads completos de QR Code (que carregam `cscId` e `qrHash`), CNPJs crus ou chaves completas; quando necessário para diagnóstico, usam `maskAccessKeyForLog` no formato `<UF>***<últimos 4 dígitos>` (ex.: `23***8780`).
 

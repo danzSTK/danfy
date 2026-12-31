@@ -2,7 +2,7 @@
 area: documentation
 type: index
 status: current
-last_reviewed: 2026-12-17
+last_reviewed: 2026-12-31
 ---
 
 # Documentação do backend
@@ -47,10 +47,14 @@ Esta é a entrada principal para a documentação do backend: API, worker, relay
 ## Plataforma
 
 - [Mapa da plataforma](./platform/README.md)
+- [Observabilidade](./platform/observability/README.md)
+- [Workers e filas](./platform/workers/README.md)
 - [Objetos de resposta](./platform/response-objects/README.md)
+- [Datas civis e instantes](./platform/dates-and-times/README.md)
 - [Email provider](./platform/email/README.md)
+- [Tratamento de erros](./errors/README.md)
 - [Serviços externos e documentação oficial](../../docs/external-services/README.md)
-- [Padrões de issues](../../docs/standards/README.md)
+- [Padrões do repositório: issues, board, commits e PRs](../../docs/standards/README.md)
 
 ## Operação
 
@@ -59,6 +63,8 @@ Esta é a entrada principal para a documentação do backend: API, worker, relay
 - [Comandos principais](./commands.md)
 - [Guia de deploy na VPS](./deploy.md)
 - [Operação do worker e filas](./platform/workers/README.md)
+- [SEFAZ BR Relay: contrato e operação](./fiscal-notes/reference/sefaz-relay-contract-and-operations.md)
+- [Suítes E2E e de integração](./tests/README.md)
 - [Integração e entrega contínua (CI/CD)](../../docs/ci-cd/README.md)
 
 ## Domínios
@@ -80,7 +86,7 @@ Cada índice de domínio separa conceitos, fluxos, decisões e referências. Os 
 - [Banco de dados](./database/README.md)
 - [Schema atual](./database/schema.md)
 - [Mapa de eventos](./events/README.md)
-- [Integrações entre módulos](./integrations/README.md)
+- [Contratos HTTP para o frontend](./integrations/README.md)
 - [Storage](./storage/README.md)
 
 ## Especificações

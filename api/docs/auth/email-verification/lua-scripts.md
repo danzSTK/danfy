@@ -133,8 +133,8 @@ executar o script.
 ### Objetivo
 
 Ler uma visão coerente do contador, último envio, cooldown e mutação concorrente
-sem alterar o consumo do recurso. A única mutação permitida é a limpeza de
-membros vencidos e TTLs sem utilidade.
+sem alterar o consumo do recurso. A única mutação permitida é a remoção de
+membros vencidos do ZSET de resends manuais.
 
 ### KEYS
 
@@ -161,7 +161,7 @@ ARGV[3] manualResendLimit     # 5
 4. Quando a contagem atingiu cinco, calcula
    `oldestScore + windowMs - nowMs`.
 5. Seleciona a maior espera positiva entre cooldown, limite e pending.
-6. Lê `last-send` e valida que seja JSON sanitizado.
+6. Lê `last-send` (o adapter valida que seja o JSON sanitizado esperado).
 7. Retorna disponibilidade, restrição efetiva, espera, contagem e último envio.
 
 ### Retorno Lógico
@@ -309,7 +309,8 @@ Chamado depois do commit PostgreSQL que persistiu challenge e intenção:
 - pelo resend manual, com mutation token;
 - pelo handler automático, sem mutation token.
 
-Também pode ser repetido para recuperar uma falha depois do commit.
+É idempotente: repeti-lo para o mesmo challenge não conta o resend duas vezes
+nem reinicia o cooldown.
 
 ### Objetivo
 
@@ -366,7 +367,8 @@ ARGV[8] mutationTokenOrEmpty
 - O unique partial no PostgreSQL impede dois automáticos para o mesmo
   usuário/purpose.
 - Se a chamada falhar, o commit SQL permanece válido; a API não converte um
-  resend já confirmado em erro. A barreira expira e a regra fail-open se aplica.
+  resend já confirmado em erro. O contador e o cooldown daquele envio não são
+  registrados (fail-open) e a barreira expira em 30 segundos.
 
 ## ABORT_EMAIL_VERIFICATION_RESEND_MUTATION_SCRIPT
 
@@ -419,20 +421,15 @@ segundos é a recuperação final e impede bloqueio permanente.
 | POST resend permitido | não      | sim   | 3 checkpoints SQL | após commit  | em rollback |
 | POST resend bloqueado | não      | sim   | não               | não          | não         |
 | envio automático      | não      | não   | não               | após commit  | não         |
-| retry após commit SQL | opcional | não   | não               | pode repetir | não         |
+| repetição do complete | não      | não   | não               | idempotente  | não         |
 
-## Testes Obrigatórios
+## Testes
 
-- chaves ausentes;
-- limites exatos de PTTL e janela móvel;
-- maior restrição e desempate estável;
-- duas chamadas begin concorrentes;
-- renew do dono restaura o TTL;
-- renew ausente ou de token antigo falha sem alterar a barreira;
-- complete manual repetido;
-- complete automático sem ZSET;
-- complete atrasado sem reiniciar cooldown;
-- complete automático sem encurtar cooldown manual;
-- abort do dono e de token antigo;
-- retorno malformado e PTTL sem expiração;
-- compatibilidade de hash slot entre todas as chaves.
+- `api/test/email-verification-redis.integration-spec.ts` roda os scripts em um
+  Redis real: chaves ausentes, begin concorrente com um único vencedor, cooldown
+  automático sem consumir o limite manual, complete manual repetido contado uma
+  vez, sexta reserva bloqueada por `DAILY_LIMIT`, abort e renew somente pelo
+  dono.
+- `RedisEmailVerificationResendStateStore` tem testes unitários do contrato de
+  retorno: PTTL arredondado para cima, respostas malformadas ou inconsistentes e
+  perda de ownership no renew.

@@ -2,7 +2,7 @@
 area: platform
 type: reference
 status: current
-last_reviewed: 2026-07-23
+last_reviewed: 2026-12-31
 related:
   - ./getting-started.md
   - ./database/schema.md
@@ -19,13 +19,27 @@ Execute scripts npm a partir de `api/`. Execute comandos Docker Compose a partir
 | --------------------------- | ---------------------------------------------------- | ---------------------------------------------------- |
 | `npm ci`                    | instala as versões exatas do lockfile                | `node_modules/` reproduzível e lockfile inalterado   |
 | `npm run build`             | compila API, worker e comandos NestJS                | artefatos em `api/dist/`                             |
+| `npm run start`             | inicia a API sem watch (compila a cada execução)     | HTTP em `http://localhost:3000`                      |
 | `npm run start:dev`         | inicia a API com watch                               | HTTP em `http://localhost:3000`                      |
+| `npm run start:debug`       | inicia a API com watch e inspetor Node.js            | HTTP em `http://localhost:3000` e debugger anexável  |
 | `npm run start:worker:dev`  | inicia o worker com watch                            | processamento assíncrono e heartbeat, sem porta HTTP |
 | `npm run start:prod`        | inicia a API compilada                               | exige `npm run build` e configuração válida          |
 | `npm run start:worker:prod` | inicia o worker compilado                            | exige `dist/` e dependências externas                |
 | `npm run health:worker`     | verifica PostgreSQL, Redis, BullMQ Redis e heartbeat | exit code `0` quando o worker está saudável          |
 
 API e worker são processos complementares. Iniciar apenas a API deixa eventos, reconciliação, e-mails e jobs aguardando processamento.
+
+## Comandos operacionais
+
+Executam fora do startup normal. `seed` e `curate` leem o `.env` da raiz.
+
+| Comando                            | O que faz                                                                                        | Precisa de                                  |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------ | ------------------------------------------- |
+| `npm run email-templates:validate` | valida as fontes dos templates de e-mail versionados; a CI também executa                        | somente os arquivos do repositório          |
+| `npm run account-templates:seed`   | faz upsert transacional dos templates institucionais de conta a partir do catálogo versionado    | PostgreSQL com migrations aplicadas         |
+| `npm run account-templates:curate` | confere o catálogo com a BrasilAPI e publica os SVGs validados no bucket público                 | rede e credenciais do Object Storage        |
+
+Detalhes dos dois últimos em [Operações do catálogo de account templates](./accounts/reference/account-template-catalog-operations.md).
 
 ## Qualidade
 
@@ -42,6 +56,7 @@ Antes de abrir uma PR, o mínimo recomendado é:
 
 ```bash
 npm run format:check
+npm run email-templates:validate
 npm run lint:check
 npm run typecheck
 npm run build
@@ -107,6 +122,7 @@ Antes de criar ou executar uma migration, leia [Schema do banco](./database/sche
 | `npm run migration:create --name=NomeDaMigration`   | cria uma migration vazia                       |
 | `npm run migration:generate --name=NomeDaMigration` | gera SQL a partir das diferenças das entidades |
 | `npm run migration:run`                             | aplica migrations pendentes usando TypeScript  |
+| `npm run typeorm -- <comando>`                      | executa a CLI do TypeORM via `ts-node`         |
 | `npm run migration:revert`                          | reverte a migration mais recente               |
 | `npm run migration:show:prod`                       | mostra migrations usando o build de `dist/`    |
 | `npm run migration:run:prod`                        | aplica migrations usando o build de `dist/`    |
@@ -152,7 +168,7 @@ docker compose --env-file .env \
   logs -f postgres redis bullmq-redis
 ```
 
-Acompanha logs das dependências. Remova `-f` para apenas imprimir e sair.
+Acompanha logs das dependências. Omita o `-f` que vem depois de `logs` para apenas imprimir e sair.
 
 ```bash
 docker compose --env-file .env \
@@ -172,8 +188,8 @@ curl --fail http://localhost:3000/health/liveness
 curl --fail http://localhost:3000/health/readiness
 ```
 
-- `liveness` confirma que o processo HTTP responde;
-- `readiness` confirma que a API está pronta e alcança dependências essenciais;
+- `liveness` confirma que o processo HTTP responde, sem consultar dependências;
+- `readiness` verifica PostgreSQL, Redis de cache e uso de heap, e responde `503` se algum estiver `down`; o resultado fica em cache curto (`HEALTH_READINESS_CACHE_TTL_MS`);
 - `npm run health:worker` valida dependências e heartbeat do processo assíncrono.
 
 ## Equivalência com a CI
@@ -183,6 +199,7 @@ Para reproduzir localmente as validações de código:
 ```bash
 npm ci
 npm run format:check
+npm run email-templates:validate
 npm run lint:check
 npm run typecheck
 npm run build

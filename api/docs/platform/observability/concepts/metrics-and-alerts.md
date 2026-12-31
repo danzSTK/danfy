@@ -2,7 +2,7 @@
 area: platform
 type: concept
 status: current
-last_reviewed: 2026-12-17
+last_reviewed: 2026-12-31
 related:
   - ../README.md
   - ./alerting-layers.md
@@ -33,9 +33,10 @@ A porta `IMetricsRecorder` (definida em `api/src/shared/observability/contracts/
 
 Onde `MetricLabels = Record<string, string | number | boolean>`.
 
-### Implementação V1 e Evolução para Nível 2
+### Implementação Atual e Evolução para Nível 2
 
-- **V1 (`StructuredLogMetricsRecorder`):** implementado em `api/src/shared/observability/metrics/structured-log-metrics.recorder.ts`. Emite logs estruturados com `{ event: 'METRIC_RECORDED', metricType: 'counter' | 'histogram', metricName, value, labels }` protegido por `try/catch` para nunca lançar exceções aos chamadores. O namespace `CacheKeys.observability.metricCounter(metricName, bucket)` (`obs:metric:{metricName}:{bucket}`) também fica reservado para contadores agregados opcionais em Redis.
+- **Implementação atual (`StructuredLogMetricsRecorder`):** em `api/src/shared/observability/metrics/structured-log-metrics.recorder.ts`. Emite logs estruturados com `{ event: 'METRIC_RECORDED', metricType: 'counter' | 'histogram', metricName, value, labels }` (contador usa `value` `1` por padrão; duração entra como `histogram` em milissegundos) protegido por `try/catch` para nunca lançar exceções aos chamadores. O `ObservabilityModule` liga o token `METRICS_RECORDER` a ela. Os consumidores injetam o recorder como `@Optional()`. A chave `CacheKeys.observability.metricCounter(metricName, bucket)` (`obs:metric:{metricName}:{bucket}`) existe no catálogo de chaves, mas nenhum código a usa hoje.
+- **Métricas em uso:** `auth_jwt_rejected_total` (`reason`, `tokenKind`; veja [Telemetria de borda JWT](#telemetria-de-borda-jwt-auth_jwt_rejected_total-e-auth_jwt_rejected)) e as de `fiscal-notes`: `fiscal_notes.sefaz.query.total` e `fiscal_notes.sefaz.query.duration_ms` (`uf`, `channel`, `outcome`), `fiscal_notes.cache.lookup.total` (`uf`, `result`), `fiscal_notes.operations.total` (`operation`) e `fiscal_notes.unsupported_uf.total` (`uf`). Os valores de `outcome` estão em `FiscalNoteQueryOutcomes` e a lista por domínio, no [README](../README.md#métricas-e-alertas-registrados-por-domínio).
 - **Evolução para Nível 2:** quando houver Prometheus/Grafana ou OpenTelemetry, basta plugar uma implementação como `PrometheusMetricsRecorder` (`prom-client`) no token `METRICS_RECORDER` dentro de `ObservabilityModule`, sem alterar nenhum caso de uso ou processador de fila.
 - **Cardinalidade controlada:** `labels` devem conter apenas dimensões de baixa cardinalidade (ex.: `queueName`, `status`, `provider`, `outcome`), nunca `userId`, `requestId`, `cpf`, `cnpj` ou URLs com parâmetros variáveis.
 
@@ -59,7 +60,7 @@ Os componentes residem em `api/src/shared/observability/alerts/` e contratos em 
 - **`OPERATIONAL_ALERT_NOTIFIER` (`Symbol('OPERATIONAL_ALERT_NOTIFIER')`):** token DI para o canal de entrega.
 - **`IOperationalAlertNotifier`:** contrato com `send(alert: FormattedOperationalAlert): Promise<void>`.
 - **`OperationalAlertService`:** serviço transversal injetável em API e Worker que enriquece, deduplica e despacha alertas de forma isolada.
-- **`TelegramOperationalAlertNotifier`:** adapter que envia mensagens via `fetch` nativo para `${baseUrl}/bot${token}/sendMessage` com `AbortSignal.timeout(timeoutMs)` (padrão `4000ms`, intervalo `1000–10000ms`) e `disable_web_page_preview: true`.
+- **`TelegramOperationalAlertNotifier`:** adapter que envia mensagens via `fetch` nativo para `${baseUrl}/bot${token}/sendMessage` (`TELEGRAM_API_BASE_URL`, padrão `https://api.telegram.org`) com `AbortSignal.timeout(timeoutMs)` (`TELEGRAM_ALERT_TIMEOUT_MS`, padrão `4000ms`, intervalo `1000–10000ms`) e `disable_web_page_preview: true`. A mensagem é texto simples, limitada a `4096` caracteres (excedente vira `...`), com severidade, ambiente, `processRole`, `alertKey`, `requestId`/`jobId` e `metadata`; valores de chaves sensíveis em `metadata` (`password`, `token`, `secret`, `cpf`, `cookie` e semelhantes) saem como `[REDACTED]`.
 - **`NoopOperationalAlertNotifier`:** adapter silencioso usado quando alertas estão desativados ou em ambiente de teste.
 
 ### Contrato de Entrada e Enriquecimento
@@ -89,9 +90,9 @@ A seleção do notifier no boot segue regras estritas de segurança operacional:
 Para evitar tempestades de alertas no celular do mantenedor:
 
 - A chave Redis é padronizada por `CacheKeys.observability.alertCooldown(alertKey)` → `obs:alert:cooldown:{alertKey}`.
-- Para `CRITICAL` (padrão `900s` via `ALERT_COOLDOWN_CRITICAL_SECONDS`) e `WARN` (padrão `1800s` via `ALERT_COOLDOWN_WARN_SECONDS`), o serviço executa aquisição atômica com `SET obs:alert:cooldown:{alertKey} 1 EX <ttlSeconds> NX`:
+- Para `CRITICAL` (padrão `900s` via `ALERT_COOLDOWN_CRITICAL_SECONDS`) e `WARN` (padrão `1800s` via `ALERT_COOLDOWN_WARN_SECONDS`; ambas aceitam de `60` a `86400`), ou o `cooldownSeconds` do próprio alerta quando informado, o serviço executa aquisição atômica com `SET obs:alert:cooldown:{alertKey} 1 EX <ttlSeconds> NX`:
   - Se o Redis retornar `null` (chave já ativa), o envio ao Telegram é suprimido e registrado em log estruturado com `{ event: 'OPERATIONAL_ALERT_SUPPRESSED', alertKey, severity }`.
-  - Se o Redis estiver indisponível, o serviço emite `warn` (`OPERATIONAL_ALERT_COOLDOWN_REDIS_ERROR`) e aplica um fallback local em memória (`Map<string, number>` com TTL) para evitar flood até o Redis se recuperar — sem lançar exceções ao chamador.
+  - Se o Redis estiver indisponível, o serviço emite `warn` (`OPERATIONAL_ALERT_COOLDOWN_REDIS_ERROR`) e aplica um fallback local em memória (`Map<string, number>` com TTL, até `1000` chaves, descartando as expiradas e depois a mais antiga) para evitar flood até o Redis se recuperar — sem lançar exceções ao chamador.
 - Para `RESOLVED`, o serviço remove a chave `obs:alert:cooldown:{alertKey}` via `del` (protegido por `try/catch`) e envia a notificação de recuperação imediatamente, sem ser bloqueado pelo cooldown anterior.
 
 ### Isolamento `fire-and-forget` e Proteção de Segredos
@@ -116,11 +117,12 @@ Para evitar tempestades de alertas no celular do mantenedor:
 
 Use chaves hierárquicas estáveis e de **baixa cardinalidade** (`<processRole>:<modulo-ou-componente>:<condicao>:<alvo-normalizado>`):
 
-- **Incluídos na V1:**
-  - `AppExceptionFilter` (injetando `@Optional() OperationalAlertService`): apenas quando `statusCode === 500 && code === 'INTERNAL_SERVER_ERROR'`, registra log `error` (`UNHANDLED_HTTP_EXCEPTION`, sem `req.body`) e dispara `CRITICAL` com `alertKey` `api:http-500:{METHOD}:{NORMALIZED_ROUTE}`. `NORMALIZED_ROUTE` é `req.baseUrl` + `req.route.path` em rotas casadas; sem `req.route` (rota não casada ou erro antes do roteamento) é a constante `UNMATCHED_ROUTE` (`api:http-500:{METHOD}:UNMATCHED_ROUTE`), também no log e no resumo do alerta. O path bruto enviado pelo cliente nunca entra na `alertKey` nem na chave `obs:alert:cooldown:*` do Redis, mantendo a cardinalidade limitada.
+- **Em uso:**
+  - `AppExceptionFilter` (injetando `@Optional() OperationalAlertService`): apenas quando `statusCode === 500 && code === 'INTERNAL_SERVER_ERROR'`, registra log `error` (`UNHANDLED_HTTP_EXCEPTION`, sem `req.body`) e dispara `CRITICAL` com `alertKey` `api:http-500:{METHOD}:{NORMALIZED_ROUTE}`. `NORMALIZED_ROUTE` é `req.baseUrl` + `req.route.path` em rotas casadas (truncado em `120` caracteres); sem `req.route` (rota não casada ou erro antes do roteamento) é a constante `UNMATCHED_ROUTE` (`api:http-500:{METHOD}:UNMATCHED_ROUTE`), também no log e no resumo do alerta. O path bruto enviado pelo cliente nunca entra na `alertKey` nem na chave `obs:alert:cooldown:*` do Redis, mantendo a cardinalidade limitada.
   - `AssetReconcilerService` (injetando `@Optional() OperationalAlertService`): quando `quarantined === true`, preserva o log `[ASSET_DELETE_QUARANTINED]` e dispara `CRITICAL` com `alertKey` `worker:asset-reconciler:quarantine:{assetId}` (`event: 'ASSET_DELETE_QUARANTINED'`).
   - `DependencyHealthMonitor` (somente worker): na transição para `DOWN` dispara `CRITICAL` e na volta para `UP` dispara `RESOLVED`, ambos com `alertKey` `worker:dependency:{postgres|redis-cache|redis-bullmq}` (`OperationalAlertKeys.dependency(dep)`), sem PII nem mensagem do driver. A API **não** alerta por indisponibilidade do PostgreSQL: `503 DATABASE_UNAVAILABLE` não gera `UNHANDLED_HTTP_EXCEPTION` nem alerta. Limitação atual: falhas de Redis na API (ioredis `MaxRetriesPerRequestError`, `Connection is closed.`) não são classificadas e seguem como `500` com `UNHANDLED_HTTP_EXCEPTION` e `CRITICAL` por rota. Veja [Camadas de alerta](./alerting-layers.md).
-- **Futuros domínios (ex.: `fiscal-notes`):** devem seguir o mesmo padrão de baixa cardinalidade (ex.: `worker:fiscal-notes:sefaz-ce:parser-broken`, `worker:fiscal-notes:dlq-spike`), sempre sem PII no título, resumo ou metadados.
+  - `fiscal-notes` (`FiscalNoteAlertKeys`): `fiscal-notes:sefaz:cb:{uf}`, `fiscal-notes:sefaz:parser:{uf}`, `fiscal-notes:sefaz:global-rl:{uf}`, `fiscal-notes:qr:unknown-host:{uf}` e `fiscal-notes:relay:misconfigured`; severidades e gatilhos no [README](../README.md#métricas-e-alertas-registrados-por-domínio).
+- **Novos domínios:** devem seguir o mesmo padrão de baixa cardinalidade, sempre sem PII no título, resumo ou metadados. A chave do reconciliador de assets inclui o `assetId` (um identificador interno, sem PII).
 
 ## Telemetria de Borda JWT (`auth_jwt_rejected_total` e `AUTH_JWT_REJECTED`)
 
@@ -145,8 +147,8 @@ Definida em `api/src/shared/auth/jwt-auth-rejection.ts`:
 | `invalid_token_type` | **sim** | **sim** | Claim `typ` presente e diferente de `'access'` (ex.: refresh token no cookie de access) |
 | `missing_required_claim` | **sim** | **sim** | Payload sem `jti` ou `sub` obrigatório |
 | `token_revoked` | **sim** | não | Access token na blacklist (logout ou revogação) |
-| `credential_version_mismatch` | **sim** | não | `credentialVersion` do token diverge da versão atual do usuário |
-| `user_not_found` | **sim** | não | Usuário do `sub` não existe mais |
+| `credential_version_mismatch` | **sim** | não | `credentialVersion` do token diverge da versão atual do usuário, ou o usuário do `sub` não existe mais (a versão não é encontrada) |
+| `user_not_found` | **sim** | não | Usuário do `sub` não é encontrado na carga do perfil, depois de a versão da credencial conferir |
 | `user_blocked` | **sim** | não | Conta bloqueada (`UserStatus.BLOCKED`) |
 | `unknown` | não | não | Fallback não classificado |
 
@@ -165,6 +167,6 @@ Definida em `api/src/shared/auth/jwt-auth-rejection.ts`:
 `api/src/modules/health/health.controller.ts` verifica exclusivamente recursos locais críticos da própria aplicação:
 
 - `/health/liveness`: probe leve sem dependências externas.
-- `/health/readiness`: `postgres`, `memory_heap` e `redis`. Responde `200` ou `503` com corpo mínimo (`up`/`down`, sem detalhes internos), em cache de 5 s; indisponibilidade não gera `UNHANDLED_HTTP_EXCEPTION` nem alerta.
+- `/health/readiness`: `postgres`, `redis` (cache) e `memory_heap` (heap de até 300 MiB). Cada sonda tem limite de 1 s. Responde `200` ou `503` com corpo mínimo (`up`/`down`, sem detalhes internos), em cache de 5 s (`HEALTH_READINESS_CACHE_TTL_MS`); indisponibilidade não gera `UNHANDLED_HTTP_EXCEPTION` nem alerta. O Redis do BullMQ não é checado aqui; é sondado pelo `DependencyHealthMonitor` e pelo healthcheck do worker.
 
 **Regra inviolável:** o Telegram Bot API e quaisquer integrações externas não críticas (como serviços fiscais da SEFAZ) **jamais** devem ser adicionados como health indicators de `/health/liveness` ou `/health/readiness`. Indisponibilidade de terceiros não torna a API da Danfy morta ou indisponível e não pode provocar reinício de containers pelo orquestrador.

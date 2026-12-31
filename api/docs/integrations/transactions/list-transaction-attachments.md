@@ -26,7 +26,7 @@ Use o cookie HttpOnly `accessToken` e envie a requisição com credenciais (`cre
 
 ## Resposta `200 OK`
 
-Retorna um array com até 3 anexos ativos ordenados por `position ASC`:
+Retorna um array com até 3 anexos prontos para leitura, ordenados por `position ASC` (`[]` quando não há anexos):
 
 ```json
 [

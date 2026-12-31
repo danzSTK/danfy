@@ -13,10 +13,12 @@ A referência completa de colunas, checks, índices e relacionamentos está em [
 ## Resumo
 
 - `assets.user_id` identifica ownership;
-- `users.avatar_asset_id` identifica o avatar atual;
+- `assets.purpose` aceita `USER_AVATAR` e `TRANSACTION_ATTACHMENT` (`CHK_assets_purpose`);
+- `users.avatar_asset_id` identifica o avatar atual (único, `ON DELETE SET NULL`);
+- `transaction_attachments.asset_id` liga cada anexo ao seu asset (`ON DELETE RESTRICT`);
 - `(bucket, storage_key)` é único;
-- índices operacionais apoiam busca por usuário e reconciliação por status;
-- `metadata` é JSONB técnico;
+- índices operacionais apoiam busca por usuário e reconciliação por status (`idx_assets_status_updated_at` é parcial, sobre `PENDING_UPLOAD`, `DELETE_PENDING` e `FAILED`);
+- `metadata` é JSONB técnico (veja [Asset metadata](../concepts/asset-metadata.md));
 - `failure_code` é uma classificação operacional, não HTTP status.
 
 ## Checksum

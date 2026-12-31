@@ -1,3 +1,11 @@
+---
+area: tests
+type: reference
+status: current
+related:
+  - ./README.md
+---
+
 # `email-params-encryption-postgres.integration-spec.ts`
 
 ## Classificação e objetivo

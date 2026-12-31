@@ -5,6 +5,9 @@ status: current
 related:
   - ../../../docs/ci-cd/continuous-integration.md
   - ../specs/tests/e2e-integration-governance/specs/requirements.md
+  - ./e2e/README.md
+  - ./integration/README.md
+  - ./reference/suite-documentation-template.md
 ---
 
 # Testes do backend
@@ -24,6 +27,21 @@ responsabilidade, limites e dependências operacionais.
 Os comandos são executados a partir de `api/`. O comando agregado da categoria é
 obrigatório antes de concluir uma mudança; filtros por arquivo servem apenas para
 diagnóstico local.
+
+## Execução na CI
+
+O workflow `Backend CI` (`.github/workflows/backend-ci.yml`) roda estes testes
+quando a categoria `api` muda:
+
+| Job                   | Docker | Comandos                                                                  |
+| --------------------- | :----: | ------------------------------------------------------------------------- |
+| `Unit and E2E tests`  |  não   | `npm run test:cov -- --runInBand` e `npm run test:e2e -- --runInBand`     |
+| `Integration tests`   |  sim   | `npm run test:integration` (build, depois Jest `--runInBand`; limite de 20 minutos no job) |
+
+O job `Unit and E2E tests` define variáveis fictícias de ambiente e não tem
+PostgreSQL nem Redis. As suítes de integração configuram os próprios serviços
+descartáveis por Testcontainers. Detalhes do fluxo em
+[CI](../../../docs/ci-cd/continuous-integration.md).
 
 ## Catálogos
 

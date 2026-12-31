@@ -16,13 +16,13 @@ Uma account representa um lugar lógico onde o usuário acompanha dinheiro.
 Campos principais:
 
 - `userId`: dono da account.
-- `name`: nome exibido ao usuário.
+- `name`: nome exibido ao usuário (3 a 255 caracteres).
 - `type`: tipo da account.
-- `initialBalanceCents`: saldo inicial usado no cálculo derivado.
+- `initialBalanceCents`: saldo inicial usado no cálculo derivado; entre `0` e `100_000_000_000` na criação.
 - `templateId`: referência obrigatória à identidade visual da account (`account_templates.id`).
 - `includeInTotal`: define se entra nos totais agregados.
 - `isArchived`: remove a account da listagem padrão.
-- `isDefault`: account padrão do usuário.
+- `isDefault`: account padrão do usuário (no máximo uma ativa por usuário, garantido por índice único parcial).
 
 ## Segurança
 

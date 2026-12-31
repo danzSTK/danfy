@@ -1,7 +1,7 @@
 ---
 area: transactions
 type: concept
-status: draft
+status: current
 related:
   - ./transaction.md
   - ./transaction-type.md
@@ -13,7 +13,7 @@ related:
 
 Transaction amount representa o valor monetário do lançamento.
 
-Na V0, toda transaction deve armazenar `amount` como valor positivo.
+Toda transaction armazena o valor como positivo, em centavos (`amountCents`, coluna `amount_cents`).
 
 O tipo da transaction define como esse valor afeta o histórico financeiro.
 
@@ -34,23 +34,23 @@ Detalhes em [Amount and volume limits](../decisions/amount-and-volume-limits.md)
 
 ## Regra Principal
 
-`amount` deve ser sempre maior que zero.
+`amountCents` deve ser sempre maior que zero.
 
 Exemplo correto:
 
 ```text
 type = EXPENSE
-amount = 100
+amountCents = 10000
 ```
 
 Exemplo errado:
 
 ```text
 type = EXPENSE
-amount = -100
+amountCents = -10000
 ```
 
-Uma despesa de R$ 100 deve ser salva como `amount = 100`.
+Uma despesa de R$ 100 é salva como `amountCents = 10000`.
 
 O domínio decide que esse valor diminui saldo porque o type é `EXPENSE`.
 
@@ -80,15 +80,9 @@ Transferência não deve usar valor negativo para representar saída.
 
 `amount` representa o valor da correção.
 
-A direção do ajuste ainda precisa ser definida pela modelagem final.
+A direção vem do campo `direction` (`INCREASE` ou `DECREASE`), exclusivo de `ADJUSTMENT`. Veja [Adjustments are technical transactions](../decisions/adjustments-are-technical-transactions.md).
 
-Opções possíveis:
-
-- campo de direção;
-- type específico para ajuste positivo e negativo;
-- outra estratégia explícita do domínio.
-
-Mesmo em ajuste, `amount` deve continuar positivo.
+Mesmo em ajuste, `amount` continua positivo.
 
 ## Por Que Não Usar Valor Negativo
 
@@ -102,7 +96,7 @@ Exemplos de problemas:
 - transferência ficaria confusa porque tem saída e entrada ao mesmo tempo;
 - ajuste poderia esconder a intenção real do usuário.
 
-Por isso, a V0 deve manter uma regra simples:
+Por isso, a regra é simples:
 
 ```text
 amount > 0
@@ -110,27 +104,16 @@ amount > 0
 
 ## Precisão Monetária
 
-`amount` deve representar dinheiro de forma segura.
-
-A implementação não deve depender de `float` para cálculo monetário.
-
-A decisão técnica de usar decimal, integer em centavos ou outra estratégia deve ser tratada na implementação/schema.
+O valor é um inteiro em centavos: R$ 19,20 vira `1920`. Não há `float` no cálculo monetário.
 
 No domínio, a regra é:
 
-- o valor precisa ser maior que zero;
-- o valor precisa preservar precisão monetária;
-- o valor não deve aceitar `NaN`, infinito ou formatos inválidos.
+- o valor é inteiro seguro (`Number.isSafeInteger`), o que rejeita `NaN`, infinito e fracionários;
+- o valor é maior que zero e respeita o teto por lançamento (veja Limites).
 
-## Schema Atual
+## Schema
 
-O schema atual já protege parte dessa regra com constraint:
-
-```text
-amount > 0
-```
-
-Essa regra deve continuar existindo no schema final.
+`transactions.amount_cents` é `bigint` e a constraint `CHK_transactions_amount_cents` garante `amount_cents > 0`. O teto não tem `CHECK` no banco. Detalhes em [Schema](../reference/schema.md).
 
 ## Regra Central
 

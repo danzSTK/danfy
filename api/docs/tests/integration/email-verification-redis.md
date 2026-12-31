@@ -1,3 +1,11 @@
+---
+area: tests
+type: reference
+status: current
+related:
+  - ./README.md
+---
+
 # `email-verification-redis.integration-spec.ts`
 
 ## Classificação e objetivo
@@ -30,8 +38,7 @@
 | Docker      | versão disponível no host/runner | daemon local ou CI            | sim         |
 
 Não usa rede externa além do download inicial da imagem, credenciais reais ou
-portas fixas. A dependência já existia na suíte e no job de integração; nenhuma
-mudança de pipeline foi necessária.
+portas fixas. O job `Integration tests` fornece o Docker necessário.
 
 ## Isolamento e cleanup
 

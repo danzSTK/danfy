@@ -1,3 +1,11 @@
+---
+area: tests
+type: reference
+status: current
+related:
+  - ./README.md
+---
+
 # `sign-in.e2e-spec.ts`
 
 ## Classificação e objetivo

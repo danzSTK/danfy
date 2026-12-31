@@ -20,7 +20,8 @@ Não possui body.
 ## Regras
 
 - A account precisa pertencer ao usuário autenticado.
-- A account precisa estar arquivada.
+- A account precisa estar arquivada (`ACCOUNT_NOT_ARCHIVED`).
+- A account volta ativa e sem ser default.
 
 ## Efeito No Frontend
 
@@ -34,4 +35,4 @@ Este endpoint retorna `204` sem body. Após sucesso, recarregue `GET /accounts?i
 | `400` | `:id` não é um UUID válido (`BAD_REQUEST`); a rota não consulta o banco. |
 | `401` | Sessão ausente ou inválida |
 | `404` | Account não encontrada para o usuário autenticado |
-| `409` | Account já não estava arquivada |
+| `409` | `ACCOUNT_NOT_ARCHIVED`: account já não estava arquivada |

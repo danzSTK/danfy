@@ -1,3 +1,11 @@
+---
+area: tests
+type: reference
+status: current
+related:
+  - ./README.md
+---
+
 # `swagger.e2e-spec.ts`
 
 ## Classificação e objetivo

@@ -50,6 +50,7 @@ Retorna o perfil completo atualizado:
   "lastName": "Silva",
   "avatarUrl": "https://assets.example.com/users/550e8400-e29b-41d4-a716-446655440000/avatars/avatar-id.webp",
   "status": "ACTIVE",
+  "timezone": "America/Sao_Paulo",
   "lastChangelogSeenAt": null,
   "providers": [],
   "createdAt": "2026-06-01T10:00:00.000Z",
@@ -57,7 +58,7 @@ Retorna o perfil completo atualizado:
 }
 ```
 
-`avatarUrl` pode ser `null` quando o usuário não tiver avatar pronto.
+O shape é o mesmo de [`GET /users/me`](../auth/get-me.md). `avatarUrl` pode ser `null` quando o usuário não tiver avatar pronto.
 
 ## Erros
 
@@ -67,6 +68,7 @@ Retorna o perfil completo atualizado:
 |  `400` | `USER_UPDATE_INPUT_VOID` | Nenhum campo editável foi informado                                |
 |  `400` | `INVALID_USER`           | Nome viola regra do domínio (inclusive a allowlist de `firstName`) |
 |  `401` | `UNAUTHORIZED`           | Sessão ausente ou inválida                                         |
+|  `403` | `EMAIL_VERIFICATION_REQUIRED` | Usuário ainda está em `PENDING_EMAIL_VERIFICATION`            |
 
 O frontend deve usar `code`, não `message`, para decidir o comportamento.
 

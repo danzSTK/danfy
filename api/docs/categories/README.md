@@ -2,7 +2,7 @@
 area: categories
 type: index
 status: current
-last_reviewed: 2026-12-08
+last_reviewed: 2026-12-31
 related:
   - ./decisions/categories.md
   - ./decisions/subcategories.md
@@ -36,7 +36,7 @@ Para contrato HTTP consumido pelo frontend, veja [Categories integration](../int
 - [Subcategories decisions](./decisions/subcategories.md) — Hierarquia em 2 níveis (`parentId`), herança de tipo/relatórios, reorganização, bloqueios de ciclo de vida, integridade no PostgreSQL e filtro em transações.
 
 ### Referência
-- [Category visual tokens](./reference/visual-tokens.md) — Catálogo oficial de cores e ícones e regras de validação.
+- [Category visual tokens](./reference/visual-tokens.md) — Regras de validação dos tokens visuais (cor e ícone) e onde ficam os catálogos oficiais.
 
 ## Estado Atual
 
@@ -53,16 +53,16 @@ O backend já possui CRUD completo de categorias gerenciáveis com suporte a **s
 - integrar lifecycle com [Budgets](../budgets/README.md) via `BudgetCategoryLifecyclePort` (arquivamento somente leitura, bloqueio de exclusão com orçamentos, merge Casos A/B/C e validação na mudança de `parentId`);
 - provisionar categorias iniciais planas (`parentId: null`) e categorias técnicas (`TRANSFER` e `ADJUSTMENT`) via evento `user.created`.
 
-Ainda está planejado (etapas futuras fora do escopo atual):
+Fora do escopo atual:
 
-- ponte de classificação entre itens de NFC-e e subcategorias;
-- possível evolução futura dos templates de onboarding com subcategorias pré-definidas.
+- classificação de itens de NFC-e por categoria: a NFC-e importada gera uma transaction com um único `categoryId`;
+- subcategorias no onboarding: os templates iniciais são somente categorias raiz.
 
 ## Modelo Mental
 
 Toda categoria pertence a um usuário, inclusive categorias técnicas do sistema. Isso mantém o isolamento multi-tenant simples: toda leitura e escrita filtra por `userId` da sessão autenticada.
 
-`isSystem` não significa "foi criada automaticamente". Significa que a categoria é estrutural para o funcionamento do sistema. Categorias default como "Alimentação" podem ser criadas pelo backend no onboarding, mas continuam sendo categorias do usuário e não são sistêmicas.
+`isSystem` não significa "foi criada automaticamente". Significa que a categoria é estrutural para o funcionamento do sistema. Categorias default como "Mercado" podem ser criadas pelo backend no onboarding, mas continuam sendo categorias do usuário e não são sistêmicas.
 
 ## Evento De Onboarding
 

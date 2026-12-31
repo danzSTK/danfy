@@ -21,12 +21,25 @@ antes da liberação real.
 | Bloqueio por falhas | `blockedUntil > now`                           | `429 PASSWORD_CHANGE_BLOCKED`              |
 | Cooldown            | menos de 10 minutos desde a última alteração   | `429 PASSWORD_CHANGE_COOLDOWN_ACTIVE`      |
 | Limite diário       | 3 alterações na janela móvel de 24 horas       | `429 PASSWORD_CHANGE_DAILY_LIMIT_EXCEEDED` |
-| Mutação concorrente | chave `pending` já existe                      | `409 PASSWORD_CHANGE_OPERATION_PENDING`    |
+| Mutação concorrente | chave `pending` já existe                      | `429 PASSWORD_CHANGE_OPERATION_PENDING`    |
 | Estado indisponível | Redis não permite validar/reconstruir o estado | `503 PASSWORD_CHANGE_STATE_UNAVAILABLE`    |
 | Limite técnico      | IP ou JTI ultrapassa o limite de custo         | `429 PASSWORD_CHANGE_COST_LIMITED`         |
 
-Erros temporários incluem `Retry-After` em segundos no header e no contrato de
-erro da plataforma.
+Erros temporários de `429`, incluindo `PASSWORD_CHANGE_OPERATION_PENDING`,
+trazem `Retry-After` em segundos no header e em `details.retryAfterSeconds`. O
+`503 PASSWORD_CHANGE_STATE_UNAVAILABLE` não informa tempo de espera.
+
+### Limite técnico
+
+O `PasswordChangeCostGuard` conta as requisições do `POST` em janelas de 60
+segundos: mais de 30 por IP ou mais de 6 por JTI do access token produzem
+`PASSWORD_CHANGE_COST_LIMITED`. Quando os dois limites são violados, o
+`Retry-After` usa o maior tempo restante.
+
+- Se o Redis do limitador falhar, o guard registra um aviso e deixa a
+  requisição seguir; as restrições por usuário continuam valendo.
+- Se o access token não tiver JTI ou o IP do cliente não puder ser resolvido, o
+  guard recusa a requisição com o `403` genérico da plataforma.
 
 ## Erros do processamento
 

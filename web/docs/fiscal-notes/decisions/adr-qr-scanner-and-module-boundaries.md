@@ -2,7 +2,7 @@
 area: fiscal-notes
 type: decision
 status: current
-last_reviewed: 2026-11-27
+last_reviewed: 2026-12-31
 decision-id: DEC-FN-001
 decision-status: accepted
 related:
@@ -32,9 +32,9 @@ Este registro consolida as decisões estruturais permanentes adotadas na impleme
 2. **Módulo dedicado `src/features/fiscal-notes/` com fronteira acíclica e compositor fino `src/app/pages/FiscalNotesRoutePage.tsx`:**
    - `fiscal-notes` mantém **zero** imports de `transactions`, `accounts`, `categories` ou `auth`.
    - Em `/transactions`, `TransactionsPage` injeta `renderAttachmentsField`, `onAfterImport` e `onOpenExistingTransaction`.
-   - Em `/fiscal-notes`, `FiscalNotesPage` vive dentro de `src/features/fiscal-notes/` recebendo apenas callbacks opcionais (`onImportFiscalNote`, `onOpenTransaction`), enquanto o compositor fino `src/app/pages/FiscalNotesRoutePage.tsx` (na camada `src/app/`) conecta `AuthAppShell`, `FiscalNotesPage`, `FiscalNoteReaderSheet` (com `useAccounts`, `useCategories`, `TransactionAccountSelect`, `TransactionCategorySelect`, `TransactionStagedAttachmentsField` e `uploadTransactionAttachments` via barrels públicos) e navega para `/transactions?openTransaction=<id>`.
-   - Invalidações de cache cross-module nas mutations de `fiscal-notes` usam prefixos literais dedicados em `FISCAL_NOTES_EXTERNAL_QUERY_KEY_PREFIXES` (`['transactions']`, `['transactions', 'detail', id]`, `['accounts']`, `['dashboard']`), evitando importação de constantes internas de outros módulos.
-   - A navegação no `AuthAppShell` (`auth`) usa apenas `AUTH_ROUTES.fiscalNotes` (`'/fiscal-notes'`) na sidebar desktop e no topo do sheet `Mais` mobile, e `AUTH_QUICK_ACTION_ROUTES.fiscalNote` (`'/transactions?view=EXPENSE&create=FISCAL_NOTE'`) no `MobileQuickActions`, sem acoplar `auth` a `fiscal-notes`.
+   - Em `/fiscal-notes`, `FiscalNotesPage` vive dentro de `src/features/fiscal-notes/` recebendo apenas callbacks opcionais (`onImportFiscalNote`, `onOpenTransaction`), enquanto o compositor fino `src/app/pages/FiscalNotesRoutePage.tsx` (na camada `src/app/`) conecta `AuthAppShell`, `FiscalNotesPage`, `FiscalNoteReaderSheet` (com `useAccounts` via `@/features/accounts/api/queries`, `useCategories` via `@/features/categories`, e `TransactionAccountSelect`, `TransactionCategorySelect`, `TransactionStagedAttachmentsField` e `uploadTransactionAttachments` via `@/features/transactions`) e navega para `/transactions?openTransaction=<id>`.
+   - Invalidações de cache cross-module nas mutations de `fiscal-notes` usam prefixos literais dedicados em `FISCAL_NOTES_EXTERNAL_QUERY_KEY_PREFIXES` (`['transactions']`, `['transactions', 'detail', id]`, `['accounts']`, `['dashboard']`, `['budgets']`), evitando importação de constantes internas de outros módulos.
+   - A navegação no `AuthAppShell` (`auth`) usa apenas `AUTH_ROUTES.fiscalNotes` (`'/fiscal-notes'`) na sidebar desktop e no sheet `Mais` mobile, e `AUTH_QUICK_ACTION_ROUTES.fiscalNote` (`'/transactions?view=EXPENSE&create=FISCAL_NOTE'`) no `MobileQuickActions`, sem acoplar `auth` a `fiscal-notes`.
 3. **Rota dedicada `/fiscal-notes` com histórico completo por padrão e deep-link `?openTransaction=<id>`:**
    - `/fiscal-notes` inicia com `issuedFrom` e `issuedTo` vazios (todo o histórico por padrão), com presets rápidos no drawer de filtros.
    - O salto de uma nota fiscal (ou duplicata detectada em `/fiscal-notes`) para a despesa correspondente navega para `/transactions?openTransaction=<transactionId>`, onde `TransactionsPage` busca `GET /transactions/:id`, sincroniza o período para o mês do lançamento, abre `TransactionDetailsSheet` e limpa `openTransaction` com `{ replace: true }`.
@@ -46,6 +46,6 @@ Este registro consolida as decisões estruturais permanentes adotadas na impleme
 
 - **Positivas:** controle completo de UI/acessibilidade em Danfy Dark, zero requisições externas para `.wasm`, prevenção de chamadas duplicadas à SEFAZ pelo lock `single-shot`, zero ciclos na matriz de fronteiras (mesmo com `/fiscal-notes` suportando leitura inline e navegação para despesas) e reuso integral de `FiscalNoteDetailsSheet`, `FiscalNoteItemsList` e `FiscalNoteUnlinkDialog`.
 - **Trade-offs / restrições:**
-  - `FISCAL_NOTES_EXTERNAL_QUERY_KEY_PREFIXES` duplica os prefixos literais `['transactions']`, `['accounts']` e `['dashboard']` para preservar a aciclicidade — qualquer renomeação de root query key nesses módulos deve manter esses prefixos sincronizados.
+  - `FISCAL_NOTES_EXTERNAL_QUERY_KEY_PREFIXES` duplica os prefixos literais `['transactions']`, `['accounts']`, `['dashboard']` e `['budgets']` para preservar a aciclicidade — qualquer renomeação de root query key nesses módulos deve manter esses prefixos sincronizados.
   - O arquivo `.wasm` acrescenta peso estático aos assets gerados em `dist/assets/`, carregado sob demanda apenas ao acionar decodificação de câmera/imagem.
   - O compositor `FiscalNotesRoutePage` depende do barrel público `@/features/transactions` (que exporta os seletores e staging de anexos necessários), mantendo `fiscal-notes` 100% isolado.

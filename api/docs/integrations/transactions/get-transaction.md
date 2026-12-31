@@ -18,6 +18,6 @@ Retorna o modelo de transaction.
 
 ## Erros Esperados
 
-- `TRANSACTION_NOT_FOUND`
+- `TRANSACTION_NOT_FOUND` (`404`)
 
 Transactions deletadas ou de outro usuário retornam como não encontradas.

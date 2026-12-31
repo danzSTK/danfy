@@ -2,7 +2,7 @@
 area: transactions
 type: concept
 status: current
-last_reviewed: 2026-12-24
+last_reviewed: 2026-12-31
 related:
   - ../README.md
   - ../flows/list-filter-and-kpis.md
@@ -25,7 +25,7 @@ Uma transação representa um lançamento financeiro vinculado a uma conta (`acc
 | `TRANSFER` | `Transferência` | Sim (view `TRANSFER` e formulário) | Omite `categoryId`; exige `destinationAccountId !== accountId` e ao menos 2 contas ativas; não deletável; não aceita anexos |
 | `ADJUSTMENT` | `Ajuste` | Sim (view `ADJUSTMENT`, `BalanceAdjustmentSheet` e edição em `TransactionFormSheet`) | Categoria técnica gerenciada pelo backend; exige `direction` (`INCREASE` \| `DECREASE`) e `description` não vazia no ajuste manual e na edição; não aceita anexos |
 
-- Na visão `ALL`, o frontend omite `type` em `GET /transactions` e recebe `summary.object === 'transaction_summary.overview'` (receitas e despesas).
+- Na visão `ALL`, o frontend omite `type` em `GET /transactions`; o backend lista então somente `INCOME` e `EXPENSE` e responde `summary.object === 'transaction_summary.overview'`. `TRANSFER` e `ADJUSTMENT` só aparecem nas visões próprias.
 - Nas visões específicas (`EXPENSE`, `INCOME`, `TRANSFER`, `ADJUSTMENT`), envia `type` e recebe `summary.object === 'transaction_summary.type'`.
 
 ## Status Persistido vs. Derivado
@@ -51,4 +51,4 @@ Uma transação representa um lançamento financeiro vinculado a uma conta (`acc
 - **Datas civis (`DateOnly`, `YYYY-MM-DD`):** `transaction.date`, `dateFrom` e `dateTo`. Validadas por `isValidDateOnly` (respeitando dias do mês e ano bissexto) e exibidas via `formatDateOnlyForDisplay` (`dd/MM/yyyy`), sem jamais passar por `new Date(...).toISOString()`.
 - **Instantes UTC (`Instant`):** `createdAt`, `updatedAt` e `effectiveAt`, formatados para exibição local por `formatTransactionTimestamp` (`formatDateTime`).
 - **Descrição / Motivo:** máximo de 500 caracteres. Opcional em receitas, despesas, transferências e no reajuste por saldo alvo (normalizada para `null`, com fallback `"Reajuste de saldo"` no backend); obrigatória para ajuste manual (`BalanceAdjustmentSheet`) e edição de `ADJUSTMENT` (`TransactionFormSheet`). Fallback visual na listagem: `Sem descrição`.
-- **Vínculo com NFC-e (`hasFiscalNote?: boolean`):** indicador booleano leve retornado pela API na listagem e detalhes. Somente `EXPENSE` pode ter `hasFiscalNote === true`; enquanto a nota estiver ativa, o tipo da transação não pode ser alterado para fora de `EXPENSE` e a exclusão da transação remove também a nota vinculada no backend (detalhes em [`fiscal-notes`](../../fiscal-notes/concepts/nfce-ce-and-shopping-list.md)).
+- **Vínculo com NFC-e (`hasFiscalNote?: boolean`):** indicador booleano leve retornado pela API na listagem e detalhes. Somente `EXPENSE` pode ter `hasFiscalNote === true`; a exclusão da transação remove também a nota vinculada no backend (detalhes em [`fiscal-notes`](../../fiscal-notes/concepts/nfce-ce-and-shopping-list.md)).

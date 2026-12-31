@@ -20,9 +20,9 @@ Categorias sistêmicas e técnicas não aparecem nesta rota.
 | Campo | Tipo | Default | Observação |
 | --- | --- | --- | --- |
 | `page` | `number` | `1` | Inteiro entre `1` e `10000`; acima disso retorna `400 VALIDATION_ERROR` (paginação sobre **categorias raiz**). |
-| `limit` | `number` | `20` | Entre `1` e `100` (quantidade máxima de **categorias raiz** por página). |
-| `type` | `INCOME \| EXPENSE \| INVESTMENT` | - | Filtra por tipo gerenciável. |
-| `search` | `string` | - | Busca case-insensitive por `displayName` e por `name` canônico (sem acento). |
+| `limit` | `number` | `20` | Entre `1` e `100` (quantidade máxima de **categorias raiz** por página); acima disso retorna `400 VALIDATION_ERROR`. |
+| `type` | `INCOME \| EXPENSE \| INVESTMENT` | - | Filtra por tipo gerenciável. `TRANSFER` e `ADJUSTMENT` retornam `400 VALIDATION_ERROR`. |
+| `search` | `string` | - | Até 100 caracteres. Busca case-insensitive por `displayName` e por `name` canônico (sem acento). |
 | `includeArchived` | `boolean` | `false` | Quando `true`, inclui raízes e subcategorias arquivadas. |
 
 Exemplo:
@@ -108,5 +108,5 @@ GET /categories?page=1&limit=20&type=EXPENSE&search=alimentacao
 | Status | Quando |
 | ---: | --- |
 | `200` | Lista em árvore carregada. |
-| `400` | Query params inválidos (`CATEGORY_INVALID_LIST_QUERY` ou erro de validação). |
+| `400` | Query params inválidos (`VALIDATION_ERROR`). |
 | `401` | Sessão ausente ou inválida. |

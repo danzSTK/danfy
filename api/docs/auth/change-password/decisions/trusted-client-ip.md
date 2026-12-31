@@ -24,7 +24,8 @@ headers encaminhados.
 
 ## Consequências
 
-- A configuração de produção pressupõe exatamente a cadeia de proxies
-  documentada.
+- Em produção, `trust proxy` vale `1` (um proxy confiável à frente da API);
+  fora dela, fica desativado e o IP vem do socket.
+- A configuração de produção pressupõe exatamente essa cadeia de proxies.
 - Mudança de topologia exige revisão de `trust proxy`.
 - IP continua sendo apenas um sinal técnico, não uma identidade do usuário.

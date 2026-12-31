@@ -17,6 +17,12 @@ A default account é a conta padrão do usuário.
 - Uma account default não pode ser arquivada.
 - Para arquivar uma account default, outra account precisa virar default antes.
 
-## Intenção
+## Garantias
 
-A default account é o destino para transações não registradas/classificadas quando o sistema precisar de uma conta de fallback.
+- Cada usuário tem no máximo uma account default ativa (índice único parcial `UQ_accounts_user_default_active` e `CHECK` que impede default arquivada).
+- Ao criar uma account sem default ativa, ela vira default automaticamente; com `isDefault=true`, ela assume o lugar da default anterior.
+- `PATCH /accounts/:id/default` em uma account que já é default retorna `409 ACCOUNT_ALREADY_DEFAULT`.
+
+## Uso
+
+A default é uma marcação exposta no contrato (`isDefault`) para o consumidor. Nenhum outro módulo do backend a usa para escolher destino de transactions.

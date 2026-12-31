@@ -34,6 +34,9 @@ O `userId` sempre vem da sessão autenticada. O frontend nunca deve enviar `user
 - [Add transaction attachments](./add-transaction-attachments.md)
 - [Delete transaction attachment](./delete-transaction-attachment.md)
 - [Reorder transaction attachments](./reorder-transaction-attachments.md)
+
+As rotas `GET`, `POST` e `DELETE /transactions/:id/fiscal-note` (nota fiscal vinculada) fazem parte do módulo de [Fiscal notes](../fiscal-notes/README.md).
+
 ## Modelo De Resposta
 
 ```json

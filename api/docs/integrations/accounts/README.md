@@ -77,6 +77,10 @@ Detalhes: [Default CASH provisioning](./default-cash-provisioning.md).
 
 O response não expõe `userId`; o vínculo com usuário vem da sessão autenticada.
 
+`balance` só aparece em `GET /accounts`. `POST /accounts` e `PATCH /accounts/:id` retornam a account sem `balance`.
+
+`template` é tipado como `AccountTemplateResponse | null` no contrato; em `GET /accounts` ele só vem `null` se o template da account não puder ser resolvido, o que não é esperado.
+
 A identidade visual da account usa sempre `templateId` (não nulo) e `template`, com opções institucionais obtidas em `GET /account-templates`. Os campos legados `color` e `icon` no nível da account foram removidos na `v0.3.0` e são rejeitados com `400 VALIDATION_ERROR` em `POST /accounts` e `PATCH /accounts/:id`.
 
 ## Tipos
@@ -86,12 +90,16 @@ A identidade visual da account usa sempre `templateId` (não nulo) e `template`,
 - `CREDIT_CARD`
 - `INVESTMENT`
 
-Contrato do frontend na V0:
+Contrato do frontend:
 
 - `CASH` é criada automaticamente pelo backend no onboarding/provisionamento.
-- O frontend não deve criar `CASH` por `POST /accounts`.
+- O frontend não deve criar `CASH` por `POST /accounts`: o usuário já tem a `CASH` do onboarding e o banco rejeita uma segunda por usuário.
 - Contas criadas pelo usuário devem usar `BANK`, `CREDIT_CARD` ou `INVESTMENT`.
-- A experiência inicial da V0 deve focar em `CASH` e `BANK`.
+- O backend aceita qualquer valor de `type` em `POST /accounts` e `PATCH /accounts/:id` e não impõe regras específicas por tipo além da unicidade de `CASH`.
+
+## Erros
+
+Os erros seguem o [contrato de erros](../errors.md). Códigos do módulo: `ACCOUNT_NOT_FOUND` e `ACCOUNT_TEMPLATE_NOT_FOUND` (`404`); `ACCOUNT_ARCHIVED`, `ACCOUNT_UPDATE_EMPTY`, `ACCOUNT_CANNOT_BE_ARCHIVED`, `ACCOUNT_HAS_SCHEDULED_TRANSACTIONS`, `ACCOUNT_MUST_REMAIN_ACTIVE`, `ACCOUNT_NOT_ARCHIVED`, `ACCOUNT_ALREADY_DEFAULT` e `ACCOUNT_CANNOT_BE_DEFAULT` (`409`); `INVALID_ACCOUNT`, `INVALID_ACCOUNT_NAME`, `INVALID_ACCOUNT_TEMPLATE` e `VALIDATION_ERROR` (`400`). A tabela completa está em [Endpoints Accounts](../../accounts/reference/endpoints.md).
 
 ## Atualização De Estado No Frontend
 

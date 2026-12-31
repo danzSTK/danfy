@@ -68,7 +68,7 @@ GET /accounts?includeArchived=true&projectedUntil=2026-06-30
 
 `balance.currentCents` é o saldo atual da account em centavos.
 
-`balance.projectedCents` só aparece quando `projectedUntil` é enviado. Ele é uma projeção até a data informada, considerando pendências com `date <= projectedUntil`.
+`balance.projectedCents` só aparece quando `projectedUntil` é enviado. Ele é o saldo inicial somado às transactions `EFFECTIVE` e `PENDING` com `date <= projectedUntil`.
 
 O frontend decide se a leitura será exibida como saldo histórico, saldo previsto ou projeção conforme a data enviada.
 
@@ -92,5 +92,6 @@ A partir da `v0.3.0`, toda account retornada possui `templateId` (não nulo) e `
 | Status | Quando |
 |---:|---|
 | `200` | Lista retornada |
+| `400` | `includeArchived` ou `projectedUntil` inválidos (`VALIDATION_ERROR`) |
 | `401` | Sessão ausente ou inválida |
 | `422` | `AGGREGATE_AMOUNT_OUT_OF_RANGE`: saldo de uma account fora da faixa de inteiro seguro (dados legados) |

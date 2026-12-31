@@ -1,12 +1,13 @@
 ---
 area: transactions
 type: concept
-status: draft
+status: current
 related:
   - ./transaction-type.md
   - ./transaction-status.md
   - ./transaction-date.md
   - ./transaction-amount.md
+  - ./transaction-attachment.md
   - ../../accounts/concepts/account.md
   - ../../categories/README.md
 ---
@@ -70,15 +71,16 @@ A regra de domínio decide como esse lançamento afeta histórico, saldo atual, 
 Uma transaction é formada, conceitualmente, por:
 
 - usuário dono do lançamento;
-- account relacionada;
+- account relacionada (em `TRANSFER`, a origem) e, só em `TRANSFER`, a account de destino;
 - category relacionada;
 - tipo financeiro;
 - status;
-- data financeira;
-- valor;
-- descrição opcional.
+- data financeira (`date`) e momento de efetivação (`effectiveAt`);
+- valor (`amountCents`);
+- descrição opcional (obrigatória em `ADJUSTMENT`);
+- direção (`direction`), só em `ADJUSTMENT`.
 
-A modelagem exata dos campos pode evoluir, mas esses conceitos são a base do domínio.
+A resposta HTTP também traz `attachmentsCount` (comprovantes ativos) e `hasFiscalNote` (nota fiscal ativa vinculada). Esses dois valores são projeções: não são colunas de `transactions`.
 
 ## Relação Com Account
 
@@ -110,8 +112,8 @@ Não use transaction para representar:
 - category, porque category classifica a semântica financeira do lançamento;
 - regra recorrente, porque recorrência é uma regra que pode gerar transactions;
 - relatório, porque relatório é leitura derivada do histórico;
-- fatura de cartão, porque fatura precisa de regras próprias quando o módulo de cartão for consolidado;
-- anexo ou comprovante, porque isso deve ser tratado por assets quando existir;
+- fatura de cartão, porque transactions não modela fatura, fechamento nem parcela;
+- anexo ou comprovante, porque o arquivo pertence a assets e a galeria é a associação `transaction_attachments` ([Transaction attachment](./transaction-attachment.md));
 - pagamento real, porque o sistema apenas registra o que o usuário informa.
 
 ## Segurança

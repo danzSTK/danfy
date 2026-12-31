@@ -2,7 +2,7 @@
 area: auth
 type: decision
 status: current
-last_reviewed: 2026-11-24
+last_reviewed: 2026-12-31
 decision-id: DEC-AUTH-004
 decision-status: accepted
 related:
@@ -28,4 +28,6 @@ O backend conclui OAuth, define cookies HttpOnly e redireciona para
 ## Consequência
 
 `AuthCallbackPage` nunca decodifica ou persiste token. Query params são usados
-somente para erro OAuth seguro; falha de sincronização retorna ao sign-in.
+somente para erro OAuth seguro; falha de sincronização retorna ao sign-in, e
+indisponibilidade da plataforma mostra `ServiceUnavailableScreen` na própria
+rota, sem encerrar a sessão.

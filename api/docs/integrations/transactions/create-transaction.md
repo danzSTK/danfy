@@ -56,6 +56,22 @@ Content-Type: application/json
 }
 ```
 
+## Campos
+
+| Campo                  | Tipo                                           | Obrigatório                 | Regra                                                                                       |
+| ---------------------- | ---------------------------------------------- | --------------------------- | ------------------------------------------------------------------------------------------- |
+| `accountId`            | `uuid`                                         | Sim                         | Account ativa do usuário. Para `TRANSFER`, é a origem.                                      |
+| `destinationAccountId` | `uuid`                                         | Só em `TRANSFER`            | Account ativa do usuário, diferente de `accountId`. Não pode ser enviada nos outros types.  |
+| `categoryId`           | `uuid`                                         | Só em `INCOME`/`EXPENSE`    | Ver [Category](#category).                                                                  |
+| `type`                 | `INCOME \| EXPENSE \| TRANSFER \| ADJUSTMENT`  | Sim                         | Imutável depois da criação.                                                                 |
+| `status`               | `PENDING \| EFFECTIVE`                         | Não                         | Default `EFFECTIVE`. `PENDING` não preenche `effectiveAt` e não afeta o saldo atual.        |
+| `amountCents`          | `integer`                                      | Sim                         | Valor absoluto em centavos, de `1` a `100000000000`.                                        |
+| `date`                 | `DateOnly`                                     | Sim                         | `YYYY-MM-DD`.                                                                               |
+| `description`          | `string \| null`                               | Não; obrigatória em `ADJUSTMENT` | Até `500` caracteres; o backend remove espaços nas pontas e trata texto vazio como `null`. |
+| `direction`            | `INCREASE \| DECREASE`                         | Só em `ADJUSTMENT`         | Não pode ser enviada nos outros types.                                                      |
+
+Campos fora dessa lista são rejeitados com `400 VALIDATION_ERROR`.
+
 ## Category
 
 Para `INCOME` e `EXPENSE`, envie `categoryId` de uma category gerenciável retornada por `GET /categories`.
@@ -83,9 +99,9 @@ Retorna o modelo de transaction.
 
 ## Erros Esperados
 
-- `VALIDATION_ERROR`
-- `INVALID_TRANSACTION`
-- `TRANSACTION_ACCOUNT_UNAVAILABLE`
-- `TRANSACTION_CATEGORY_UNAVAILABLE`
-- `TRANSACTION_CATEGORY_INCOMPATIBLE`
+- `VALIDATION_ERROR` (`400`)
+- `INVALID_TRANSACTION` (`400`): combinação de campos inválida (ex.: `direction` fora de `ADJUSTMENT`, `ADJUSTMENT` sem `direction` ou sem `description`, `destinationAccountId` fora de `TRANSFER`).
+- `TRANSACTION_CATEGORY_UNAVAILABLE` (`400`): category inexistente, arquivada, técnica ou ausente em `INCOME`/`EXPENSE`.
+- `TRANSACTION_CATEGORY_INCOMPATIBLE` (`400`): category de tipo diferente do `type` da transaction.
+- `TRANSACTION_ACCOUNT_UNAVAILABLE` (`409`): account (ou destino da `TRANSFER`) inexistente, arquivada ou de outro usuário; `TRANSFER` sem destino ou com origem igual ao destino.
 - `ACCOUNT_AMOUNT_LIMIT_EXCEEDED` (`422`)

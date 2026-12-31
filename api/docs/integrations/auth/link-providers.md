@@ -1,3 +1,17 @@
+---
+area: auth
+type: integration
+status: current
+related:
+  - ./README.md
+  - ./oauth-google.md
+  - ./passwords.md
+  - ./email-verification.md
+  - ../errors.md
+  - ../../auth/flows/link-email-provider.md
+  - ../../auth/flows/link-google-provider.md
+---
+
 # 🔗 Link de providers
 
 > Os dois endpoints de início exigem e-mail verificado: conta
@@ -25,10 +39,10 @@ Adiciona uma senha ao e-mail principal de uma conta já autenticada.
 }
 ```
 
-Durante uma versão de transição, o campo opcional `email` ainda é aceito, está
-depreciado e é ignorado integralmente. Mesmo que seja diferente, inválido ou
-nulo, o vínculo sempre usa o e-mail principal persistido da conta. Outros campos
-extras continuam rejeitados.
+O campo opcional `email` é aceito temporariamente, está depreciado e é ignorado
+integralmente. Mesmo que seja diferente, inválido ou nulo, o vínculo sempre usa o
+e-mail principal persistido da conta. Outros campos extras são rejeitados com
+`400 VALIDATION_ERROR`.
 
 `password` deve ter entre 6 e 50 caracteres e no máximo 72 bytes UTF-8. Excesso
 de bytes retorna `400 VALIDATION_ERROR` associado ao campo. Veja o
@@ -53,6 +67,17 @@ Resposta:
 O vínculo não altera o e-mail principal, status ou sessões e não dispara uma
 nova verificação de e-mail.
 
+Erros:
+
+| Status | `code`                                 | Quando                                                              |
+| -----: | -------------------------------------- | ------------------------------------------------------------------- |
+|  `400` | `VALIDATION_ERROR`                     | `password` ausente, fora dos limites ou propriedade extra           |
+|  `401` | `UNAUTHORIZED`                         | Sessão ausente, inválida ou expirada                                |
+|  `403` | `EMAIL_VERIFICATION_REQUIRED`          | E-mail da conta ainda não verificado                                |
+|  `403` | `FORBIDDEN`                            | `Origin`/`Referer` fora de `CSRF_ALLOWED_ORIGINS`                   |
+|  `409` | `AUTH_PROVIDER_ALREADY_LINKED`         | A conta já tem senha local                                          |
+|  `409` | `AUTH_PROVIDER_LINKED_TO_ANOTHER_USER` | O e-mail da conta já é identificador de provider de outro usuário   |
+
 ## GET /auth/providers/link/google
 
 Inicia fluxo OAuth para vincular Google à conta atual.
@@ -63,6 +88,8 @@ Inicia fluxo OAuth para vincular Google à conta atual.
 - Define o cookie `googleLinkOAuthState` (HttpOnly, `Path` do callback, 10 min) que
   prende o `state` ao navegador; o frontend deve navegar com `window.location`
   (não via `fetch`) para que o cookie fique no navegador do usuário.
+- Sem sessão válida responde `401 UNAUTHORIZED` (JSON), e conta com e-mail pendente responde
+  `403 EMAIL_VERIFICATION_REQUIRED`: nos dois casos não há redirect.
 
 ## GET /auth/providers/link/google/callback
 
@@ -76,8 +103,9 @@ Callback do Google para concluir vínculo.
 
 Códigos de erro em `?error=`: `missing_state` (sem `state`), `invalid_state`
 (`state` desconhecido, expirado ou reutilizado, cookie de navegador ausente ou
-diferente, ou sessão ausente/de outro usuário), `google_provider_conflict` e
-`google_oauth_failed`. O último indica que a troca do
+diferente, ou sessão ausente, expirada ou de outro usuário), `google_provider_conflict`
+(a identidade Google já pertence a outro usuário, a conta já tem um Google vinculado ou o usuário
+não existe mais) e `google_oauth_failed`. O último indica que a troca do
 código OAuth falhou (código inválido, expirado ou reutilizado, consentimento
 negado, falha ao falar com o Google); nunca vira `500`. No frontend em `/auth/link`,
 exiba "não foi possível vincular o Google" e ofereça tentar novamente,

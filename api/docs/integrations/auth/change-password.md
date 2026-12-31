@@ -130,7 +130,7 @@ O backend não retorna quantas tentativas restam.
 
 ### Contrato de retry
 
-Todo erro temporário da feature retorna o mesmo número inteiro em:
+Todo erro `429` da feature retorna o mesmo número inteiro em:
 
 - header HTTP `Retry-After`, em segundos;
 - `details.retryAfterSeconds`, no body.
@@ -152,6 +152,9 @@ Retry-After: 61
   }
 }
 ```
+
+`503 PASSWORD_CHANGE_STATE_UNAVAILABLE` não traz `Retry-After`; o cliente decide
+quando tentar de novo.
 
 Use `code` para decidir a interface e trate `message` apenas como fallback. O
 header `Retry-After` é exposto pelo CORS; o body permite o mesmo tratamento em

@@ -1,3 +1,11 @@
+---
+area: tests
+type: reference
+status: current
+related:
+  - ./README.md
+---
+
 # `users-password-hash-cache-postgres-redis.integration-spec.ts`
 
 ## Classificação e objetivo

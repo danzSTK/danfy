@@ -2,7 +2,7 @@
 area: fiscal-notes
 type: reference
 status: current
-last_reviewed: 2026-12-24
+last_reviewed: 2026-12-31
 related:
   - ../README.md
   - ../flows/import-link-and-unlink.md
@@ -17,7 +17,7 @@ related:
 
 Fonte de verdade da rota frontend, dos endpoints consumidos, chaves de cache, parâmetros de listagem, schemas de validação local, constantes de domínio e códigos de erro mapeados para `src/features/fiscal-notes/`.
 
-Referência de contrato backend: `../api/docs/fiscal-notes/reference/http-and-error-contracts.md` e `../api/docs/integrations/errors.md`.
+Referência de contrato backend: `../api/docs/integrations/fiscal-notes/README.md` (contrato HTTP), `../api/docs/integrations/errors.md` (contrato de erro) e `../api/docs/fiscal-notes/reference/uf-support-matrix.md` (UFs suportadas).
 
 ## Rota Frontend
 
@@ -32,7 +32,7 @@ Referência de contrato backend: `../api/docs/fiscal-notes/reference/http-and-er
 | `GET` | `/fiscal-notes` | `listFiscalNotes` / `useFiscalNotesList` | Query key `FISCAL_NOTES_QUERY_KEYS.list(params)` (`staleTime: 30 s`, `placeholderData: keepPreviousData`, `retry < 2`) |
 | `GET` | `/fiscal-notes/:id` | `getFiscalNoteById` / `useFiscalNoteById` | Query key `FISCAL_NOTES_QUERY_KEYS.detail(id)` (`staleTime: 5 min`, sem retry em `404` / `FISCAL_NOTE_NOT_FOUND`, até 2 retries nos demais erros) |
 | `POST` | `/fiscal-notes/preview` | `previewFiscalNote` / `usePreviewFiscalNote` | Mutation (`retry: false`); sem invalidação (somente leitura) |
-| `POST` | `/fiscal-notes/import` | `importFiscalNote` / `useImportFiscalNote` | `setQueryData(byTransaction(res.transaction.id), res.fiscalNote)` + `setQueryData(detail(res.fiscalNote.id), res.fiscalNote)`; invalida `lists()`, `['transactions']`, `['accounts']`, `['dashboard']` (`exact: false`) |
+| `POST` | `/fiscal-notes/import` | `importFiscalNote` / `useImportFiscalNote` | `setQueryData(byTransaction(res.transaction.id), res.fiscalNote)` + `setQueryData(detail(res.fiscalNote.id), res.fiscalNote)`; invalida `lists()`, `['transactions']`, `['accounts']`, `['dashboard']`, `['budgets']` (`exact: false`) |
 | `POST` | `/transactions/:id/fiscal-note` | `linkFiscalNote` / `useLinkFiscalNote` | `setQueryData(byTransaction(id), data)` + `setQueryData(detail(data.id), data)`; invalida `lists()`, `['transactions']` (`exact: false`) e `['transactions', 'detail', id]` |
 | `GET` | `/transactions/:id/fiscal-note` | `getTransactionFiscalNote` / `useTransactionFiscalNote` | Query key `FISCAL_NOTES_QUERY_KEYS.byTransaction(id)` (`staleTime: 5 min`, sem retry em `404` / `FISCAL_NOTE_NOT_FOUND`, até 2 retries nos demais erros) |
 | `DELETE` | `/transactions/:id/fiscal-note` | `unlinkTransactionFiscalNote` / `useUnlinkFiscalNote` | `removeQueries(byTransaction(id))`; invalida `lists()`, `details()`, `['transactions']` (`exact: false`) e `['transactions', 'detail', id]` |
@@ -50,7 +50,7 @@ Referência de contrato backend: `../api/docs/fiscal-notes/reference/http-and-er
   - `maxAmountCents` (inteiro `>= 0`, opcional)
   - `search` (texto até `120` chars para estabelecimento ou descrição do item; na URL usa a chave `q`)
   - `page` (`1..10000` — `API_MAX_PAGE` em `src/shared/config/pagination.ts`; na URL, valor acima do limite ou inválido volta ao padrão `1` e um patch acima do limite mantém a página atual; o backend responde `400` acima de `10000`, padrão `1`)
-  - `limit` (`1..100`, padrão `20`, opções na UI `10`, `20`, `50`)
+  - `limit` (`1..100`, padrão `20`, opções na UI `10`, `20`, `50`, `100`)
   - `sort` (`FiscalNoteListSort`, allowlist): `'issuedAt:desc'` (padrão), `'issuedAt:asc'`, `'payableAmountCents:desc'`, `'payableAmountCents:asc'`, `'createdAt:desc'`, `'createdAt:asc'`
 - **Resposta (`FiscalNoteListResponse`, `object: 'fiscal_note.list'`):**
   - `data`: `FiscalNoteSummaryItem[]` (`object: 'fiscal_note.summary'`, inclui `itemsCount` sem `items[]`/`payments[]`)
@@ -67,19 +67,23 @@ Referência de contrato backend: `../api/docs/fiscal-notes/reference/http-and-er
 | `FISCAL_NOTES_QUERY_KEYS.details()` | `['fiscal-notes', 'detail']` | Prefixo para invalidar detalhes diretos |
 | `FISCAL_NOTES_QUERY_KEYS.detail(id)` | `['fiscal-notes', 'detail', id]` | Cache do detalhe direto (`GET /fiscal-notes/:id`) |
 | `FISCAL_NOTES_QUERY_KEYS.byTransaction(id)` | `['fiscal-notes', 'transaction', id]` | Cache da nota vinculada a uma transação |
-| `FISCAL_NOTES_EXTERNAL_QUERY_KEY_PREFIXES` | `transactions`, `transactionDetail(id)`, `accounts`, `dashboard` | Prefixos literais para invalidação cross-module sem acoplamento de imports |
+| `FISCAL_NOTES_API_ENDPOINTS` | `list`, `byId(id)`, `preview`, `import`, `byTransaction(transactionId)` | Caminhos dos 7 endpoints consumidos |
+| `FISCAL_NOTES_EXTERNAL_QUERY_KEY_PREFIXES` | `transactions`, `transactionDetail(id)`, `accounts`, `dashboard`, `budgets` | Prefixos literais para invalidação cross-module sem acoplamento de imports |
 | `FISCAL_NOTE_LIST_DEFAULT_PAGE` / `LIMIT` / `MAX_LIMIT` | `1` / `20` / `100` | Defaults e teto de paginação da listagem |
 | `FISCAL_NOTE_LIST_PAGE_SIZE_OPTIONS` | `[10, 20, 50, 100]` | Opções do seletor de tamanho de página na UI |
 | `FISCAL_NOTE_LIST_SEARCH_MAX_LENGTH` | `120` | Limite de caracteres da busca por loja ou item |
 | `FISCAL_NOTE_LIST_SORTS` / `DEFAULT_SORT` | 6 opções / `'issuedAt:desc'` | Allowlist de ordenação e rótulos (`FISCAL_NOTE_LIST_SORT_OPTIONS`) |
 | `FISCAL_NOTE_UF_OPTIONS` | 27 UFs oficiais do IBGE em ordem alfabética | Opções de UF emissora no drawer de filtros e chips |
-| `FISCAL_NOTE_DETAIL_STALE_TIME_MS` | `300_000` (`5 min`) | Retenção em cache da nota persistida (imutável na V1) |
+| `FISCAL_NOTE_DETAIL_STALE_TIME_MS` | `300_000` (`5 min`) | Retenção em cache da nota persistida (imutável) |
+| `FISCAL_NOTE_PAYMENT_METHOD_LABELS` | códigos de meio de pagamento (`'01'` a `'99'`) → rótulo | Usado por `getPaymentMethodLabel`; código desconhecido exibe o texto recebido |
 | `FISCAL_NOTE_PREVIEW_ITEMS_LIMIT` | `3` | Quantidade de itens exibidos na prévia de `FiscalNoteSummaryCard` |
-| `FISCAL_NOTE_ALLOWED_IMAGE_TYPES` | `['image/png', 'image/jpeg', 'image/webp']` | Tipos MIME aceitos para leitura de QR Code por foto |
+| `FISCAL_NOTE_ALLOWED_IMAGE_TYPES` | `['image/png', 'image/jpeg', 'image/webp']` | Declarada, mas sem uso: `FiscalNoteImageUploadPane` aceita qualquer `image/*` |
 | `FISCAL_NOTE_MAX_IMAGE_SIZE_BYTES` | `10 * 1024 * 1024` (`10 MB`) | Limite máximo de arquivo de imagem no upload de QR Code |
 | `FISCAL_NOTE_MODEL_CODE` / `ACCESS_KEY_LENGTH` | `'65'` / `44` | Regras estruturais da chave de NFC-e (sem bloqueio client-side de UF) |
 | `FISCAL_NOTE_INPUT_MAX_LENGTH` / `DESCRIPTION_MAX_LENGTH` | `1024` / `500` | Limites de entrada de QR/chave e descrição da despesa importada |
 | `FISCAL_NOTE_QR_SCANNER_THROTTLE_MS` | `250` | Intervalo mínimo (ms) entre detecções no loop `requestAnimationFrame` |
+
+O `staleTime` da listagem (`30 s`) é a constante local `FISCAL_NOTE_LIST_STALE_TIME_MS` em `api/queries.ts`, não exportada.
 
 ## Schemas de Validação Local (`src/features/fiscal-notes/schemas/`)
 
@@ -92,7 +96,7 @@ Referência de contrato backend: `../api/docs/fiscal-notes/reference/http-and-er
 - `'fiscal-notes.preview'`
 - `'fiscal-notes.import'`
 - `'fiscal-notes.link'`
-- `'fiscal-notes.list'` (`loadFailure('as notas fiscais')`, com override contextual para `400 FISCAL_NOTE_INVALID_INPUT`: *"Filtros inválidos"* / `recovery: 'correct-fields'`)
+- `'fiscal-notes.list'` (`loadFailure('as notas fiscais')`, com override contextual para `400 FISCAL_NOTE_INVALID_INPUT`: *"Filtros inválidos"* / `recovery: 'correct-fields'`; `VALIDATION_ERROR` sem campos usa a cópia de leitura do contexto)
 - `'fiscal-notes.get'`
 - `'fiscal-notes.unlink'`
 
@@ -111,11 +115,13 @@ Referência de contrato backend: `../api/docs/fiscal-notes/reference/http-and-er
 | `FISCAL_NOTE_UNSUPPORTED_UF` | `422` | `ApiErrorAlert` (*"Estado ainda não suportado"* — copy multi-UF neutra; alimenta `fiscal_notes.unsupported_uf.total{uf}` no backend) | `'none'` |
 | `FISCAL_NOTE_HOMOLOGATION_NOT_ALLOWED` | `422` | `ApiErrorAlert` (*"Nota de teste não permitida"*) | `'none'` |
 | `FISCAL_NOTE_CANCELLED_OR_DENIED` | `422` | `ApiErrorAlert` (*"Nota fiscal cancelada ou denegada"*) | `'none'` |
-| `FISCAL_NOTE_RATE_LIMIT_EXCEEDED` | `429` | `ApiErrorAlert` + `useRetryCountdown` usando `retryAfterSeconds` | `'retry'` |
+| `FISCAL_NOTE_RATE_LIMIT_EXCEEDED` | `429` | `ApiErrorAlert` (*"Muitas consultas em sequência"*; com `retryAfterSeconds`: *"Aguarde Xs para consultar outra nota fiscal."*) + `useRetryCountdown` | `'retry'` |
 | `FISCAL_NOTE_PARSE_FAILED` | `502` | `ApiErrorAlert` (*"Não conseguimos ler o retorno da SEFAZ"*) | `'retry'` |
 | `FISCAL_NOTE_RESPONSE_TOO_LARGE` | `502` | `ApiErrorAlert` (*"Resposta da SEFAZ excedeu o limite suportado"*) | `'retry'` |
 | `SEFAZ_TEMPORARILY_UNAVAILABLE` | `503` | `ApiErrorAlert` (*"SEFAZ temporariamente indisponível"*); quando `retryAfterSeconds !== null`, usa `useRetryCountdown` (*"Aguarde Xs e tente novamente."*), e quando `retryAfterSeconds === null` (ex.: misconfiguração de relay), exibe *"Não foi possível consultar a SEFAZ agora. Tente novamente em instantes."* | `'retry'` |
 | `SEFAZ_TIMEOUT` | `504` | `ApiErrorAlert` (*"A SEFAZ demorou para responder"*) | `'retry'` |
+
+Na importação e no vínculo também podem aparecer códigos compartilhados com `transactions` e `shared`, resolvidos pela cópia global de `resolveApiError`: `VALIDATION_ERROR` (campos do formulário via `applyApiFieldErrors`), `INVALID_TRANSACTION`, `TRANSACTION_CATEGORY_INCOMPATIBLE`, `TRANSACTION_ACCOUNT_UNAVAILABLE`, `TRANSACTION_CATEGORY_UNAVAILABLE`, `TRANSACTION_NOT_FOUND` e `TOO_MANY_REQUESTS` (throttle HTTP da rota; no preview, `getFiscalNoteRetryAfterSeconds` também o trata como cooldown quando há `retryAfterSeconds`).
 
 ## Escopo e Limites Conhecidos
 

@@ -34,8 +34,8 @@ Todos os campos são opcionais, mas pelo menos um precisa ser enviado (enviar `{
 | Campo | Tipo | Observação |
 | --- | --- | --- |
 | `parentId` | `string \| null` | Omitido mantém o pai atual; `null` promove subcategoria para raiz; UUID move subcategoria para outra raiz ou rebaixa raiz sem filhas. |
-| `displayName` | `string` | Recalcula o `name` canônico. |
-| `description` | `string \| null` | Pode limpar descrição com `null`. |
+| `displayName` | `string` | De 1 a 255 caracteres. Recalcula o `name` canônico; sem nenhuma letra retorna `400 INVALID_CATEGORY`. Não aceita `null`. |
+| `description` | `string \| null` | Até 1000 caracteres. Pode limpar descrição com `null`. |
 | `colorToken` | `string \| null` | Pode limpar cor com `null`; valores válidos vêm de `GET /categories/metadata`. |
 | `iconKey` | `string \| null` | Pode limpar ícone com `null`; valores válidos vêm de `GET /categories/metadata`. |
 | `includeInReports` | `boolean` | Não aceita `null`. |
@@ -54,6 +54,7 @@ Todos os campos são opcionais, mas pelo menos um precisa ser enviado (enviar `{
   - novo pai com `type` diferente retorna `409 CATEGORY_PARENT_TYPE_MISMATCH`;
   - novo pai que já seja subcategoria retorna `409 CATEGORY_HIERARCHY_DEPTH_EXCEEDED`;
   - tentar rebaixar uma categoria raiz que possua qualquer subcategoria (ativa ou arquivada) retorna `409 CATEGORY_HIERARCHY_DEPTH_EXCEEDED`;
+  - mover ou rebaixar uma categoria que tenha orçamento sob um novo pai que também tenha orçamento no mesmo mês, de forma que a soma das subcategorias passe do limite do pai, retorna `409 CATEGORY_MOVE_BUDGET_LIMIT_EXCEEDED` (`details: { conflicts }`, veja [Categories Integration](./README.md#códigos-de-erro-do-ciclo-de-vida-com-orçamentos));
 - se `displayName` ou `parentId` resultar em `name` duplicado no escopo ativo `(userId, type, parentId, name)`, retorna `409 CATEGORY_NAME_ALREADY_EXISTS`.
 
 ## Resposta
@@ -96,4 +97,5 @@ Retorna `CategoryResponseDto` (`object: "category.item"`, formato plano com `par
 | `409` | `CATEGORY_PARENT_ARCHIVED` — nova categoria pai arquivada. |
 | `409` | `CATEGORY_PARENT_TYPE_MISMATCH` — tipo da categoria difere do tipo da nova pai. |
 | `409` | `CATEGORY_HIERARCHY_DEPTH_EXCEEDED` — novo pai é subcategoria ou raiz origem possui subcategorias. |
+| `409` | `CATEGORY_MOVE_BUDGET_LIMIT_EXCEEDED` — a mudança de `parentId` excederia o limite de orçamento do novo pai em algum mês. |
 | `409` | `CATEGORY_NAME_ALREADY_EXISTS` — nome canônico duplicado no escopo alvo. |

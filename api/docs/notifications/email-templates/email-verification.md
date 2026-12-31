@@ -32,7 +32,9 @@ O valor do mapping pertence ao ambiente e não faz parte deste contrato.
 ## Finalidade
 
 Enviar o link de uso único que confirma o endereço de e-mail de uma conta por
-credenciais.
+credenciais. O challenge e a intenção são criados pelo módulo de auth, na mesma
+transação (handler de `user.created` ou caso de uso de reenvio); notifications
+só persiste a intenção e enfileira o envio.
 
 ## Idempotência
 
@@ -52,9 +54,9 @@ para auditoria e compatibilidade.
 | Parâmetro            | Tipo               | Origem                        | Sensível |
 | -------------------- | ------------------ | ----------------------------- | -------- |
 | `first_name`         | nome válido (2–50) | usuário; fallback seguro      | não      |
-| `verification_url`   | URL absoluta       | frontend + token de uso único | sim      |
-| `expires_in_minutes` | inteiro positivo   | TTL do challenge              | não      |
-| `support_url`        | URL absoluta       | configuração de suporte       | não      |
+| `verification_url`   | URL absoluta       | `FRONTEND_URL` + `NOTIFICATIONS_EMAIL_VERIFICATION_PATH` + `?token=` de uso único | sim      |
+| `expires_in_minutes` | inteiro positivo   | `EMAIL_VERIFICATION_TOKEN_TTL_MINUTES` (padrão `15`) | não      |
+| `support_url`        | URL absoluta       | `SUPPORT_URL`                 | não      |
 
 ## Segurança
 

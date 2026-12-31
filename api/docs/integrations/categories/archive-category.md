@@ -19,6 +19,8 @@ PATCH /categories/:id/archive
 - categoria arquivada não aparece na listagem padrão;
 - categoria arquivada pode aparecer com `includeArchived=true`;
 - categoria com transações pode ser arquivada;
+- categoria com orçamentos pode ser arquivada: os orçamentos dela deixam de aceitar criação e edição (`409 BUDGET_CATEGORY_ARCHIVED`), mas continuam visíveis e podem ser excluídos;
+- arquivar uma categoria já arquivada retorna `204` sem alterar nada;
 - categoria sistêmica ou técnica não pode ser arquivada (`409 CATEGORY_NOT_MANAGEABLE`);
 - **hierarquia (sem cascata):** categoria raiz que possua ao menos uma subcategoria ativa (`isArchived=false`) **não** pode ser arquivada (`409 CATEGORY_HAS_ACTIVE_SUBCATEGORIES`). Quando todas as subcategorias já estiverem arquivadas (ou não houver filhas), o arquivamento da raiz é permitido.
 

@@ -2,12 +2,11 @@
 area: platform
 type: index
 status: current
-last_reviewed: 2026-12-23
+last_reviewed: 2026-12-31
 related:
   - ./continuous-integration.md
   - ./continuous-delivery.md
   - ./dependency-updates.md
-  - ./github-actions-backend-ci.example.yml
   - ../../api/docs/deploy.md
 ---
 
@@ -20,7 +19,6 @@ Este contexto documenta os pipelines de automação do GitHub Actions, estratég
 - [Continuous Integration](./continuous-integration.md) — Workflow da CI (backend, relay e frontend), detecção de mudanças por categoria (`api`, `relay`, `web`), check agregado `CI`, check `PR title`, suítes de teste executadas, governança de gates e matriz de jobs.
 - [Continuous Delivery](./continuous-delivery.md) — Pipeline de CD: publica somente o que mudou (relay, API e worker, frontend), nessa ordem, com imagem imutável no GHCR e frontend na Cloudflare Pages.
 - [Dependency Updates](./dependency-updates.md) — Política de atualização de dependências via Dependabot (`api/`, `sefaz-relay/`, `web/`, Actions e Docker) e mitigação de vulnerabilidades.
-- [Exemplo de Workflow CI](./github-actions-backend-ci.example.yml) — Arquivo de exemplo do GitHub Actions comentado para referência.
 
 ## Responsabilidade da Pasta
 

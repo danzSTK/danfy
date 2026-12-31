@@ -1,3 +1,11 @@
+---
+area: tests
+type: reference
+status: current
+related:
+  - ./README.md
+---
+
 # `password-change-flow.integration-spec.ts`
 
 ## Classificação e objetivo
@@ -18,7 +26,7 @@
 - o hash persistido reconhece somente a senha nova;
 - `credential_version` passa de 1 para 2;
 - um fato `PASSWORD_CHANGED` é persistido;
-- os três eventos esperados são gravados na outbox sem senha ou hash;
+- os três eventos esperados (`PasswordChangedEvent`, `PasswordChangeStateRefreshRequestedEvent` e `UserSessionsRevokeAllRequestedEvent`) são gravados na outbox, com `aggregate_id` do usuário e chave de deduplicação, sem senha ou hash;
 - a projeção Redis é reconstruída e a barreira pendente é removida;
 - a consulta real lê a projeção reconstruída e informa indisponibilidade durante
   o cooldown;
@@ -47,7 +55,7 @@ chamar o comportamento `validate` das strategies.
 
 | Dependência | Versão | Provisionamento | Obrigatória |
 | ----------- | ------ | --------------- | ----------- |
-| Node.js | 22 | ambiente local/runner | sim |
+| Node.js | 24 | ambiente local/runner | sim |
 | Docker | compatível com Testcontainers | host/runner | sim |
 | PostgreSQL | `16-alpine` | Testcontainers | sim |
 | Redis | `7-alpine` | Testcontainers | sim |
@@ -65,9 +73,6 @@ startup preserve o handle necessário para remover o primeiro.
 Cada cenário cria usuário, provider, e-mail, JTI e senhas sintéticos próprios. O
 Redis é limpo antes de cada cenário. O teardown fecha Redis e DataSource e remove
 os dois containers, tolerando inicialização parcial.
-
-A ampliação da consulta de status reutiliza os mesmos PostgreSQL e Redis; não
-adiciona imagem, porta, credencial, serviço ou mudança na pipeline.
 
 O teste não usa `setTimeout`, dados de produção ou ordem entre cenários. As
 asserções de credencial observam somente IDs/booleanos, e a inspeção da outbox
@@ -88,17 +93,6 @@ Job de CI: `Integration tests`.
 
 Uma falha `Could not find a working container runtime strategy` indica Docker
 indisponível para o processo, não falha da regra de negócio.
-
-## Evidência inicial
-
-Em 13 de agosto de 2026:
-
-- execução direcionada: 2 cenários aprovados em 8,773s de Jest;
-- execução agregada final: 9 suítes e 36 testes aprovados;
-- tempo agregado final do Jest: 72,541s;
-- timeout do job de CI: 20 minutos.
-
-Esses valores são baseline diagnóstico, não SLA. A pipeline não precisou mudar.
 
 ## Quando atualizar
 

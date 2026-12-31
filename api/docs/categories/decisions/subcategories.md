@@ -79,7 +79,7 @@ As regras e escolhas consolidadas são:
 ## Motivos
 
 1. **Modelo único com `parent_id` vs. tabela separada de subcategorias:**
-   - Uma tabela separada duplicaria FKs (`category_id` e `subcategory_id`) em `transactions` e em futuras evoluções (orçamentos, itens de NFC-e e recorrências), criando risco de estados inconsistentes.
+   - Uma tabela separada duplicaria FKs (`category_id` e `subcategory_id`) em `transactions`, em `budgets` e em qualquer outra tabela que referencie categoria, criando risco de estados inconsistentes.
    - Com `parent_id` na própria `categories`, promover ou rebaixar categorias preserva `id` e histórico sem migrar transações, mantendo queries simples sem CTE recursiva graças ao limite de 2 níveis.
 
 2. **`ON DELETE NO ACTION` vs. `ON DELETE RESTRICT` na FK auto-referenciada:**

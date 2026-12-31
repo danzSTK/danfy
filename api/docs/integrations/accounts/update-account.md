@@ -41,14 +41,15 @@ Envie pelo menos um campo editável.
 
 ## Regras
 
-- Accounts arquivadas não aceitam update comum.
-- Body vazio é conflito de regra.
+- Accounts arquivadas não aceitam update comum (`409 ACCOUNT_ARCHIVED`).
+- Body vazio é conflito de regra (`409 ACCOUNT_UPDATE_EMPTY`), verificado antes de consultar a account.
 - `userId` vem da sessão, nunca do body.
 - Não envie campos legados `color` ou `icon` no nível da account: eles foram removidos na `v0.3.0` e são rejeitados com `400 VALIDATION_ERROR`.
 - `template.type=institutional` exige `templateId`; o backend confirma que a referência persistida é institucional e ativa.
 - `template.type=custom` aceita `colorToken`/`iconKey` opcionais. Se o template atual já for customizado, campos omitidos são preservados; ao sair de um institucional, campos omitidos começam como `null`.
 - O backend decide e protege o `template_type` persistido; o discriminador do request não permite promover template customizado a institucional.
-- Para `CASH`, o frontend deve expor edição de `name`, template visual e `includeInTotal`.
+- Se o template atual da account for `CUSTOM` do usuário e o `name` mudar, o nome do template também é atualizado.
+- Para `CASH`, o frontend deve expor edição de `name`, template visual e `includeInTotal`. O backend não bloqueia a troca de `type` da `CASH`.
 
 ## Resposta
 
@@ -84,7 +85,7 @@ Envie pelo menos um campo editável.
 | Status | Quando                                                   |
 | -----: | -------------------------------------------------------- |
 |  `200` | Account atualizada                                       |
-|  `400` | Body inválido (incluindo campos legados `color`/`icon`) ou `:id` que não é UUID (`BAD_REQUEST`) |
+|  `400` | Body inválido (incluindo campos legados `color`/`icon`), `INVALID_ACCOUNT_NAME` ou `:id` que não é UUID (`BAD_REQUEST`) |
 |  `401` | Sessão ausente ou inválida                               |
-|  `404` | Account ou template selecionável não encontrado          |
-|  `409` | Account arquivada ou patch vazio                         |
+|  `404` | `ACCOUNT_NOT_FOUND` ou `ACCOUNT_TEMPLATE_NOT_FOUND` (template institucional inexistente, inativo ou não institucional) |
+|  `409` | `ACCOUNT_ARCHIVED` ou `ACCOUNT_UPDATE_EMPTY`             |

@@ -24,6 +24,7 @@ Tabelas internas criadas pelo TypeORM, como a tabela de controle de migrations, 
 | `auth_providers`  | Formas de autenticação vinculadas a um usuário, como `EMAIL` e `GOOGLE`.            |
 | `email_verification_challenges` | Desafios de confirmação de e-mail por token com expiração e consumo. |
 | `password_change_events` | Eventos de segurança usados para auditoria e limites da alteração de senha. |
+| `account_templates` | Identidade visual reutilizável das contas: templates institucionais globais e templates customizados por usuário. |
 | `accounts`        | Contas financeiras do usuário, como `CASH`, `BANK`, `CREDIT_CARD` e `INVESTMENT`.   |
 | `categories`      | Categorias financeiras e técnicas do usuário, incluindo receita, despesa, transferência, ajuste e investimento. |
 | `budgets`         | Orçamentos mensais (`YYYY-MM`) de despesas definidos por categoria raiz ou subcategoria. |
@@ -46,8 +47,8 @@ Tabelas internas criadas pelo TypeORM, como a tabela de controle de migrations, 
 - Colunas `date` representam data civil (`DateOnly`) e não devem depender de timezone.
 - Colunas `timestamptz` representam instantes (`Instant`) e devem ser trafegadas em UTC.
 - Dados de domínio multi-tenant são ligados a `user_id`. Tabelas operacionais de integração podem usar identificadores de evento, aggregate ou chaves de idempotência, desde que não sejam expostas como recursos de usuário sem ownership explícito.
-- Soft delete de transactions usa `deleted_at`.
-- Arquivamento de cadastros usa `is_archived`/`archived_at` em `accounts` e `categories`.
+- Soft delete de `transactions` e `fiscal_notes` usa `deleted_at`. Em `assets`, `deleted_at` registra a remoção física do objeto no storage.
+- Arquivamento de cadastros usa `is_archived` em `accounts` e `is_archived`/`archived_at` em `categories`. `account_templates` usa `is_active` para impedir novas seleções.
 
 ## `users`
 
@@ -96,6 +97,7 @@ Representa a identidade principal do usuário. É a raiz que conecta autenticaç
 | `auth_providers.user_id -> users.id` | `ON DELETE CASCADE` | Remove providers quando o usuário é removido. |
 | `email_verification_challenges.user_id -> users.id` | `ON DELETE CASCADE` | Remove challenges quando o usuário é removido. |
 | `password_change_events.user_id -> users.id` | `ON DELETE CASCADE` | Remove eventos de alteração de senha quando o usuário é removido. |
+| `account_templates.owner_user_id -> users.id` | `ON DELETE CASCADE` | Remove templates customizados quando o usuário é removido. |
 | `accounts.user_id -> users.id` | `ON DELETE CASCADE` | Remove contas quando o usuário é removido. |
 | `categories.user_id -> users.id` | `ON DELETE CASCADE` | Remove categorias quando o usuário é removido. |
 | `budgets.user_id -> users.id` | `ON DELETE CASCADE` | Remove orçamentos quando o usuário é removido. |
@@ -162,7 +164,7 @@ Representa desafios de confirmação de e-mail. O token em claro nunca é persis
 | `id` | `uuid` | `default gen_random_uuid()` | Identificador interno do challenge. |
 | `user_id` | `uuid` | `not null` | Usuário dono do challenge. |
 | `email` | `varchar(255)` | `not null` | E-mail que receberá o link de verificação, validado pelas mesmas regras do e-mail principal do usuário. |
-| `purpose` | `varchar(50)` | `not null` | Finalidade do challenge. Inicialmente `EMAIL_VERIFICATION`. |
+| `purpose` | `varchar(50)` | `not null` | Finalidade do challenge. O único valor permitido é `EMAIL_VERIFICATION`. |
 | `origin` | `varchar(30)` | `not null` | Origem persistida: `AUTOMATIC`, `MANUAL_RESEND` ou `LEGACY_UNKNOWN`; o default temporário foi removido na `v0.3.0` (`DB-COMPAT-001` `RETIRED`). |
 | `token_hash` | `varchar(64)` | `not null` | SHA-256 hexadecimal do token. |
 | `expires_at` | `timestamptz` | `not null` | Instante em que o token deixa de ser válido. |
@@ -188,7 +190,7 @@ Representa desafios de confirmação de e-mail. O token em claro nunca é persis
 | `idx_email_verification_challenges_token` | `(purpose, token_hash)` | Lookup de confirmação por token. |
 | `idx_email_verification_challenges_email_purpose_created_at` | `(email, purpose, created_at DESC)` | Diagnóstico histórico por destinatário e finalidade; cooldown e limite pertencem ao Redis. |
 | `idx_email_verification_challenges_user_purpose_created_at` | `(user_id, purpose, created_at DESC)` | Diagnóstico e consultas por usuário. |
-| `idx_email_verification_challenges_unconsumed_expiration` | `(purpose, expires_at) WHERE consumed_at IS NULL` | Suporte a limpeza/reconciliação futura de challenges abertos. |
+| `idx_email_verification_challenges_unconsumed_expiration` | `(purpose, expires_at) WHERE consumed_at IS NULL` | Índice parcial dos challenges ainda não consumidos, por finalidade e expiração. Nenhuma consulta da aplicação o utiliza. |
 | `UQ_email_verification_challenges_automatic_user_purpose` | `(user_id, purpose) WHERE origin = 'AUTOMATIC'`, unique | Garante um único challenge automático inicial por usuário e finalidade. |
 
 ### Observações
@@ -263,7 +265,7 @@ Representa a identidade visual reutilizável de uma account. Templates instituci
 | `catalog_key` | `varchar(80)` | `nullable` | Chave estável do catálogo institucional. |
 | `name` | `varchar(255)` | `not null` | Nome de exibição. |
 | `color_token` | `varchar(30)` | `nullable` | Token interpretado pelo frontend; obrigatório para institucional. |
-| `icon_key` | `varchar(50)` | `nullable` | Ícone interno de template customizado. |
+| `icon_key` | `varchar(50)` | `nullable` | Ícone interno de template customizado; nulo para institucional. |
 | `logo_storage_key` | `varchar(1024)` | `nullable` | Key relativa do SVG institucional no Object Storage. |
 | `bank_code` | `smallint` | `nullable` | Código bancário curado da BrasilAPI. |
 | `ispb` | `varchar(8)` | `nullable` | ISPB curado da BrasilAPI. |
@@ -279,7 +281,7 @@ Representa a identidade visual reutilizável de uma account. Templates instituci
 | `FK_account_templates_owner_user` | foreign key | `owner_user_id -> users.id ON DELETE CASCADE` | Remove templates privados junto ao owner. |
 | `CHK_account_templates_type` | check | tipo em `INSTITUTIONAL`, `CUSTOM` | Protege o discriminador. |
 | `CHK_account_templates_owner` | check | institucional sem owner; custom com owner | Protege ownership e escopo global. |
-| `CHK_account_templates_institutional_metadata` | check | institucional exige catálogo, cor, logo, código e ISPB; custom não aceita metadados bancários/logo | Impede estados híbridos. |
+| `CHK_account_templates_institutional_metadata` | check | institucional exige catálogo, cor, logo, código e ISPB e não tem `icon_key`; custom não aceita catálogo, logo, código nem ISPB | Impede estados híbridos. |
 | `CHK_account_templates_storage_key` | check | key nula ou não vazia e sem `/` inicial | Mantém key relativa. |
 | `CHK_account_templates_ispb` | check | nulo ou oito dígitos | Protege formato do ISPB. |
 | `CHK_account_templates_bank_code` | check | nulo ou `1..999` | Protege faixa do código. |
@@ -365,6 +367,7 @@ Mesmo categorias técnicas pertencem a um usuário. Isso mantém isolamento mult
 | `type` | `varchar(20)` | `not null` | Tipo financeiro: `INCOME`, `EXPENSE`, `TRANSFER`, `ADJUSTMENT` ou `INVESTMENT`. |
 | `color_token` | `varchar(30)` | `nullable` | Token visual oficial de cor validado pela aplicação. Não salva hexadecimal livre. |
 | `icon_key` | `varchar(50)` | `nullable` | Token visual oficial de ícone validado pela aplicação. Não salva SVG nem nome de componente do frontend. |
+| `icon` | `varchar(100)` | `nullable` | Coluna legada da migration inicial, sem uso: a entidade `CategoryOrmEntity` não a mapeia e nenhuma migration a removeu. O ícone da categoria é `icon_key`. |
 | `is_system` | `boolean` | `not null default false` | Indica categoria estrutural do sistema, como categorias técnicas `TRANSFER` e `ADJUSTMENT`. |
 | `include_in_reports` | `boolean` | `not null default true` | Define se a categoria gerenciável entra em relatórios agregados. Não altera a semântica técnica de `TRANSFER`/`ADJUSTMENT`. |
 | `is_archived` | `boolean` | `not null default false` | Indica se a categoria foi arquivada e não deve aparecer nem ser usada por padrão. |
@@ -511,14 +514,14 @@ Transactions pendentes não afetam saldo atual. Apenas transactions `EFFECTIVE` 
 | `FK_transactions_account` | foreign key | `account_id -> accounts.id ON DELETE RESTRICT` | Garante que a account principal exista e impede apagar account com histórico financeiro. |
 | `FK_transactions_destination_account` | foreign key | `destination_account_id -> accounts.id ON DELETE RESTRICT` | Garante que a account destino exista em transferências e impede apagar account com histórico de destino. |
 | `FK_transactions_category` | foreign key | `category_id -> categories.id ON DELETE NO ACTION` | Impede remover categoria referenciada por transações. |
-| `CHK_transactions_type` | check | `type IN ('INCOME', 'EXPENSE', 'TRANSFER', 'ADJUSTMENT')` | Impede tipos fora do contrato da V0. |
-| `CHK_transactions_status` | check | `status IN ('PENDING', 'EFFECTIVE')` | Impede estados persistidos fora do contrato da V0. |
+| `CHK_transactions_type` | check | `type IN ('INCOME', 'EXPENSE', 'TRANSFER', 'ADJUSTMENT')` | Impede tipos fora do contrato do domínio. |
+| `CHK_transactions_status` | check | `status IN ('PENDING', 'EFFECTIVE')` | Impede estados persistidos fora do contrato do domínio. |
 | `CHK_transactions_amount_cents` | check | `amount_cents > 0` | Impede valores zero ou negativos e mantém amount como valor absoluto. |
 | `CHK_transactions_effective_at_status` | check | `PENDING` exige `effective_at IS NULL`; `EFFECTIVE` exige `effective_at IS NOT NULL` | Mantém coerência entre planejamento e realidade financeira. |
 | `CHK_transactions_transfer_destination` | check | `TRANSFER` exige `destination_account_id` preenchida e diferente de `account_id`; outros tipos exigem `destination_account_id IS NULL` | Garante transferência composta em uma linha sem destino inválido. |
 | `CHK_transactions_direction` | check | `ADJUSTMENT` exige `direction IS NOT NULL AND direction IN ('INCREASE', 'DECREASE')`; outros tipos exigem `direction IS NULL` | Mantém direção exclusiva para ajuste de saldo e impede `NULL` aceito por lógica ternária do PostgreSQL. |
 | `CHK_transactions_adjustment_description` | check | `type <> 'ADJUSTMENT' OR (description IS NOT NULL AND length(btrim(description)) > 0)` | Garante motivo/observação em ajustes técnicos e impede `NULL` aceito por lógica ternária do PostgreSQL. |
-| `CHK_transactions_transfer_not_deleted` | check | `type <> 'TRANSFER' OR deleted_at IS NULL` | Impede soft delete de transferências na V0; correções devem ser feitas por transferência inversa. |
+| `CHK_transactions_transfer_not_deleted` | check | `type <> 'TRANSFER' OR deleted_at IS NULL` | Impede soft delete de transferências; correções devem ser feitas por transferência inversa. |
 
 ### Índices
 
@@ -753,21 +756,21 @@ Mais detalhes de domínio estão em [Assets](../assets/README.md).
 
 Representa uma intenção idempotente de envio de e-mail transacional. A tabela guarda o estado atual da mensagem, a referência lógica versionada, os parâmetros validados e o diagnóstico da última falha, mas não funciona como log detalhado de tentativas.
 
-Os fluxos atuais usam a tabela para boas-vindas e verificação de e-mail. A execução assíncrona fica na fila BullMQ `notifications.email`, e o `jobId` é derivado de `email_messages.id`, mas não é persistido.
+Os fluxos atuais usam a tabela para boas-vindas, verificação de e-mail e avisos de segurança da alteração de senha (senha alterada e bloqueio por falhas). A execução assíncrona fica na fila BullMQ `notifications.email`, e o `jobId` é derivado de `email_messages.id`, mas não é persistido.
 
 ### Colunas
 
 | Coluna | Tipo | Nulo/default | Responsabilidade |
 | --- | --- | --- | --- |
 | `id` | `uuid` | `default gen_random_uuid()` | Identificador interno da intenção de e-mail. Também é usado para derivar o job id da fila. |
-| `type` | `varchar(50)` | `not null` | Tipo lógico do e-mail: `WELCOME` ou `EMAIL_VERIFICATION`. |
+| `type` | `varchar(50)` | `not null` | Tipo lógico do e-mail: `WELCOME`, `EMAIL_VERIFICATION`, `PASSWORD_CHANGED` ou `PASSWORD_CHANGE_BLOCKED`. Não há `CHECK` no banco; a aplicação controla os valores. |
 | `recipient_email` | `varchar(320)` | `not null` | Endereço de destino usado pelo provider de e-mail. |
 | `recipient_name` | `varchar(120)` | `nullable` | Nome exibível do destinatário quando disponível. |
 | `provider` | `varchar(50)` | `nullable` | Provider que efetivamente aceitou o envio; permanece nulo enquanto existe apenas a intenção. |
-| `template_key` | `varchar(100)` | `not null` | Chave interna documentada do template, como `welcome-email`. |
+| `template_key` | `varchar(100)` | `not null` | Chave interna documentada do template: `welcome-email`, `email-verification`, `password-changed` ou `password-change-blocked`. |
 | `template_version` | `integer` | `not null` | Versão positiva e imutável do contrato aplicado à intenção. |
 | `template_params` | `jsonb` | `not null default '{}'::jsonb` | Parâmetros enviados ao template. Deve ser objeto JSON. Parâmetros sensíveis do template (`email-verification:v1` → `verification_url`) são sempre persistidos como string-envelope `enc:v1:<keyId>:<iv>:<tag>:<ciphertext>` (AES-256-GCM, base64url) — enquanto o shim `DB-COMPAT-005` mantém apenas leitura dual para linhas legadas em claro — e são removidos da chave ao entrar em estado terminal. |
-| `idempotency_key` | `varchar(255)` | `not null` | Chave de negócio que impede duplicidade lógica. Para welcome: `email:welcome:user:<userId>`. |
+| `idempotency_key` | `varchar(255)` | `not null` | Chave de negócio que impede duplicidade lógica: `email:welcome:user:<userId>` (boas-vindas), `email:verification:challenge:<challengeId>` (verificação) e `email:password-change:event:<eventId>` (avisos da alteração de senha, com o id do evento de origem). |
 | `status` | `varchar(30)` | `not null default 'PENDING'` | Estado operacional: `PENDING`, `PROCESSING`, `SENT`, `FAILED_RETRYABLE`, `FAILED_PERMANENT` ou `CANCELED`. |
 | `provider_message_id` | `varchar(255)` | `nullable` | Identificador retornado pelo provider quando o envio é aceito. |
 | `attempts_count` | `integer` | `not null default 0` | Quantidade de tentativas registradas pela aplicação. |
@@ -804,7 +807,7 @@ Os fluxos atuais usam a tabela para boas-vindas e verificação de e-mail. A exe
 
 | Relacionamento | Regra | Utilidade |
 | --- | --- | --- |
-| Nenhum FK no v1 | A intenção usa `idempotency_key` e dados necessários ao envio. | Evita acoplar o histórico operacional de envio ao ciclo de vida físico do usuário. |
+| Nenhuma FK | A intenção usa `idempotency_key` e dados necessários ao envio. | Evita acoplar o histórico operacional de envio ao ciclo de vida físico do usuário. |
 
 ### Triggers
 
@@ -816,10 +819,10 @@ Os fluxos atuais usam a tabela para boas-vindas e verificação de e-mail. A exe
 
 - `idempotency_key` pode usar `:` porque é uma chave de aplicação/banco, não um `jobId` BullMQ.
 - A tabela não possui `job_id` nem `bullmq_job_id`; o job id é reconstruído como `email-message-<emailMessage.id>`.
-- A tabela não substitui `email_delivery_attempts`. Um log detalhado de tentativas deve ser criado em spec futura, se necessário.
+- A tabela não guarda o histórico de cada tentativa de envio: registra apenas o contador (`attempts_count`) e o último erro.
 - Esta tabela contém e-mail de destinatário e parâmetros de template. Não exponha esses dados em endpoint de usuário sem uma spec que modele ownership, autorização e retenção.
 - IDs externos de template são resolvidos pelo adapter e não são persistidos.
-- Intenções de verificação usam `deliver_before = challenge.expires_at - 5 minutos`; o worker cancela a mensagem antes do provider quando o prazo é atingido.
+- Intenções de verificação usam `deliver_before = challenge.expires_at - 5 minutos`; o worker cancela a mensagem antes do provider quando o prazo é atingido. Boas-vindas e avisos da alteração de senha gravam `deliver_before` nulo.
 - `email-verification:v1` guarda `verification_url` (link com o token de uso único) em `template_params`. O valor é sempre gravado como envelope `enc:v1:<keyId>:<iv>:<tag>:<ciphertext>`; o AAD é `<template_key>:<template_version>:<nome do parâmetro>`, de modo que o envelope não é reaproveitável em outro campo ou template. Valores legados em claro só existem em mensagens criadas antes da cifragem sempre ativa (ou por uma API anterior durante a sobreposição de deploy) e são aceitos pelo worker (dual-read, `DB-COMPAT-005`). A coluna e o schema permanecem `jsonb`; muda apenas o formato do valor dentro do objeto.
 - Ao entrar em `SENT`, `FAILED_PERMANENT` ou `CANCELED`, a aplicação remove os parâmetros sensíveis de `template_params` na mesma escrita da transição. A migration de dados `1789500000000-ScrubTerminalEmailMessageVerificationUrl` (R1) removeu `verification_url` das linhas terminais existentes (`UPDATE ... SET template_params = template_params - 'verification_url' WHERE status IN ('SENT','FAILED_PERMANENT','CANCELED') AND template_params ? 'verification_url'`); não altera schema, tem `down` no-op (dado descartado por segurança), atualiza `updated_at` das linhas tocadas via `trg_email_messages_updated_at` e não toca mensagens não terminais.
 - Falha ao decifrar (chave ausente, `keyId` desconhecido, envelope adulterado) encerra a mensagem em `FAILED_PERMANENT` com `last_error_code = 'EMAIL_TEMPLATE_PARAMS_DECRYPTION_FAILED'`; `last_error_message` nunca contém o valor nem o envelope.
@@ -966,13 +969,14 @@ Utilidade:
 
 ## Pontos de Atenção
 
-- `users.user_name` tem nome de unique diferente entre entidade (`UQ_user_name`) e migration histórica (`UQ_074a1f262efaca6aba16f7ed920`). Isso não muda a regra, mas pode aparecer em futuras gerações de migration.
+- `users.user_name` tem nome de unique diferente entre entidade (`UQ_user_name`) e migration histórica (`UQ_074a1f262efaca6aba16f7ed920`). Isso não muda a regra, mas pode aparecer em gerações de migration.
+- `categories.icon` é uma coluna legada que sobrou da migration inicial: a entidade não a mapeia e nenhuma migration a removeu. A comparação entre entidades e banco (`typeorm schema:log`) lista `DROP COLUMN "icon"`; a remoção deve seguir `expand -> migrate -> contract`.
 - `auth_providers.provider` não tem `CHECK` no banco; a aplicação controla os valores.
 - `auth_providers.password_hash` não tem `CHECK` condicional por provider; a aplicação controla se `EMAIL` exige senha e OAuth não permite senha.
 - `transactions` usa `amount_cents` como `bigint`; a aplicação deve converter entrada/saída monetária sem usar `number` para cálculo financeiro.
 - O banco protege coerência interna da linha de transaction, mas compatibilidade semântica entre `transaction.type` e `categories.type` ainda deve ser validada na aplicação.
 - O banco protege FKs simples para account/category; ownership multi-tenant entre `transactions.user_id`, accounts e categories ainda deve ser validado na aplicação.
-- `email_messages` é tabela operacional de envio. Ela não deve ser tratada como recurso multi-tenant de usuário sem uma spec futura que adicione ownership explícito ou defina uma política de exposição segura.
+- `email_messages` é tabela operacional de envio e não tem `user_id`. Ela não deve ser tratada como recurso multi-tenant de usuário nem exposta em endpoint de usuário sem ownership explícito e uma política de exposição segura.
 - `trg_categories_validate_hierarchy` (`validate_category_hierarchy()`) concentra **propositalmente** regras de hierarquia e ciclo de vida de arquivamento pai/filha (`is_archived`) no PostgreSQL (além da camada de aplicação), para defense-in-depth e proteção em rollbacks N/N+1. Qualquer alteração futura nas regras de negócio de hierarquia ou arquivamento de `categories` exige revisão conjunta dessa trigger.
 - `trg_budgets_validate_integrity` (`validate_budget_integrity()`) e `trg_categories_validate_budget_integrity` (`validate_category_budget_integrity()`) concentram **propositalmente** a invariante `sum(childrenLimits) <= parentLimit` e as restrições de elegibilidade/ownership de orçamento (`type = 'EXPENSE'`, `is_system = false`, `is_archived = false`, mesmo `user_id`) como defense-in-depth no PostgreSQL, utilizando locks `FOR UPDATE` em `ORDER BY id ASC`. Qualquer evolução futura nas regras de hierarquia ou elegibilidade de `budgets` exige revisão conjunta da camada de aplicação e dessas triggers.
 - `users.timezone` usa uma constraint sintática genérica (`CHK_users_timezone_format`) no PostgreSQL enquanto o catálogo oficial de fusos suportados (`SUPPORTED_USER_TIMEZONES`) permanece sob governança exclusiva do backend, evitando migrations a cada novo fuso adicionado. Essa constraint foi criada como `NOT VALID` na migration `1789300000000-AddUserTimezoneAndBudgets.ts` (operação O(1) metadata-only que protege imediatamente todos os novos `INSERT`/`UPDATE` sem reter lock `ACCESS EXCLUSIVE` durante scan em `users`), com validação posterior (`ALTER TABLE "users" VALIDATE CONSTRAINT "CHK_users_timezone_format"` sob `SHARE UPDATE EXCLUSIVE`) rastreada em `DB-COMPAT-004` em `api/docs/architecture/compatibility.md`.

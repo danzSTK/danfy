@@ -13,8 +13,8 @@ CLAUDE.local.md
 .claude/*.local.*
 
 # Estado local e plugins do Obsidian
-docs/.obsidian/
-docs/.trash/
+**/.obsidian/
+**/.trash/
 
 # Docker
 postgres_data/

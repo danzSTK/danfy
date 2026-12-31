@@ -1,0 +1,16 @@
+# Configuração dos worktrees no Orca: https://orca.dev/docs/model/orca-yaml
+scripts:
+  setup: |
+    # O projeto exige Node 24; o runner do Orca nao carrega o nvm sozinho.
+    [ -s "$HOME/.nvm/nvm.sh" ] && . "$HOME/.nvm/nvm.sh" && nvm use 24
+    npm ci --prefix api
+    npm ci --prefix web
+    npm ci --prefix sefaz-relay
+setupAgentStartupPolicy: wait-for-setup
+# A primeira aba é a do agente escolhido ao criar o worktree e abre na raiz.
+defaultTabs:
+  - title: Raiz
+  - title: API
+    command: cd api
+  - title: Web
+    command: cd web

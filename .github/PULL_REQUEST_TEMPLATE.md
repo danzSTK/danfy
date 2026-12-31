@@ -13,7 +13,7 @@ Closes #<numero-da-issue>
 
 ## Tipo de mudança
 
-<!-- O tipo no TÍTULO da PR define a versão do produto. Guia: docs/platform/standards/commits-and-versioning.md. Marque um. -->
+<!-- O tipo no TÍTULO da PR define a versão do produto. Guia: docs/standards/commits-and-versioning.md. Marque um. -->
 
 - [ ] `feat`: o usuário passa a poder algo novo (minor)
 - [ ] `fix` ou `perf`: corrige, ajusta ou acelera o que já existia (patch)
@@ -45,7 +45,7 @@ comando ou verificação
 
 - [ ] A documentação afetada foi atualizada.
 - [ ] As specs foram criadas ou atualizadas quando necessárias.
-- [ ] Migrations e `docs/database/schema.md` estão alinhados quando existe mudança de banco.
+- [ ] Migrations e `api/docs/database/schema.md` estão alinhados quando existe mudança de banco.
 
 ## Segurança
 

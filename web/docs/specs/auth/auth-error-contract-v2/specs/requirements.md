@@ -20,7 +20,7 @@ related:
 
 Issue frontend: [danzSTK/personal-finance-frontend#19](https://github.com/danzSTK/personal-finance-frontend/issues/19) (inclui o [comentário de acompanhamento](https://github.com/danzSTK/personal-finance-frontend/issues/19#issuecomment-7600974116) sobre `firstName`, `userName` e o botão Google). Issues backend relacionadas: #90, #170, #171, #174, #180, #186 e #187. Complementa [`cross-tab-session-refresh`](../../cross-tab-session-refresh/specs/requirements.md) (issue danzSTK/personal-finance-frontend#18), que precisa ir junto.
 
-Contratos backend consumidos: `../docs/integrations/errors.md`, `../docs/integrations/auth/oauth-google.md`, `../docs/integrations/auth/link-providers.md`, `../docs/integrations/auth/sign-in.md`, `../docs/integrations/auth/sign-up.md`, `../docs/integrations/users/update-user-profile.md`, `../docs/integrations/auth/refresh-tokens.md` e, para os novos `400`, `../docs/integrations/{accounts,categories,transactions,fiscal-notes}/`. As constantes de validação de nome/username (#180) vivem em `api/src/common/models/constants/user.constants.ts` no backend.
+Contratos backend consumidos: `../api/docs/integrations/errors.md`, `../api/docs/integrations/auth/oauth-google.md`, `../api/docs/integrations/auth/link-providers.md`, `../api/docs/integrations/auth/sign-in.md`, `../api/docs/integrations/auth/sign-up.md`, `../api/docs/integrations/users/update-user-profile.md`, `../api/docs/integrations/auth/refresh-tokens.md` e, para os novos `400`, `../api/docs/integrations/{accounts,categories,transactions,fiscal-notes}/`. As constantes de validação de nome/username (#180) vivem em `api/src/common/models/constants/user.constants.ts` no backend.
 
 ## Objetivo e contexto
 

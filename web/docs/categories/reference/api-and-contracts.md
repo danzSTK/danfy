@@ -72,18 +72,18 @@ Contextos registrados em `resolveApiError.ts`: `categories.list`, `categories.me
 
 ## Fontes de Integração no Backend
 
-- `../docs/categories/decisions/subcategories.md`
-- `../docs/integrations/categories/README.md`
-- `../docs/integrations/categories/list-categories.md`
-- `../docs/integrations/categories/get-category.md`
-- `../docs/integrations/categories/get-category-metadata.md`
-- `../docs/integrations/categories/create-category.md`
-- `../docs/integrations/categories/update-category.md`
-- `../docs/integrations/categories/archive-category.md`
-- `../docs/integrations/categories/unarchive-category.md`
-- `../docs/integrations/categories/delete-category.md`
-- `../docs/integrations/categories/delete-category-with-merge.md`
-- `../docs/integrations/errors.md`
+- `../api/docs/categories/decisions/subcategories.md`
+- `../api/docs/integrations/categories/README.md`
+- `../api/docs/integrations/categories/list-categories.md`
+- `../api/docs/integrations/categories/get-category.md`
+- `../api/docs/integrations/categories/get-category-metadata.md`
+- `../api/docs/integrations/categories/create-category.md`
+- `../api/docs/integrations/categories/update-category.md`
+- `../api/docs/integrations/categories/archive-category.md`
+- `../api/docs/integrations/categories/unarchive-category.md`
+- `../api/docs/integrations/categories/delete-category.md`
+- `../api/docs/integrations/categories/delete-category-with-merge.md`
+- `../api/docs/integrations/errors.md`
 
 ## Gaps e Símbolos Não Utilizados Observados no Código
 

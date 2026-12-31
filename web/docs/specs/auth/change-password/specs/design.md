@@ -290,7 +290,7 @@ documentação descreve estrutura e decisões, não copia a implementação.
 
 ## Sem impacto de banco
 
-Não há schema, migration ou alteração em `../docs/database/schema.md` pelo frontend.
+Não há schema, migration ou alteração em `../api/docs/database/schema.md` pelo frontend.
 
 ## Riscos e mitigação
 

@@ -23,9 +23,9 @@ tela de transações filtrada.
 
 ## Fontes do contrato
 
-- `../docs/integrations/transactions/README.md`.
-- `../docs/integrations/transactions/list-transactions.md`.
-- `../docs/integrations/errors.md`.
+- `../api/docs/integrations/transactions/README.md`.
+- `../api/docs/integrations/transactions/list-transactions.md`.
+- `../api/docs/integrations/errors.md`.
 - `docs/design-system/danfy-finance-design-system.md`.
 - `docs/design-system/material-3-reference.md`.
 - `docs/specs/accounts/account-templates-flow/specs/requirements.md`.

@@ -29,7 +29,7 @@ Use esta referencia durante o `danfy-review` para validar aderencia arquitetural
 
 ## 2. Limites Entre Modulos e Divida Tecnica Registrada
 
-Consulte `docs/architecture/module-boundaries.md` antes de sinalizar acoplamento:
+Consulte `api/docs/architecture/module-boundaries.md` antes de sinalizar acoplamento:
 
 - **Bloqueie sempre em codigo novo ou alterado:**
   - `domain/` importando outro modulo;

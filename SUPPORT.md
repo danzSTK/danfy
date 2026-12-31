@@ -8,13 +8,13 @@ Use a tabela abaixo para escolher o canal correto. Isso ajuda a manter informaç
 | Sugestão de funcionalidade    | [Template de feature](https://github.com/danzSTK/danfy/issues/new?template=feature.md)                                           |
 | Incidente operacional         | [Template de incidente](https://github.com/danzSTK/danfy/issues/new?template=incident.md)                                        |
 | Vulnerabilidade               | [Private Vulnerability Reporting](https://github.com/danzSTK/danfy/security/advisories/new)                                      |
-| Dúvida sobre execução local   | [Documentação](./docs/getting-started.md) ou [issue de suporte](https://github.com/danzSTK/danfy/issues/new?template=support.md) |
+| Dúvida sobre execução local   | [Documentação](./api/docs/getting-started.md) ou [issue de suporte](https://github.com/danzSTK/danfy/issues/new?template=support.md) |
 | Parceria ou licença comercial | [E-mail de contato](mailto:danielfelix.dev@gmail.com)                                                                                               |
 | Contribuição de código        | Solicite autorização prévia pelo [e-mail do autor](mailto:danielfelix.dev@gmail.com)                                                                |
 
 ## Antes de solicitar suporte
 
-- consulte a [documentação técnica](./docs/README.md);
+- consulte a [documentação técnica](./api/docs/README.md);
 - procure por issues existentes sobre o mesmo assunto;
 - descreva o ambiente, o comportamento observado e o resultado esperado;
 - remova secrets, tokens, credenciais, dados financeiros e informações pessoais.

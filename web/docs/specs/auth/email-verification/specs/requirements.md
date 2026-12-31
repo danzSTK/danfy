@@ -24,9 +24,9 @@ Permitir que usuários com status `PENDING_EMAIL_VERIFICATION` acompanhem o esta
 - `.agents/skills/material-3-ui-guidance/SKILL.md`.
 - `docs/design-system/danfy-finance-design-system.md`.
 - `docs/design-system/material-3-reference.md`.
-- `../docs/integrations/auth/email-verification.md`.
-- `../docs/integrations/auth/get-me.md`.
-- `../docs/integrations/errors.md`.
+- `../api/docs/integrations/auth/email-verification.md`.
+- `../api/docs/integrations/auth/get-me.md`.
+- `../api/docs/integrations/errors.md`.
 
 ## Escopo
 

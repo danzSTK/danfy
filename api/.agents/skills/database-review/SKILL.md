@@ -1,11 +1,11 @@
 ---
 name: database-review
-description: Revisao dedicada de SQL, migrations TypeORM, ORM entities, modelagem logica PostgreSQL (3NF, chaves, FKs, indices, CHECKs, tipos) e comparacao com o schema e migrations historicas da Danfy. Use sempre que uma mudanca tocar migrations, entidades ORM, scripts em sql/ ou queries SQL/TypeORM.
+description: Revisao dedicada de SQL, migrations TypeORM, ORM entities, modelagem logica PostgreSQL (3NF, chaves, FKs, indices, CHECKs, tipos) e comparacao com o schema e migrations historicas da Danfy. Use sempre que uma mudanca tocar migrations, entidades ORM ou queries SQL/TypeORM.
 ---
 
 # Database Review
 
-Auditoria tecnica de SQL, migrations e modelagem logica PostgreSQL 16 para o backend Danfy, compativel com Codex e Claude Code.
+Auditoria tecnica de SQL, migrations e modelagem logica PostgreSQL 16 para o backend Danfy.
 
 Esta skill atua em conjunto com `migration-rollout`: enquanto `migration-rollout` governa a compatibilidade de deploy e rollback (`expand -> migrate -> contract`), `database-review` avalia **coerencia com o banco atual e migrations historicas**, **qualidade de modelagem logica**, **risco operacional de locks** e **seguranca/corretude de queries SQL**.
 
@@ -13,11 +13,11 @@ Esta skill atua em conjunto com `migration-rollout`: enquanto `migration-rollout
 
 Nunca avalie SQL isoladamente. Leia antes:
 
-1. `docs/database/schema.md` — estado atual das tabelas, constraints, indices, triggers, funcoes e enums;
-2. `docs/database/review-guidelines.md` — diretrizes autoritativas de SQL e modelagem logica;
+1. `api/docs/database/schema.md` — estado atual das tabelas, constraints, indices, triggers, funcoes e enums;
+2. `api/docs/database/review-guidelines.md` — diretrizes autoritativas de SQL e modelagem logica;
 3. `api/src/database/migrations/` — migrations mais recentes e migrations historicas das tabelas tocadas (para entender convencoes reais, nomes, triggers e constraints ja existentes);
-4. `docs/database/migration-rollout.md` e `docs/architecture/compatibility.md` — shims ativos, gates e regras N/N+1;
-5. ORM entities (`*-orm.entity.ts` / `*-orm-entity.ts`) e a spec da feature em `docs/specs/`.
+4. `api/docs/database/migration-rollout.md` e `api/docs/architecture/compatibility.md` — shims ativos, gates e regras N/N+1;
+5. ORM entities (`*-orm.entity.ts` / `*-orm-entity.ts`) e a spec da feature em `api/docs/specs/`.
 
 ## Fluxo de Revisao em 4 Etapas
 
@@ -25,7 +25,7 @@ Nunca avalie SQL isoladamente. Leia antes:
 - Verifique se o SQL reutiliza objetos existentes (`set_updated_at()`, `gen_random_uuid()`, enums existentes) em vez de duplicar funcoes ou triggers.
 - Valide a aderencia as convencoes de nomes do projeto (`snake_case`, `PK_`, `FK_`, `UQ_`, `CHK_`, `idx_`, `trg_<table>_updated_at`).
 - Verifique se nenhuma migration ja aplicada foi editada.
-- Confirme a sincronizacao quadrupla: **ORM entity <-> Migration <-> `docs/database/schema.md` <-> `docs/architecture/compatibility.md`** (quando houver shim ou contract).
+- Confirme a sincronizacao quadrupla: **ORM entity <-> Migration <-> `api/docs/database/schema.md` <-> `api/docs/architecture/compatibility.md`** (quando houver shim ou contract).
 
 ### Etapa 2 — Validacao de Logical Database Design
 Leia `references/logical-database-checklist.md` e avalie:

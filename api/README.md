@@ -19,13 +19,13 @@ Em outro terminal, mantenha o worker ativo:
 npm run start:worker:dev
 ```
 
-PostgreSQL, Redis e o Redis dedicado do BullMQ devem estar disponíveis antes da inicialização. O fluxo completo, incluindo variáveis de ambiente e migrations, está no [guia de desenvolvimento local](../docs/getting-started.md).
+PostgreSQL, Redis e o Redis dedicado do BullMQ devem estar disponíveis antes da inicialização. O fluxo completo, incluindo variáveis de ambiente e migrations, está no [guia de desenvolvimento local](./docs/getting-started.md).
 
 ## Referências
 
-- [Comandos principais](../docs/commands.md)
-- [Arquitetura e organização do código](../docs/architecture.md)
-- [Documentação técnica](../docs/README.md)
+- [Comandos principais](./docs/commands.md)
+- [Arquitetura e organização do código](./docs/architecture.md)
+- [Documentação técnica](./docs/README.md)
 - [Documentação pública da API](https://api.danfy.app/docs)
 - [Política de segurança](../SECURITY.md)
 

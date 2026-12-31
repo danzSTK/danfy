@@ -19,7 +19,7 @@ related:
 
 # Documentação — Danfy Finance Frontend
 
-Este índice organiza toda a documentação viva, arquitetural, de design system e de especificações do frontend (`web/`). Os caminhos desta pasta são relativos a `web/`; a documentação e os contratos do backend ficam em `../docs/`.
+Este índice organiza toda a documentação viva, arquitetural, de design system e de especificações do frontend (`web/`). Os caminhos desta pasta são relativos a `web/`; a documentação e os contratos do backend ficam em `./`.
 
 ## Mapa de Leitura Rápida
 
@@ -74,5 +74,5 @@ Em specs (`docs/specs/**`), `approved` também é válido para contratos revisad
 ## Como Manter Esta Documentação
 
 - Atualize a documentação viva em `docs/<modulo>/` e o `AGENTS.md` local na mesma entrega sempre que mudar fluxos, contratos, decisões ou componentes-chave.
-- Use links relativos apenas dentro de `web/`. Para referenciar contratos do backend, cite o caminho `../docs/<caminho>` (relativo a `web/`) em texto, sem link Markdown.
+- Use links relativos apenas dentro de `web/`. Para referenciar contratos do backend, cite o caminho `./<caminho>` (relativo a `web/`) em texto, sem link Markdown.
 - Marque decisões substituídas com `decision-status: superseded` e link reverso `superseded-by`.

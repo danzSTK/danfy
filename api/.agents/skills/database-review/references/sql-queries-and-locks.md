@@ -31,7 +31,7 @@ Mesmo que uma migration passe em um banco vazio no CI, ela pode causar indisponi
 
 ## 2. Revisao de Queries SQL e TypeORM na Aplicacao
 
-Ao revisar `*.repository.ts`, `*.service.ts`, comandos em `api/src/commands/` e scripts em `sql/`:
+Ao revisar `*.repository.ts`, `*.service.ts` e comandos em `api/src/commands/`:
 
 ### Seguranca (SQL Injection)
 - [ ] **Parametrizacao total:** todos os valores dinamicos passam via parametros ligados (`$1`, `$2` ou `:paramName` no QueryBuilder). Zero template string `${userInput}` em SQL.

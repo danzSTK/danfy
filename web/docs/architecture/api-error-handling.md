@@ -19,9 +19,9 @@ do backend não é texto de interface e não deve ser exibido ao usuário.
 
 ## Fonte da verdade
 
-1. `../docs/integrations/errors.md`
+1. `../api/docs/integrations/errors.md`
 2. Documentação completa do recurso em
-   `../docs/integrations/<resource>/`
+   `../api/docs/integrations/<resource>/`
 3. `.agents/skills/danfy-api-error-handling/SKILL.md`
 
 Antes de integrar um endpoint, registre todos os códigos documentados para a

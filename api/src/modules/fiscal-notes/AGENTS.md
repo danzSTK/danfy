@@ -6,12 +6,12 @@ Este módulo implementa a leitura, validação local, consulta resiliente às SE
 
 Antes de planejar ou alterar código neste módulo, leia:
 
-- `docs/fiscal-notes/README.md` — Índice e mapa da documentação viva do módulo.
-- `docs/fiscal-notes/reference/sefaz-relay-contract-and-operations.md` — Contrato `v1`, segredos, timeouts, observabilidade e operação do `sefaz-relay/`.
-- `docs/fiscal-notes/reference/uf-support-matrix.md` — Tiers `A`/`B`/`C`/`D`, protocolo de diagnóstico e situação das 27 UFs (CE `23` e PI `22` suportadas).
-- `docs/architecture/module-boundaries.md` — Fronteira acíclica `FiscalNotesCoreModule` / `TransactionsModule`.
-- `docs/platform/observability/README.md` — Métricas leves (`IMetricsRecorder`), alertas Telegram (`OperationalAlertService`) e isolamento de `/health`.
-- `docs/database/schema.md` — Tabelas `fiscal_notes`, `fiscal_note_items` e `fiscal_note_payments`.
+- `api/docs/fiscal-notes/README.md` — Índice e mapa da documentação viva do módulo.
+- `api/docs/fiscal-notes/reference/sefaz-relay-contract-and-operations.md` — Contrato `v1`, segredos, timeouts, observabilidade e operação do `sefaz-relay/`.
+- `api/docs/fiscal-notes/reference/uf-support-matrix.md` — Tiers `A`/`B`/`C`/`D`, protocolo de diagnóstico e situação das 27 UFs (CE `23` e PI `22` suportadas).
+- `api/docs/architecture/module-boundaries.md` — Fronteira acíclica `FiscalNotesCoreModule` / `TransactionsModule`.
+- `api/docs/platform/observability/README.md` — Métricas leves (`IMetricsRecorder`), alertas Telegram (`OperationalAlertService`) e isolamento de `/health`.
+- `api/docs/database/schema.md` — Tabelas `fiscal_notes`, `fiscal_note_items` e `fiscal_note_payments`.
 
 ## Superfície do Módulo (Endpoints, Use Cases e Repositório)
 

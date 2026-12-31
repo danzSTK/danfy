@@ -1,8 +1,8 @@
-# Personal Finance Backend - Agent Instructions
+# Danfy API - Agent Instructions
 
 Instruções do projeto `api/` (API NestJS, worker e `sefaz-relay/`). Complementam o `AGENTS.md` da raiz do repositório, que traz as regras comuns (idioma, board, versão, PRs e commits).
 
-- Os caminhos deste arquivo, das skills de `api/.agents/skills/`, dos `AGENTS.md` de módulo e de `docs/` são relativos à **raiz do repositório** (`docs/...`, `api/src/...`). Se o agente foi iniciado em `api/`, use `../` para chegar à raiz (`../docs/...`).
+- Os caminhos deste arquivo, das skills de `api/.agents/skills/`, dos `AGENTS.md` de módulo e de `api/docs/` são relativos à **raiz do repositório** (`api/docs/...`, `api/src/...`). Se você começou em `api/`, use `../` para chegar à raiz.
 - Os comandos npm rodam em `api/`.
 
 ## Project Overview
@@ -65,7 +65,7 @@ Do not generate full implementation code on the first response unless the user e
 
 ### Arquitetura
 - Preserve os limites entre módulos.
-- Antes de criar dependências entre módulos, leia `docs/architecture/module-boundaries.md`.
+- Antes de criar dependências entre módulos, leia `api/docs/architecture/module-boundaries.md`.
 - Não altere contratos públicos sem avaliar seus consumidores.
 - Preserve a separação de processos (`PROCESS_ROLE=api` vs `PROCESS_ROLE=worker`): o worker não expõe porta HTTP e a API não executa responsabilidades exclusivas de reconciliação/consumo do worker.
 
@@ -73,10 +73,10 @@ Do not generate full implementation code on the first response unless the user e
 1. Identifique todos os módulos envolvidos na tarefa.
 2. Procure `AGENTS.md` nos diretórios ancestrais dos arquivos-alvo, da raiz do repositório até o módulo (`AGENTS.md`, `api/AGENTS.md`, `api/src/modules/<modulo>/AGENTS.md`).
 3. Leia os arquivos encontrados antes de propor alterações ou comentários de revisão.
-4. Leia a documentação indicada pelos `AGENTS.md` locais (em `docs/<modulo>/`).
+4. Leia a documentação indicada pelos `AGENTS.md` locais (em `api/docs/<modulo>/`).
 5. Se a mudança alcançar outro módulo, repita o processo nele.
 
-**Obrigatório em todo módulo:** cada `api/src/modules/<modulo>/` DEVE ter `AGENTS.md` (instruções locais, fonte única de verdade) e `CLAUDE.md` contendo apenas `@AGENTS.md` (para o Claude Code carregá-lo automaticamente). Se um módulo tocado pela tarefa não tiver algum dos dois, crie-o antes de prosseguir seguindo a skill `nestjs-module`. Módulo novo sem esses arquivos não está pronto para merge. O Claude Code só carrega o `AGENTS.md` do módulo depois que um arquivo dele é lido; por isso, antes de **planejar** uma mudança no módulo, leia o `AGENTS.md` dele explicitamente. Regras ficam sempre no `AGENTS.md`, nunca no `CLAUDE.md` do módulo.
+**Obrigatório em todo módulo:** cada `api/src/modules/<modulo>/` DEVE ter `AGENTS.md` (instruções locais, fonte única de verdade) e `CLAUDE.md` contendo apenas `@AGENTS.md` (para ferramentas que não leem `AGENTS.md` sozinhas). Se um módulo tocado pela tarefa não tiver algum dos dois, crie-o antes de prosseguir seguindo a skill `nestjs-module`. Módulo novo sem esses arquivos não está pronto para merge. Antes de **planejar** uma mudança no módulo, leia o `AGENTS.md` dele explicitamente: nem toda ferramenta o carrega sozinha. Regras ficam sempre no `AGENTS.md`, nunca no `CLAUDE.md` do módulo.
 
 
 ### Leitura Direcionada por Pastas de Contexto (Just-in-Time Routing)
@@ -84,17 +84,18 @@ Para evitar leitura desnecessária e sobrecarga de contexto, **nunca leia todas 
 
 | Se a tarefa envolver... | Consulte a pasta: | O que contém: |
 |---|---|---|
-| **Fronteiras entre módulos ou dependências** | `docs/architecture/` | Limites modulares (`module-boundaries.md`) e compatibilidade N/N+1 |
-| **Banco de dados, schema, SQL ou migrations** | `docs/database/` | Schema atual (`schema.md`), rollout de migrations e convenções |
-| **Workers, filas BullMQ, jobs ou concorrência** | `docs/platform/workers/` | Infraestrutura de filas, operações de worker e confiabilidade |
-| **E-mails transacionais ou templates** | `docs/platform/email/` | Contratos do provedor de e-mail e configurações |
-| **Pipelines de CI/CD, deploy ou GitHub Actions** | `docs/platform/ci-cd/` | Workflows de integração, entrega contínua e dependências |
-| **Tratamento de datas, fusos ou instantes** | `docs/platform/dates-and-times/` | Regras para `DateOnly` vs `Instant` |
-| **Contratos de resposta da API (`object`)** | `docs/platform/response-objects/` | Padrão discriminador e serialização de DTOs |
-| **Logs, correlação, métricas ou alertas operacionais** | `docs/platform/observability/` | Logs estruturados Pino, correlação API/Worker, Zero-PII, métricas leves e alertas Telegram |
-| **Issues, título de PR ou versão** | `docs/platform/standards/` | Padrões de issues, fluxo do board e tipo de mudança x versão |
-| **Contratos HTTP consumidos pelo frontend (`web/`)** | `docs/integrations/` | Contratos por recurso e códigos de erro; mudança de contrato entra na mesma issue e PR do `web/` |
-| **Ciclo de vida de arquivos ou storage** | `docs/assets/` e `docs/storage/` | Gerenciamento de assets, R2 público e R2 privado |
+| **Fronteiras entre módulos ou dependências** | `api/docs/architecture/` | Limites modulares (`module-boundaries.md`) e compatibilidade N/N+1 |
+| **Banco de dados, schema, SQL ou migrations** | `api/docs/database/` | Schema atual (`schema.md`), rollout de migrations e convenções |
+| **Workers, filas BullMQ, jobs ou concorrência** | `api/docs/platform/workers/` | Infraestrutura de filas, operações de worker e confiabilidade |
+| **E-mails transacionais ou templates** | `api/docs/platform/email/` | Contratos do provedor de e-mail e configurações |
+| **Pipelines de CI/CD, deploy ou GitHub Actions** | `docs/ci-cd/` | Workflows de integração, entrega contínua e dependências |
+| **Tratamento de datas, fusos ou instantes** | `api/docs/platform/dates-and-times/` | Regras para `DateOnly` vs `Instant` |
+| **Contratos de resposta da API (`object`)** | `api/docs/platform/response-objects/` | Padrão discriminador e serialização de DTOs |
+| **Logs, correlação, métricas ou alertas operacionais** | `api/docs/platform/observability/` | Logs estruturados Pino, correlação API/Worker, Zero-PII, métricas leves e alertas Telegram |
+| **Issues, título de PR ou versão** | `docs/standards/` | Padrões de issues, fluxo do board e tipo de mudança x versão |
+| **Serviço de terceiros (Brevo, Turnstile, Google, R2, SEFAZ...)** | `docs/external-services/` | Lista de serviços, links oficiais, fichas de fatos verificados e a regra de conferir na fonte antes de mudar o consumo |
+| **Contratos HTTP consumidos pelo frontend (`web/`)** | `api/docs/integrations/` | Contratos por recurso e códigos de erro; mudança de contrato entra na mesma issue e PR do `web/` |
+| **Ciclo de vida de arquivos ou storage** | `api/docs/assets/` e `api/docs/storage/` | Gerenciamento de assets, R2 público e R2 privado |
 ### Escopo das instruções
 - Instruções locais complementam as regras globais.
 - Restrições globais de segurança e limites arquiteturais não podem ser relaxadas por instruções locais.
@@ -102,7 +103,7 @@ Para evitar leitura desnecessária e sobrecarga de contexto, **nunca leia todas 
 
 ### Skills do Repositório
 
-As skills do backend ficam em `api/.agents/skills/` (espelhadas em `api/.claude/skills/` para compatibilidade com Claude Code; use `/danfy-review`, `/security-review` e demais como comando). As skills comuns a todos os projetos (`danfy-issues`, `the-fool`, `typescript-pro`, `debugging-wizard`, `spec-miner`) ficam em `.agents/skills/` na raiz, listadas no `AGENTS.md` da raiz. O plugin global `fullstack-dev-skills` está desabilitado (`api/.claude/settings.json` e `.claude/settings.json` na raiz; o Claude Code lê o arquivo da pasta em que inicia); só as skills genéricas úteis foram trazidas para o repositório. Use a skill adequada ao tipo de tarefa:
+As skills do backend ficam em `api/.agents/skills/`; as comuns a todos os projetos ficam em `.agents/skills/`, listadas no `AGENTS.md` da raiz. Use a skill adequada ao tipo de tarefa:
 
 - `danfy-review`: revisão geral de código/PRs (arquitetura, invariantes, contratos, testes e alinhamento/lag de documentação).
 - `security-review`: revisão dedicada de segurança da aplicação em novas features, endpoints, auth, uploads, filas, configuração ou dependências.
@@ -110,13 +111,13 @@ As skills do backend ficam em `api/.agents/skills/` (espelhadas em `api/.claude/
 - `migration-rollout`: planejamento, criação, revisão e execução de migrations compatíveis com deploy/rollback (`expand -> migrate -> contract`).
 - `platform-errors`: criação, refatoração e revisão de `DomainError`, `ApplicationError` e mapeamento no `AppExceptionFilter`.
 - `platform-observability`: logging estruturado, correlação, Zero-PII, `IMetricsRecorder`, alertas operacionais (`OperationalAlertService` / Telegram) e limites do `/health`.
-- `spec-driven-development`: criação e manutenção de specs vivas em `docs/specs/<module>/<feature>/specs/`.
-- `modular-documentation`: criação e manutenção de documentação viva em `docs/<module>/`.
-- `test-suite-governance`: governança de suítes E2E e de integração (Testcontainers, CI e `docs/tests/`).
+- `spec-driven-development`: criação e manutenção de specs vivas em `api/docs/specs/<module>/<feature>/specs/`.
+- `modular-documentation`: criação e manutenção de documentação viva em `api/docs/<module>/`.
+- `test-suite-governance`: governança de suítes E2E e de integração (Testcontainers, CI e `api/docs/tests/`).
 - `email-template-constructor`: criação, versionamento e validação de templates de e-mail transacional.
 - `nestjs-module`, `backend-dev-env`: criação de módulos e ambiente local.
 
-Skill genérica de terceiros do backend (MIT, copiada de `jeffallan/claude-skills`, com `LICENSE` na pasta). É complementar: **em qualquer conflito, este `AGENTS.md`, os `AGENTS.md` de módulo e as skills Danfy acima prevalecem** (o mesmo vale para as skills genéricas da raiz).
+Skill genérica de terceiros do backend (`LICENSE` na pasta). É complementar: **em qualquer conflito, este `AGENTS.md`, os `AGENTS.md` de módulo e as skills Danfy acima prevalecem** (o mesmo vale para as skills genéricas da raiz).
 
 - `postgres-pro`: `EXPLAIN`, índices, locks, `VACUUM` e tuning do PostgreSQL (complementa `database-review`, que cuida de modelagem).
 
@@ -124,12 +125,12 @@ Skill genérica de terceiros do backend (MIT, copiada de `jeffallan/claude-skill
 
 When implementing or changing error handling, use the repo skill `platform-errors`. Domain and application errors must be framework-independent and translated to the frontend HTTP contract by the global `AppExceptionFilter`.
 
-When documenting domain concepts, operational flows, or architectural decisions, use the repo skill `modular-documentation` and follow the living documentation standards in `docs/<module>/`.
+When documenting domain concepts, operational flows, or architectural decisions, use the repo skill `modular-documentation` and follow the living documentation standards in `api/docs/<module>/`.
 
 Use Spec-Driven Development as the default workflow for new features and relevant feature changes. Before coding a feature, use the repo skill `spec-driven-development` and create or update:
 
 ```text
-docs/specs/<module>/<feature>/specs/
+api/docs/specs/<module>/<feature>/specs/
 ├── requirements.md
 ├── design.md
 ├── tasks.md
@@ -219,7 +220,7 @@ Use `@/` imports for project code. Do not use `src/*` imports.
 
 ## Security
 
-Authoritative baseline: `docs/security/README.md`.
+Authoritative baseline: `api/docs/security/README.md`.
 
 - Filter all tenant/user data by `userId` from `@CurrentUser()` (JWT session), never request body/query/params, and enforce ownership on all referenced resources (direct and indirect IDOR protection).
 - Store JWTs in HTTP-only cookies with rotation on refresh token use, Redis session/blacklist tracking, and `users.credential_version` invalidation on password change.
@@ -266,14 +267,14 @@ Follow `test-suite-governance` whenever creating, changing, renaming, or removin
 
 Always create a TypeORM migration for schema changes:
 
-Before planning, creating, generating, reviewing, or running a migration, use the repository skills `migration-rollout` and `database-review`. Their `expand -> migrate -> contract` workflow, `docs/database/migration-rollout.md`, `docs/database/review-guidelines.md`, and `docs/architecture/compatibility.md` are mandatory for migration work.
+Before planning, creating, generating, reviewing, or running a migration, use the repository skills `migration-rollout` and `database-review`. Their `expand -> migrate -> contract` workflow, `api/docs/database/migration-rollout.md`, `api/docs/database/review-guidelines.md`, and `api/docs/architecture/compatibility.md` are mandatory for migration work.
 
-Before creating, generating, or running any migration, read `docs/database/schema.md` and the relevant existing migrations in `api/src/database/migrations/` to understand current tables, indexes, triggers, functions, enums, and naming conventions. Reuse existing database objects (`set_updated_at()`, `gen_random_uuid()`, existing enums) when appropriate; do not create duplicate functions/triggers or introduce overlapping infrastructure objects.
+Before creating, generating, or running any migration, read `api/docs/database/schema.md` and the relevant existing migrations in `api/src/database/migrations/` to understand current tables, indexes, triggers, functions, enums, and naming conventions. Reuse existing database objects (`set_updated_at()`, `gen_random_uuid()`, existing enums) when appropriate; do not create duplicate functions/triggers or introduce overlapping infrastructure objects.
 
 1. Modify the ORM entity.
 2. Generate or create the migration.
-3. Review generated SQL in `api/src/database/migrations/` against `docs/database/review-guidelines.md` and `docs/database/migration-rollout.md`.
-4. Update `docs/database/schema.md` whenever the migration creates, drops, renames, or changes any table, column, constraint, index, trigger, function, enum, or database-level invariant, and update `docs/architecture/compatibility.md` whenever a temporary shim or contract gate is created or retired.
+3. Review generated SQL in `api/src/database/migrations/` against `api/docs/database/review-guidelines.md` and `api/docs/database/migration-rollout.md`.
+4. Update `api/docs/database/schema.md` whenever the migration creates, drops, renames, or changes any table, column, constraint, index, trigger, function, enum, or database-level invariant, and update `api/docs/architecture/compatibility.md` whenever a temporary shim or contract gate is created or retired.
 5. Run and validate the migration in real PostgreSQL.
 
 Never ship entity schema changes without a migration. Never modify applied migrations; create a new migration to revert or adjust.
@@ -289,7 +290,7 @@ For every finding:
 - Identify the affected file and line, the violated invariant or authoritative document, and an observable failure scenario.
 - Explain the consequence and provide a safe implementation path.
 - Assign priority (**P0** merge-blocker, **P1** important fix, **P2** relevant risk/gap) from impact and reachability, not preference. Do not report speculative issues without a concrete path to failure or preference-only nits when the implementation follows a documented safe path.
-- Respect explicitly documented technical debt (`DT-01`, `DT-02`, `DT-03` in `docs/architecture/module-boundaries.md`) in untouched legacy code, but flag any **new** violation introduced by the diff.
+- Respect explicitly documented technical debt (`DT-01`, `DT-02`, `DT-03` in `api/docs/architecture/module-boundaries.md`) in untouched legacy code, but flag any **new** violation introduced by the diff.
 - Do not approve solely because the code runs. If no finding remains, state any material residual risk, test gap, or documentation check performed.
 
 ### Authoritative documentation
@@ -297,17 +298,17 @@ For every finding:
 When reviewing a change, treat the most specific applicable documentation as the source of truth:
 
 - `api/src/modules/<module>/AGENTS.md` for module-specific boundaries and invariants.
-- `docs/architecture.md` and `docs/architecture/module-boundaries.md` for system-wide boundaries, process roles, dependency direction, and tolerated exceptions.
-- `docs/security/README.md` for technical security controls, guard chain, bypass rules, and threat model.
-- `docs/specs/**/specs/requirements.md`, `design.md`, and `decisions.md` for feature behavior, design, and accepted trade-offs.
-- `docs/database/schema.md` for the current database model and database-level invariants.
-- `docs/database/review-guidelines.md` for SQL, logical database design, and historical migration alignment.
-- `docs/database/migration-rollout.md` for the mandatory `expand -> migrate -> contract` rollout process.
-- `docs/architecture/compatibility.md` for active N/N+1 rollout contracts and deferred cleanup.
-- `docs/errors/README.md`, `docs/events/README.md`, and `docs/notifications/README.md` for platform contracts.
-- `docs/platform/workers/`, `docs/platform/response-objects/`, and `docs/platform/dates-and-times/` for platform reliability and contracts.
-- `docs/tests/README.md` for test suite governance and CI dependencies.
-- `docs/integrations/` for consumer-facing HTTP contracts, and each domain's `docs/<module>/` (`concepts/`, `flows/`, `decisions/`, `reference/invariants.md`) for business invariants.
+- `api/docs/architecture.md` and `api/docs/architecture/module-boundaries.md` for system-wide boundaries, process roles, dependency direction, and tolerated exceptions.
+- `api/docs/security/README.md` for technical security controls, guard chain, bypass rules, and threat model.
+- `api/docs/specs/**/specs/requirements.md`, `design.md`, and `decisions.md` for feature behavior, design, and accepted trade-offs.
+- `api/docs/database/schema.md` for the current database model and database-level invariants.
+- `api/docs/database/review-guidelines.md` for SQL, logical database design, and historical migration alignment.
+- `api/docs/database/migration-rollout.md` for the mandatory `expand -> migrate -> contract` rollout process.
+- `api/docs/architecture/compatibility.md` for active N/N+1 rollout contracts and deferred cleanup.
+- `api/docs/errors/README.md`, `api/docs/events/README.md`, and `api/docs/notifications/README.md` for platform contracts.
+- `api/docs/platform/workers/`, `api/docs/platform/response-objects/`, and `api/docs/platform/dates-and-times/` for platform reliability and contracts.
+- `api/docs/tests/README.md` for test suite governance and CI dependencies.
+- `api/docs/integrations/` for consumer-facing HTTP contracts, and each domain's `api/docs/<module>/` (`concepts/`, `flows/`, `decisions/`, `reference/invariants.md`) for business invariants.
 
 If code contradicts an applicable documented decision in a way that can affect correctness, reliability, compatibility, or security, report it. An intentional decision change is safe only when the pull request updates the applicable specification and documentation together with the implementation and preserves a compatible migration path where required.
 
@@ -317,7 +318,7 @@ If code contradicts an applicable documented decision in a way that can affect c
 - **Invariant:** Domain code remains independent of NestJS, TypeORM, Redis, BullMQ, and HTTP (`DomainError` only). Application code orchestrates via domain repositories or cross-module application ports (`ApplicationError` only). Infrastructure and presentation contain framework adapters. Modules do not mutate tables of other modules or access R2 outside `assets`.
 - **Violation:** Report new framework imports/decorators or `HttpException` in domain/use cases, ORM entities escaping infrastructure, controllers containing business rules, use cases depending on concrete adapters or new cross-module internal repositories, direct R2 calls outside `assets`, or API/Worker role leakage.
 - **Consequence:** Reverses dependency direction, couples business behavior to delivery technology, breaks module isolation, and makes isolated testing or independent API/Worker scaling unsafe.
-- **Safe path:** Define entities, value objects, errors, and ports in inner layers; use public application ports or outbox events across modules; implement adapters in infrastructure and translate transport errors in `AppExceptionFilter`. Tolerated exceptions (`*OrmEntity` `@ManyToOne`/`@OneToMany` relations, existing `DT-01..03`) are listed in `docs/architecture/module-boundaries.md`.
+- **Safe path:** Define entities, value objects, errors, and ports in inner layers; use public application ports or outbox events across modules; implement adapters in infrastructure and translate transport errors in `AppExceptionFilter`. Tolerated exceptions (`*OrmEntity` `@ManyToOne`/`@OneToMany` relations, existing `DT-01..03`) are listed in `api/docs/architecture/module-boundaries.md`.
 
 ### Single owner of entity mutation and DTO derivation
 
@@ -329,15 +330,15 @@ If code contradicts an applicable documented decision in a way that can affect c
 
 ### SQL and logical database design
 
-- **Context:** Any PR that adds or alters migrations (`api/src/database/migrations/`), ORM entities (`*-orm.entity.ts`), `sql/` scripts, or SQL/TypeORM queries (`queryRunner.query`, `manager.query`, `createQueryBuilder`). Apply skill `database-review`.
-- **Invariant:** Every schema change aligns with `docs/database/schema.md` and existing migrations (reusing `set_updated_at()`, `gen_random_uuid()`, naming conventions `PK_`/`FK_`/`UQ_`/`CHK_`/`idx_`/`trg_`), follows sound PostgreSQL 16 logical modeling (3NF, explicit PK/FK with appropriate `ON DELETE`, indexes on FKs, DB-level `CHECK`s for row invariants, partial `UNIQUE`s for soft-delete/multi-tenant scopes, `bigint` cents, `date` vs `timestamptz`, `jsonb`), and keeps SQL queries parameterized and transaction-aware.
-- **Violation:** Report schema drift between ORM entity, migration, and `docs/database/schema.md`; duplicated helper functions/triggers; missing FK constraints or missing indexes on FK/hot tenant predicates; missing `CHECK`s for critical row invariants; `UNIQUE` indexes that ignore `deleted_at IS NULL` or `user_id` scoping; float/timestamp-without-tz types; unparameterized SQL or unvalidated dynamic `ORDER BY`; or unassessed `ACCESS EXCLUSIVE` locks on populated tables.
+- **Context:** Any PR that adds or alters migrations (`api/src/database/migrations/`), ORM entities (`*-orm.entity.ts`), or SQL/TypeORM queries (`queryRunner.query`, `manager.query`, `createQueryBuilder`). Apply skill `database-review`.
+- **Invariant:** Every schema change aligns with `api/docs/database/schema.md` and existing migrations (reusing `set_updated_at()`, `gen_random_uuid()`, naming conventions `PK_`/`FK_`/`UQ_`/`CHK_`/`idx_`/`trg_`), follows sound PostgreSQL 16 logical modeling (3NF, explicit PK/FK with appropriate `ON DELETE`, indexes on FKs, DB-level `CHECK`s for row invariants, partial `UNIQUE`s for soft-delete/multi-tenant scopes, `bigint` cents, `date` vs `timestamptz`, `jsonb`), and keeps SQL queries parameterized and transaction-aware.
+- **Violation:** Report schema drift between ORM entity, migration, and `api/docs/database/schema.md`; duplicated helper functions/triggers; missing FK constraints or missing indexes on FK/hot tenant predicates; missing `CHECK`s for critical row invariants; `UNIQUE` indexes that ignore `deleted_at IS NULL` or `user_id` scoping; float/timestamp-without-tz types; unparameterized SQL or unvalidated dynamic `ORDER BY`; or unassessed `ACCESS EXCLUSIVE` locks on populated tables.
 - **Consequence:** Silent data corruption, cross-tenant collisions, broken soft-delete semantics, severe query/delete degradation, lock queues causing downtime, or SQL injection.
-- **Safe path:** Compare every SQL change against `docs/database/schema.md` and prior migrations of the module, apply `docs/database/review-guidelines.md`, protect invariants with PostgreSQL constraints and indexes, use `CONCURRENTLY`/`NOT VALID` + batched backfills on hot tables, and parameterize all queries.
+- **Safe path:** Compare every SQL change against `api/docs/database/schema.md` and prior migrations of the module, apply `api/docs/database/review-guidelines.md`, protect invariants with PostgreSQL constraints and indexes, use `CONCURRENTLY`/`NOT VALID` + batched backfills on hot tables, and parameterize all queries.
 
 ### Security and tenant isolation
 
-- **Context:** Any new feature, endpoint, guard/decorator change, read/mutation of user-owned data, auth/session/OAuth flow, file upload/asset handling, async payload, configuration, or dependency/CI change. Apply skill `security-review` and `docs/security/README.md`.
+- **Context:** Any new feature, endpoint, guard/decorator change, read/mutation of user-owned data, auth/session/OAuth flow, file upload/asset handling, async payload, configuration, or dependency/CI change. Apply skill `security-review` and `api/docs/security/README.md`.
 - **Invariant:** Endpoints stay protected by the global guard chain (`OriginGuard -> JwtAuthGuard -> EmailVerificationStatusGuard -> AuthThrottlerGuard`); ownership comes exclusively from `@CurrentUser()` and is enforced on both target and referenced resources (direct and indirect IDOR); inputs prevent mass assignment (BOPLA) and resource abuse; secrets/tokens/PII never leak into responses, logs, outbox, or BullMQ; object storage stays isolated in `assets`.
 - **Violation:** Report unjustified `@Public()`, `@SkipOriginCheck()`, `@AllowPendingEmailVerification()`, or `@SkipThrottle()`; trusting `userId` from body/query/params; loading/mutating by ID alone or linking another user's `accountId`/`categoryId`/`assetId`/`templateId`; allowing users to mutate institutional/system resources; DTOs accepting server-controlled fields or unbounded arrays/pagination; missing `file-type` magic-byte validation; tokens/secrets in outbox/BullMQ/logs; raw `process.env` outside `config/`; or unsafe CORS/Helmet/dependency/workflow changes.
 - **Consequence:** Unauthorized access, IDOR/cross-tenant data breach, CSRF/session hijack, privilege escalation, DoS, or credential/PII disclosure.
@@ -379,15 +380,15 @@ If code contradicts an applicable documented decision in a way that can affect c
 
 - **Context:** A pull request adds or changes a migration that drops or renames an object, adds `NOT NULL`, changes an enum or check constraint, changes a persisted format, introduces a new required value, or removes a compatibility shim.
 - **Invariant:** The migration has an explicit `expand -> migrate -> contract` rollout. It answers whether code N works after the migration and whether code N+1 works before and after it. Because production migrations are not reverted automatically, the expanded schema must preserve the image eligible for rollback.
-- **Violation:** Report a migration that makes code N fail after migration, assumes an atomic migration-and-code switch, combines expansion and contract cleanup in the same rollback window, modifies an applied migration, or removes a default/dual-read/dual-write compatibility mechanism without satisfying its recorded removal gate in `docs/architecture/compatibility.md`.
+- **Violation:** Report a migration that makes code N fail after migration, assumes an atomic migration-and-code switch, combines expansion and contract cleanup in the same rollback window, modifies an applied migration, or removes a default/dual-read/dual-write compatibility mechanism without satisfying its recorded removal gate in `api/docs/architecture/compatibility.md`.
 - **Consequence:** A deploy or application rollback can break writes, reads, startup, or workers while the database remains on the newer schema, causing an outage that green CI on code N+1 does not reveal.
-- **Safe path:** Apply `migration-rollout`, split incompatible changes into separate releases, record the N/N+1 matrix and exact deferred cleanup in `docs/architecture/compatibility.md`, and execute the contract migration only after the previous image is no longer a supported rollback target.
+- **Safe path:** Apply `migration-rollout`, split incompatible changes into separate releases, record the N/N+1 matrix and exact deferred cleanup in `api/docs/architecture/compatibility.md`, and execute the contract migration only after the previous image is no longer a supported rollback target.
 
 ### Documentation and specification alignment
 
 - **Context:** Any PR that introduces or changes business rules, endpoints/HTTP contracts, error codes, domain events/queues, database schema/migrations/compatibility shims, environment variables, process/CI behavior, module boundaries, or E2E/integration test suites.
 - **Invariant:** Living documentation and specs stay synchronized with the changed implementation in the same PR so future changes and reviews never operate on stale truth.
-- **Violation:** Report **missing documentation** (e.g., new feature/rule without spec or domain doc, new public error code/event/env var undocumented) or **documentation lag/drift** where changed code now contradicts existing `docs/<module>/`, `docs/specs/**/specs/`, `docs/database/schema.md`, `docs/architecture/compatibility.md`, `docs/architecture/module-boundaries.md`, `docs/errors/`, `docs/events/`, `docs/integrations/`, `docs/configuration.md`, `.env.exemple`, `docs/tests/`, or `api/src/modules/<module>/AGENTS.md`. Report as **P1** any module under `api/src/modules/` that lacks `AGENTS.md` or a `CLAUDE.md` containing `@AGENTS.md`. Do not report cosmetic doc nits for purely internal refactors that preserve all observable behavior and contracts.
+- **Violation:** Report **missing documentation** (e.g., new feature/rule without spec or domain doc, new public error code/event/env var undocumented) or **documentation lag/drift** where changed code now contradicts existing `api/docs/<module>/`, `api/docs/specs/**/specs/`, `api/docs/database/schema.md`, `api/docs/architecture/compatibility.md`, `api/docs/architecture/module-boundaries.md`, `api/docs/errors/`, `api/docs/events/`, `api/docs/integrations/`, `api/docs/configuration.md`, `.env.exemple`, `api/docs/tests/`, or `api/src/modules/<module>/AGENTS.md`. Report as **P1** any module under `api/src/modules/` that lacks `AGENTS.md` or a `CLAUDE.md` containing `@AGENTS.md`. Do not report cosmetic doc nits for purely internal refactors that preserve all observable behavior and contracts.
 - **Consequence:** Stale documentation misleads both human maintainers and AI agents, causing future regressions, broken frontend/worker contracts, and invalid migration assumptions.
 - **Safe path:** Compare the diff against every affected doc and spec before approval; update living docs (`status: current`) and active specs in the same PR, and mark superseded docs as `historical`/`deprecated` with `superseded_by` when replacing an older design.
 

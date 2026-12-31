@@ -56,7 +56,7 @@ Registrar na spec ativa:
 4. falhas possíveis e mitigação;
 5. necessidade ou não de alterar a pipeline;
 6. comandos usados para validação;
-7. páginas de `docs/tests` atualizadas.
+7. páginas de `api/docs/tests` atualizadas.
 
 Se a pipeline precisar mudar, comunicar o usuário e obter aprovação antes de
 editar o workflow.

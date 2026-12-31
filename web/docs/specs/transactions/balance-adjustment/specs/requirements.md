@@ -25,14 +25,14 @@ O fluxo suporta dois modos de entrada complementares:
 
 ## Fontes de Contexto
 
-- `../docs/integrations/transactions/create-balance-adjustment.md`
-- `../docs/integrations/transactions/create-transaction.md`
-- `../docs/integrations/transactions/list-transactions.md`
-- `../docs/integrations/transactions/update-transaction.md`
-- `../docs/integrations/transactions/delete-transaction.md`
-- `../docs/integrations/errors.md`
-- `../docs/transactions/flows/balance-adjustment.md`
-- `../docs/transactions/decisions/adjustments-are-technical-transactions.md`
+- `../api/docs/integrations/transactions/create-balance-adjustment.md`
+- `../api/docs/integrations/transactions/create-transaction.md`
+- `../api/docs/integrations/transactions/list-transactions.md`
+- `../api/docs/integrations/transactions/update-transaction.md`
+- `../api/docs/integrations/transactions/delete-transaction.md`
+- `../api/docs/integrations/errors.md`
+- `../api/docs/transactions/flows/balance-adjustment.md`
+- `../api/docs/transactions/decisions/adjustments-are-technical-transactions.md`
 - `docs/accounts/README.md`, `docs/accounts/flows/account-detail-and-summary.md`, `docs/accounts/reference/api-and-contracts.md`
 - `docs/transactions/README.md`, `docs/transactions/concepts/transaction-model-and-types.md`, `docs/transactions/reference/api-and-contracts.md`
 - `docs/architecture/module-boundaries.md`, `docs/architecture/api-error-handling.md`

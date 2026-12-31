@@ -1,6 +1,6 @@
 ---
 name: test-suite-governance
-description: Governa criação, alteração, renomeação e remoção de testes E2E e de integração deste backend, incluindo arquivos api/test/*.e2e-spec.ts, api/test/*.integration-spec.ts, configurações Jest, dependências de execução e passos correspondentes da CI. Use para classificar a suíte, avaliar impacto local e na pipeline, impedir dependências indisponíveis e manter docs/tests sincronizado.
+description: Governa criação, alteração, renomeação e remoção de testes E2E e de integração deste backend, incluindo arquivos api/test/*.e2e-spec.ts, api/test/*.integration-spec.ts, configurações Jest, dependências de execução e passos correspondentes da CI. Use para classificar a suíte, avaliar impacto local e na pipeline, impedir dependências indisponíveis e manter api/docs/tests sincronizado.
 ---
 
 # Governança de suítes de teste
@@ -10,7 +10,7 @@ o teste, suas dependências, a pipeline e a documentação como uma única mudan
 
 ## Fluxo obrigatório
 
-1. Ler `docs/tests/README.md`, o índice da categoria e a página da suíte afetada.
+1. Ler `api/docs/tests/README.md`, o índice da categoria e a página da suíte afetada.
 2. Ler o teste, `api/test/jest-e2e.json`, `api/test/jest-integration.json`, os
    scripts de `api/package.json` e `.github/workflows/backend-ci.yml` conforme o
    escopo.
@@ -29,10 +29,10 @@ o teste, suas dependências, a pipeline e a documentação como uma única mudan
 7. Implementar testes independentes, determinísticos, com dados sintéticos,
    teardown seguro e sem `setTimeout`.
 8. Atualizar na mesma mudança:
-   - a página correspondente em `docs/tests/e2e/` ou
-     `docs/tests/integration/`;
+   - a página correspondente em `api/docs/tests/e2e/` ou
+     `api/docs/tests/integration/`;
    - o índice e a matriz de dependências quando necessário;
-   - `docs/platform/ci-cd/` e a spec de CI se o fluxo
+   - `docs/ci-cd/` e a spec de CI se o fluxo
      operacional mudar.
 9. Executar primeiro o teste direcionado para diagnóstico e depois o comando
    agregado da categoria. O teste direcionado nunca substitui a suíte completa.
@@ -61,7 +61,7 @@ o teste, suas dependências, a pipeline e a documentação como uma única mudan
 ## Contrato documental
 
 Criar uma página por suíte usando
-`docs/tests/reference/suite-documentation-template.md`. Registrar:
+`api/docs/tests/reference/suite-documentation-template.md`. Registrar:
 
 - caminho, objetivo e limites;
 - comportamentos comprovados;

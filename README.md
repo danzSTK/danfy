@@ -22,7 +22,7 @@
   ·
   <a href="https://api.danfy.app/docs">Documentação da API</a>
   ·
-  <a href="./docs/">Documentação técnica</a>
+  <a href="./api/docs/">Documentação técnica</a>
   ·
   <a href="https://github.com/danzSTK/danfy/issues/new/choose">Reportar um problema</a>
   ·
@@ -64,9 +64,9 @@ O repositório reúne três projetos lado a lado, cada um com dependências, ins
 
 | Pasta | O que é | Onde começar | Documentação |
 |---|---|---|---|
-| [`api/`](./api/) | API e worker (NestJS, PostgreSQL, Redis) | [`docs/getting-started.md`](./docs/getting-started.md) | [`docs/`](./docs/) (inclui os contratos HTTP em [`docs/integrations/`](./docs/integrations/README.md)) |
+| [`api/`](./api/) | API e worker (NestJS, PostgreSQL, Redis) | [`api/docs/getting-started.md`](./api/docs/getting-started.md) | [`api/docs/`](./api/docs/README.md) (inclui os contratos HTTP em [`api/docs/integrations/`](./api/docs/integrations/README.md)) |
 | [`web/`](./web/) | Frontend (React, Vite) | [`web/README.md`](./web/README.md) | [`web/docs/`](./web/docs/README.md) |
-| [`sefaz-relay/`](./sefaz-relay/) | Relay HTTP regional para consultas à SEFAZ | [`sefaz-relay/README.md`](./sefaz-relay/README.md) | [`docs/fiscal-notes/`](./docs/fiscal-notes/README.md) |
+| [`sefaz-relay/`](./sefaz-relay/) | Relay HTTP regional para consultas à SEFAZ | [`sefaz-relay/README.md`](./sefaz-relay/README.md) | [`api/docs/fiscal-notes/`](./api/docs/fiscal-notes/README.md) |
 
 Os comandos npm de cada projeto rodam dentro da própria pasta. Agentes de código devem ser iniciados dentro da pasta do projeto: as regras comuns estão em [`AGENTS.md`](./AGENTS.md), e as de cada projeto em `api/AGENTS.md` e `web/AGENTS.md`.
 
@@ -160,7 +160,7 @@ O planejamento financeiro assistido por inteligência artificial faz parte da vi
 
 ## Destaques de engenharia
 
-O backend foi estruturado para manter regras financeiras simples de evoluir sem ignorar os problemas operacionais encontrados em produção. A visão completa dos componentes, camadas, dependências e padrões de contribuição está em [Arquitetura e organização do código](./docs/architecture.md).
+O backend foi estruturado para manter regras financeiras simples de evoluir sem ignorar os problemas operacionais encontrados em produção. A visão completa dos componentes, camadas, dependências e padrões de contribuição está em [Arquitetura e organização do código](./api/docs/architecture.md).
 
 ### API e worker separados
 
@@ -276,30 +276,30 @@ Refresh tokens são rotacionados a cada uso. O desenho permite listar sessões, 
 
 O fluxo recomendado executa PostgreSQL, Redis e o Redis dedicado do BullMQ com Docker Compose, enquanto API e worker rodam localmente em modo watch.
 
-O passo a passo completo — requisitos de software, variáveis de ambiente, Google OAuth, Cloudflare R2, migrations, inicialização e diagnóstico — está no [Guia de desenvolvimento local](./docs/getting-started.md).
+O passo a passo completo — requisitos de software, variáveis de ambiente, Google OAuth, Cloudflare R2, migrations, inicialização e diagnóstico — está no [Guia de desenvolvimento local](./api/docs/getting-started.md).
 
-As variáveis obrigatórias, condicionais e com default estão catalogadas por processo na [Referência de configuração](./docs/configuration.md).
+As variáveis obrigatórias, condicionais e com default estão catalogadas por processo na [Referência de configuração](./api/docs/configuration.md).
 
-Para consultar build, qualidade, testes, migrations, Docker e health checks individualmente, veja [Comandos principais](./docs/commands.md).
+Para consultar build, qualidade, testes, migrations, Docker e health checks individualmente, veja [Comandos principais](./api/docs/commands.md).
 
 ## Documentação
 
-A documentação técnica está organizada em [`docs/`](./docs/README.md). Os principais pontos de entrada são:
+Cada projeto guarda a própria documentação: [`api/docs/`](./api/docs/README.md) e [`web/docs/`](./web/docs/README.md). O que vale para todo o repositório está em [`docs/`](./docs/README.md). Os principais pontos de entrada são:
 
-- [Arquitetura e organização do código](./docs/architecture.md);
-- [Desenvolvimento local](./docs/getting-started.md);
-- [Configuração por variáveis de ambiente](./docs/configuration.md);
-- [Comandos principais](./docs/commands.md);
+- [Arquitetura e organização do código](./api/docs/architecture.md);
+- [Desenvolvimento local](./api/docs/getting-started.md);
+- [Configuração por variáveis de ambiente](./api/docs/configuration.md);
+- [Comandos principais](./api/docs/commands.md);
 - [Documentação pública da API](https://api.danfy.app/docs);
-- [Integração contínua](./docs/platform/ci-cd/continuous-integration.md);
-- [Atualizações de dependências](./docs/platform/ci-cd/dependency-updates.md);
-- [Releases e entrega contínua](./docs/platform/ci-cd/continuous-delivery.md);
-- [Guia de deploy](./docs/deploy.md);
-- [Operação do worker](./docs/platform/workers/worker-operations.md);
-- [Infraestrutura de filas](./docs/platform/workers/queue-infrastructure.md);
-- [Mapa de eventos](./docs/events/README.md);
-- [Schema do banco de dados](./docs/database/schema.md);
-- [Especificações técnicas](./docs/specs/).
+- [Integração contínua](./docs/ci-cd/continuous-integration.md);
+- [Atualizações de dependências](./docs/ci-cd/dependency-updates.md);
+- [Releases e entrega contínua](./docs/ci-cd/continuous-delivery.md);
+- [Guia de deploy](./api/docs/deploy.md);
+- [Operação do worker](./api/docs/platform/workers/worker-operations.md);
+- [Infraestrutura de filas](./api/docs/platform/workers/queue-infrastructure.md);
+- [Mapa de eventos](./api/docs/events/README.md);
+- [Schema do banco de dados](./api/docs/database/schema.md);
+- [Especificações do backend](./api/docs/specs/README.md).
 
 ## Limitações atuais
 

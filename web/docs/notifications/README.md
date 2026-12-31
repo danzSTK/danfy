@@ -34,9 +34,9 @@ O módulo `notifications` (`src/features/notifications/`) implementa a **Central
 
 ## Contratos Backend Relacionados
 
-- `../docs/integrations/auth/get-me.md` (`lastChangelogSeenAt`, `createdAt`, `status`)
-- `../docs/integrations/users/mark-changelog-seen.md` (`POST /users/me/changelog-seen`)
-- `../docs/specs/users/changelog-seen/specs/decisions.md`
+- `../api/docs/integrations/auth/get-me.md` (`lastChangelogSeenAt`, `createdAt`, `status`)
+- `../api/docs/integrations/users/mark-changelog-seen.md` (`POST /users/me/changelog-seen`)
+- `../api/docs/specs/users/changelog-seen/specs/decisions.md`
 
 ## Gaps / Evoluções Futuras
 

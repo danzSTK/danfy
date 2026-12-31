@@ -1,6 +1,6 @@
 # Flow Template
 
-Use este modelo para documentar fluxos de ciclo de vida, processos em background ou operações orquestradas dentro de `docs/<modulo>/flows/`.
+Use este modelo para documentar fluxos de ciclo de vida, processos em background ou operações orquestradas dentro de `api/docs/<modulo>/flows/`.
 
 ```markdown
 ---

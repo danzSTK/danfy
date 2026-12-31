@@ -12,12 +12,12 @@ code N sem reverter o banco.
 
 Antes de planejar ou editar SQL, leia completamente:
 
-1. `docs/database/migration-rollout.md` para o processo arquitetural;
-2. `docs/architecture/compatibility.md` para shims ativos e contracts bloqueados;
-3. `docs/database/schema.md` e as migrations relevantes para o estado atual;
+1. `api/docs/database/migration-rollout.md` para o processo arquitetural;
+2. `api/docs/architecture/compatibility.md` para shims ativos e contracts bloqueados;
+3. `api/docs/database/schema.md` e as migrations relevantes para o estado atual;
 4. a spec da feature e as ORM entities afetadas.
 
-Leia `docs/platform/ci-cd/` quando a ordem de deploy, rollback,
+Leia `docs/ci-cd/` quando a ordem de deploy, rollback,
 lock ou duração operacional influenciar a decisão.
 
 ## Decisão De Rollout
@@ -47,11 +47,11 @@ mesma janela em que code N ainda pode ser usado para rollback.
 2. Modele a expansão mínima. Prefira mecanismos temporários explícitos a uma
    troca atômica presumida.
 3. Registre qualquer default, dual-read, dual-write, campo legado ou constraint
-   permissiva em `docs/architecture/compatibility.md`, incluindo versão, matriz
+   permissiva em `api/docs/architecture/compatibility.md`, incluindo versão, matriz
    N/N+1, gate objetivo e limpeza exata.
 4. Altere ORM entity e crie uma migration incremental seguindo as convenções
    existentes. Nunca edite uma migration aplicada.
-5. Atualize `docs/database/schema.md` com o estado realmente implantado,
+5. Atualize `api/docs/database/schema.md` com o estado realmente implantado,
    inclusive shims temporários.
 6. Para contract, exija o ID `READY_TO_CONTRACT`, evidência do gate e uma nova
    migration; depois marque o registro `RETIRED` com a versão de remoção.

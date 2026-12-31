@@ -19,7 +19,7 @@ related:
 
 Issue frontend: [danzSTK/personal-finance-frontend#21](https://github.com/danzSTK/personal-finance-frontend/issues/21).
 Issue backend relacionada: #188.
-Contrato backend consumido: `../docs/specs/transactions/amount-limits/` e `../docs/integrations/errors.md`.
+Contrato backend consumido: `../api/docs/specs/transactions/amount-limits/` e `../api/docs/integrations/errors.md`.
 
 ## Objetivo e contexto
 

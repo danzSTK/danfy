@@ -1,11 +1,11 @@
 ---
 name: modular-documentation
-description: Use when creating, updating, organizing, or reviewing living domain documentation in docs/<module>/ following Danfy's modular standard (concepts, flows, decisions, references, and README maps).
+description: Use when creating, updating, organizing, or reviewing living domain documentation in api/docs/<module>/ following Danfy's modular standard (concepts, flows, decisions, references, and README maps).
 ---
 
 # Modular Documentation (Documentação Viva de Domínio)
 
-Siga esta skill sempre que criar, alterar, organizar ou revisar a documentação modular de um domínio em `docs/<modulo>/`.
+Siga esta skill sempre que criar, alterar, organizar ou revisar a documentação modular de um domínio em `api/docs/<modulo>/`.
 
 ---
 
@@ -20,10 +20,10 @@ Siga esta skill sempre que criar, alterar, organizar ou revisar a documentação
 
 ## 2. Estrutura Modular por Domínio
 
-Cada módulo em `docs/<modulo>/` é organizado nos seguintes pilares:
+Cada módulo em `api/docs/<modulo>/` é organizado nos seguintes pilares:
 
 ```text
-docs/<modulo>/
+api/docs/<modulo>/
 ├── README.md              # Índice do módulo: mapa de leitura, estado atual e pendências
 ├── concepts/              # O "O QUÊ": conceitos de domínio, identidade, ownership e fronteiras
 ├── flows/                 # O "COMO OPERA" (Principal): fluxos de ciclo de vida, passos observáveis, idempotência
@@ -35,7 +35,7 @@ docs/<modulo>/
 
 ## 3. Frontmatter Canônico (YAML)
 
-Todo documento Markdown em `docs/<modulo>/` (com exceção do `README.md` raiz do projeto) deve iniciar com metadados estruturados:
+Todo documento Markdown em `api/docs/<modulo>/` (com exceção do `README.md` raiz do projeto) deve iniciar com metadados estruturados:
 
 ```yaml
 ---
@@ -54,7 +54,7 @@ related:                # Links relativos para documentos relacionados
 
 1. **Atomicidade:** Cada arquivo deve tratar de **apenas um** fluxo, **uma** decisão ou **um** conceito. Nunca agrupe múltiplas decisões em um arquivo genérico.
 2. **Nomenclatura:** Arquivos em `kebab-case.md` com nomes claros e descritivos em inglês ou português conforme o módulo (ex.: `asynchronous-deletion-via-reconciler.md`, `asset-status.md`).
-3. **Mantenha o README do Módulo Atualizado:** Ao criar um novo fluxo, decisão ou conceito, adicione imediatamente o link no `docs/<modulo>/README.md` sob a seção correspondente.
+3. **Mantenha o README do Módulo Atualizado:** Ao criar um novo fluxo, decisão ou conceito, adicione imediatamente o link no `api/docs/<modulo>/README.md` sob a seção correspondente.
 4. **Decisões Registram Motivos:** Uma decisão deve conter a seção `## Decisão` e `## Motivos` (incluindo o que aconteceria se a alternativa fosse escolhida).
 5. **Fluxos Tratam Falhas e Idempotência:** Um documento de fluxo não pode conter apenas o "caminho feliz". Deve explicitar: o que acontece se o provedor cair, como funciona a idempotência e qual o estado resultante.
 
@@ -76,6 +76,6 @@ Consulte os templates específicos antes de redigir:
 
 Use estas pastas como fonte de referência do padrão aplicado:
 
-- `docs/assets/`: padrão de ouro para ciclo de vida de arquivos, separação de storage e reconciliação assíncrona.
-- `docs/accounts/`: padrão de ouro para modelagem de agregados separados (`account` e `account-template`) e decisões.
-- `docs/auth/`: padrão para fluxos de autenticação, políticas de segurança e referência de chaves Redis.
+- `api/docs/assets/`: padrão de ouro para ciclo de vida de arquivos, separação de storage e reconciliação assíncrona.
+- `api/docs/accounts/`: padrão de ouro para modelagem de agregados separados (`account` e `account-template`) e decisões.
+- `api/docs/auth/`: padrão para fluxos de autenticação, políticas de segurança e referência de chaves Redis.

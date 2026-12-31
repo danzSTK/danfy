@@ -6,15 +6,15 @@ Este módulo gerencia orçamentos mensais de despesa (`EXPENSE`) por categoria r
 
 Antes de planejar ou alterar código neste módulo, leia:
 
-- `docs/budgets/README.md` — Índice, estado de implementação e escopo fora da V1.
-- `docs/budgets/decisions/monthly-budgets.md` — Decisões `DEC-001` a `DEC-012`, fórmulas completas, envelopes de topo ($E_{\text{top}}$) e tabela do `Safe-to-Spend`. **Qualquer mudança em cálculo exige ler este arquivo inteiro.**
-- `docs/specs/budgets/monthly-budgets/specs/` — `requirements.md`, `design.md`, `tasks.md` e `decisions.md` da entrega (Issue `#159`).
-- `docs/architecture/module-boundaries.md` §6 — Fronteira acíclica `BudgetsCoreModule` / `CategoriesCoreModule` / `BudgetsModule`.
-- `docs/categories/decisions/subcategories.md` (seção de integração com `budgets`) — Arquivamento, delete simples, merge (Casos A/B/C) e mudança de `parentId`.
-- `docs/database/schema.md` (seção `budgets` e `users.timezone`) — Constraints, índices e triggers `trg_budgets_validate_integrity` / `trg_categories_validate_budget_integrity`.
-- `docs/integrations/budgets/` — Contrato HTTP consumido pelo frontend.
-- `docs/platform/dates-and-times/` — `yearMonth`/`DateOnly` vs `Instant` e virada de dia pelo fuso do usuário.
-- `docs/tests/e2e/budgets.md` e `docs/tests/integration/budgets-postgres.md` — Suítes `budgets.e2e-spec.ts` e `budgets-postgres.integration-spec.ts`.
+- `api/docs/budgets/README.md` — Índice, estado de implementação e escopo fora da V1.
+- `api/docs/budgets/decisions/monthly-budgets.md` — Decisões `DEC-001` a `DEC-012`, fórmulas completas, envelopes de topo ($E_{\text{top}}$) e tabela do `Safe-to-Spend`. **Qualquer mudança em cálculo exige ler este arquivo inteiro.**
+- `api/docs/specs/budgets/monthly-budgets/specs/` — `requirements.md`, `design.md`, `tasks.md` e `decisions.md` da entrega (Issue `#159`).
+- `api/docs/architecture/module-boundaries.md` §6 — Fronteira acíclica `BudgetsCoreModule` / `CategoriesCoreModule` / `BudgetsModule`.
+- `api/docs/categories/decisions/subcategories.md` (seção de integração com `budgets`) — Arquivamento, delete simples, merge (Casos A/B/C) e mudança de `parentId`.
+- `api/docs/database/schema.md` (seção `budgets` e `users.timezone`) — Constraints, índices e triggers `trg_budgets_validate_integrity` / `trg_categories_validate_budget_integrity`.
+- `api/docs/integrations/budgets/` — Contrato HTTP consumido pelo frontend.
+- `api/docs/platform/dates-and-times/` — `yearMonth`/`DateOnly` vs `Instant` e virada de dia pelo fuso do usuário.
+- `api/docs/tests/e2e/budgets.md` e `api/docs/tests/integration/budgets-postgres.md` — Suítes `budgets.e2e-spec.ts` e `budgets-postgres.integration-spec.ts`.
 
 ## Superfície do Módulo (Endpoints, Use Cases e Repositórios)
 

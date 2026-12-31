@@ -8,9 +8,9 @@ related:
   - ./design.md
   - ./tasks.md
   - ./decisions.md
-  - ../../../transactions/README.md
-  - ../../../architecture/module-boundaries.md
-  - ../../../architecture/api-error-handling.md
+  - ../../../../transactions/README.md
+  - ../../../../architecture/module-boundaries.md
+  - ../../../../architecture/api-error-handling.md
 ---
 
 # Requirements — Leitor de NFC-e (SEFAZ Multi-UF) e Lista de Compras
@@ -27,7 +27,7 @@ Permitir que o usuário da **Danfy Finance** leia uma **Nota Fiscal de Consumido
 
 - **Issue Frontend:** `danzSTK/personal-finance-frontend#8`
 - **Issue & PR Backend:** `#144` / `#146` e `#147` / `#149` (suporte multi-UF guiado pelo backend + telemetria `fiscal_notes.unsupported_uf.total{uf}`)
-- **Contratos Backend:** `../docs/fiscal-notes/reference/http-and-error-contracts.md`, `flows/preview-and-resilience.md`, `flows/import-link-and-lifecycle.md` e `concepts/fiscal-note-aggregate.md`
+- **Contratos Backend:** `../api/docs/fiscal-notes/reference/http-and-error-contracts.md`, `flows/preview-and-resilience.md`, `flows/import-link-and-lifecycle.md` e `concepts/fiscal-note-aggregate.md`
 - **Documentação Frontend Existente:** `docs/transactions/README.md`, `docs/architecture/module-boundaries.md`, `docs/architecture/api-error-handling.md`, `docs/design-system/danfy-finance-design-system.md`
 
 ---

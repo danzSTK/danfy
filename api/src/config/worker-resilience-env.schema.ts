@@ -2,7 +2,7 @@ import Joi from 'joi';
 
 /**
  * Chaves de validação do monitor de dependências e do backoff dos pollers (somente worker).
- * Todas opcionais, com os padrões documentados em `docs/configuration.md`.
+ * Todas opcionais, com os padrões documentados em `api/docs/configuration.md`.
  */
 export const workerResilienceEnvSchema = {
   DEPENDENCY_MONITOR_INTERVAL_MS: Joi.number().integer().min(100).default(15000),

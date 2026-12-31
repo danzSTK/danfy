@@ -4,8 +4,8 @@ Este módulo gerencia as categorias financeiras de receitas e despesas (sistema 
 
 ## Documentação Obrigatória
 Antes de planejar ou alterar código neste módulo, leia:
-- `docs/specs/` correspondentes às operações de categorias.
-- `docs/architecture/module-boundaries.md` — Limites e dívida técnica documentada.
+- `api/docs/specs/` correspondentes às operações de categorias.
+- `api/docs/architecture/module-boundaries.md` — Limites e dívida técnica documentada.
 
 ## Regras de Fronteira e Invariantes
 - **Integridade Referencial:** Categorias do sistema não podem ser deletadas ou editadas por usuários.

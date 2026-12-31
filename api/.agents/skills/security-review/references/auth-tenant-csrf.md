@@ -1,6 +1,6 @@
 # Seguranca: Guards Globais, Autenticacao, Multi-Tenancy (BOLA/IDOR) e CSRF
 
-Referencia do `security-review` baseada em `docs/security/README.md` e `api/src/app/api/api.module.ts`.
+Referencia do `security-review` baseada em `api/docs/security/README.md` e `api/src/app/api/api.module.ts`.
 
 ---
 

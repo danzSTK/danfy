@@ -4,10 +4,10 @@ Este módulo gerencia contas financeiras e templates visuais de contas instituci
 
 ## Documentação Obrigatória
 Antes de planejar ou alterar código neste módulo, leia:
-- `docs/accounts/README.md` — Índice geral e mapa do módulo.
-- `docs/accounts/concepts/account.md` e `account-template.md` — Modelo de agregados separados.
-- `docs/accounts/decisions/` — Decisões de catálogo institucional e persistência.
-- `docs/accounts/reference/invariants.md` — Invariantes de saldo inicial e moedas.
+- `api/docs/accounts/README.md` — Índice geral e mapa do módulo.
+- `api/docs/accounts/concepts/account.md` e `account-template.md` — Modelo de agregados separados.
+- `api/docs/accounts/decisions/` — Decisões de catálogo institucional e persistência.
+- `api/docs/accounts/reference/invariants.md` — Invariantes de saldo inicial e moedas.
 
 ## Regras de Fronteira e Invariantes
 - **Agregados separados:** `Account` e `AccountTemplate` são agregados distintos. Um não deve mutar diretamente a tabela do outro.

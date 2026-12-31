@@ -8,10 +8,10 @@ related:
   - ./requirements.md
   - ./tasks.md
   - ./decisions.md
-  - ../../../architecture/module-boundaries.md
-  - ../../../architecture/api-error-handling.md
-  - ../../../design-system/danfy-finance-design-system.md
-  - ../../../design-system/material-3-reference.md
+  - ../../../../architecture/module-boundaries.md
+  - ../../../../architecture/api-error-handling.md
+  - ../../../../design-system/danfy-finance-design-system.md
+  - ../../../../design-system/material-3-reference.md
 ---
 
 # Design — Leitor de NFC-e (SEFAZ Multi-UF) e Lista de Compras
@@ -145,7 +145,7 @@ src/features/fiscal-notes/
 
 ### 5.1 Endpoints e Contratos TypeScript
 
-Baseados diretamente nos DTOs Swagger do backend (`../docs/integrations/`, PR `#146`):
+Baseados diretamente nos DTOs Swagger do backend (`../api/docs/integrations/`, PR `#146`):
 
 | Operação | Método & Rota | Request DTO | Response DTO |
 | --- | --- | --- | --- |

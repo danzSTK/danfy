@@ -1,6 +1,6 @@
 # Decision Template
 
-Use este modelo para registrar qualquer decisão de arquitetura, design ou regra de negócio dentro de `docs/<modulo>/decisions/`.
+Use este modelo para registrar qualquer decisão de arquitetura, design ou regra de negócio dentro de `api/docs/<modulo>/decisions/`.
 
 ```markdown
 ---

@@ -22,14 +22,14 @@ identidade consistente em contas e transações.
 
 ## Fontes do contrato
 
-- `../docs/integrations/accounts/README.md`
-- `../docs/integrations/accounts/list-account-templates.md`
-- `../docs/integrations/accounts/create-account.md`
-- `../docs/integrations/accounts/update-account.md`
-- `../docs/integrations/accounts/list-accounts.md`
-- `../docs/integrations/errors.md`
-- `../docs/accounts/concepts/account-template.md`
-- `../docs/accounts/decisions/account-visual-identity-uses-templates.md`
+- `../api/docs/integrations/accounts/README.md`
+- `../api/docs/integrations/accounts/list-account-templates.md`
+- `../api/docs/integrations/accounts/create-account.md`
+- `../api/docs/integrations/accounts/update-account.md`
+- `../api/docs/integrations/accounts/list-accounts.md`
+- `../api/docs/integrations/errors.md`
+- `../api/docs/accounts/concepts/account-template.md`
+- `../api/docs/accounts/decisions/account-visual-identity-uses-templates.md`
 - `docs/design-system/danfy-finance-design-system.md`
 - `docs/design-system/material-3-reference.md`
 

@@ -41,16 +41,16 @@ related:
 
 ## Fontes de Integração no Backend
 
-- `../docs/integrations/accounts/README.md`
-- `../docs/integrations/accounts/list-accounts.md`
-- `../docs/integrations/accounts/get-account-summary.md`
-- `../docs/integrations/accounts/list-account-templates.md`
-- `../docs/integrations/accounts/create-account.md`
-- `../docs/integrations/accounts/update-account.md`
-- `../docs/integrations/accounts/archive-account.md`
-- `../docs/integrations/accounts/unarchive-account.md`
-- `../docs/integrations/accounts/set-default-account.md`
-- `../docs/integrations/transactions/list-transactions.md`
+- `../api/docs/integrations/accounts/README.md`
+- `../api/docs/integrations/accounts/list-accounts.md`
+- `../api/docs/integrations/accounts/get-account-summary.md`
+- `../api/docs/integrations/accounts/list-account-templates.md`
+- `../api/docs/integrations/accounts/create-account.md`
+- `../api/docs/integrations/accounts/update-account.md`
+- `../api/docs/integrations/accounts/archive-account.md`
+- `../api/docs/integrations/accounts/unarchive-account.md`
+- `../api/docs/integrations/accounts/set-default-account.md`
+- `../api/docs/integrations/transactions/list-transactions.md`
 
 ## Gaps e Divergências Observadas no Código
 

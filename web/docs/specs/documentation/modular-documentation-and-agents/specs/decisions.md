@@ -26,7 +26,7 @@ Decision:
 Adotar a estrutura modular A1 em todos os módulos de domínio do frontend: `docs/<modulo>/{README.md, concepts/, flows/, decisions/, components/, reference/}`, removendo todas as pastas intermediárias `documentacao/`.
 
 Consequences:
-- Alinhamento cognitivo e estrutural direto entre a documentação do backend (`../docs/`) e a do frontend (`docs/`).
+- Alinhamento cognitivo e estrutural direto entre a documentação do backend (`../api/docs/`) e a do frontend (`docs/`).
 - Mantém o eixo `components/` específico de frontend (Atomic Design, estado, shared e cross-feature) ao lado dos 4 pilares do backend (`concepts/`, `flows/`, `decisions/`, `reference/`).
 - Exige migração única dos documentos atuais de `accounts`, `auth` e `transactions`, atualizando todos os links internos.
 
@@ -76,13 +76,13 @@ Consequences:
 
 ## DEC-005 — Referências ao backend em texto, sem links relativos
 
-Status: accepted. Revisada na unificação do repositório: o backend não é mais um repositório irmão e a notação antiga, com o nome do repositório como prefixo, foi substituída por `../docs/<caminho>`, relativo a `web/`.
+Status: accepted. Revisada na unificação do repositório: o backend não é mais um repositório irmão e a notação antiga, com o nome do repositório como prefixo, foi substituída por `../api/docs/<caminho>`, relativo a `web/`.
 
 Problem:
-Links relativos longos para o backend (`../../../../../../docs/integrations/...`) são frágeis e quebram quando o arquivo muda de pasta.
+Links relativos longos para o backend (`../../../../../../api/docs/integrations/...`) são frágeis e quebram quando o arquivo muda de pasta.
 
 Decision:
-Referenciar documentos do backend com `../docs/<caminho>` (relativo a `web/`) em texto e tabelas, sem transformá-los em links Markdown. Links relativos ficam restritos a `web/docs`.
+Referenciar documentos do backend com `../api/docs/<caminho>` (relativo a `web/`) em texto e tabelas, sem transformá-los em links Markdown. Links relativos ficam restritos a `web/docs`.
 
 Consequences:
 - Zero links quebrados por mudança de profundidade de pasta.

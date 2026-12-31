@@ -98,11 +98,11 @@ Para evitar ciclos de importação com `src/features/budgets/`, os demais módul
 
 ## Fontes de Integração no Backend
 
-- `../docs/integrations/budgets/README.md`
-- `../docs/integrations/budgets/get-budgets-overview.md`
-- `../docs/integrations/budgets/manage-budgets.md`
-- `../docs/integrations/budgets/copy-budgets.md`
-- `../docs/integrations/categories/delete-category.md`
-- `../docs/integrations/categories/delete-category-with-merge.md`
-- `../docs/integrations/categories/update-category.md`
-- `../docs/integrations/errors.md`
+- `../api/docs/integrations/budgets/README.md`
+- `../api/docs/integrations/budgets/get-budgets-overview.md`
+- `../api/docs/integrations/budgets/manage-budgets.md`
+- `../api/docs/integrations/budgets/copy-budgets.md`
+- `../api/docs/integrations/categories/delete-category.md`
+- `../api/docs/integrations/categories/delete-category-with-merge.md`
+- `../api/docs/integrations/categories/update-category.md`
+- `../api/docs/integrations/errors.md`

@@ -13,7 +13,7 @@
 set -euo pipefail
 
 # Para incluir uma pasta nova, adicione a categoria aqui, uma regra
-# em RULES e o job/mapeamento correspondente (ver docs/platform/ci-cd/continuous-integration.md).
+# em RULES e o job/mapeamento correspondente (ver docs/ci-cd/continuous-integration.md).
 CATEGORIES=(api relay web)
 
 # `padrao|categorias`: a primeira regra que casar vence; categorias vazias = nao dispara nada.
@@ -27,9 +27,10 @@ RULES=(
   '.github/compose/*|api relay web'
   '.github/actions/*|api relay web'
   '.github/dependabot.yml|api relay web'
-  # Instrucoes e skills de agentes e docs do frontend nao disparam nada.
+  # Instrucoes e skills de agentes e docs dos projetos nao disparam nada.
   'api/.agents/*|'
   'api/.claude/*|'
+  'api/docs/*|'
   'web/.agents/*|'
   'web/.claude/*|'
   'web/.mcp.json|'

@@ -63,7 +63,7 @@ Os jobs de verificação são independentes entre si: uma falha não esconde o r
 | `sefaz-relay/**` | `relay` |
 | `web/**` | `web` |
 | `docker-compose*.yml`, `.env.exemple`, `.trivyignore` | `api` |
-| qualquer outro caminho (`docs/`, `.agents/`, `LICENSE`, `release-please-config.json`, `.release-please-manifest.json`, `scripts/`, `orca.yaml`) | nenhuma |
+| qualquer outro caminho (`docs/`, `.agents/`, `LICENSE`, `release-please-config.json`, `.release-please-manifest.json`, `scripts/`) | nenhuma |
 
 A base da comparação é o merge base com `base.sha` em pull requests e `before..after` em pushes. Renomeações contam origem e destino, e remoções contam. **Fail-safe:** em `workflow_dispatch`, `before` zerado ou ausente, commit desconhecido (por exemplo após force push) ou qualquer falha do git, todas as categorias ficam `true`.
 
@@ -105,7 +105,7 @@ O workflow `PR title` (`.github/workflows/pr-title.yml`, job `PR title`) roda em
 O merge em `develop` é squash, então o título vira o commit que o Release Please lê para calcular a versão do produto ([Tipo da mudança e versão](../standards/commits-and-versioning.md)). O check:
 
 - exige `<tipo>(<escopo opcional>)!?: <descrição>`, com tipo em `feat fix perf revert refactor docs test build ci chore style`, escopo `[a-z0-9][a-z0-9-]*` (vários separados por vírgula ou barra) e descrição sem ponto final;
-- reprova `feat`, `fix` e `perf` quando nenhum arquivo alterado é do produto. Não são do produto: `*.md`, `docs/**`, `.github/**`, `.agents/**`, `.claude/**`, `api/docs/**`, `api/.agents/**`, `api/.claude/**`, `web/docs/**`, `web/.agents/**`, `web/.claude/**`, `web/.mcp.json`, `web/.env.example`, `.trivyignore`, `.env.exemple`, `docker-compose*.yml`, `.gitignore`, `.editorconfig`, `orca.yaml`, `LICENSE`, `CHANGELOG.md`, `release-please-config.json`, `.release-please-manifest.json`, `api/test/**`, `sefaz-relay/test/**`, `web/src/tests/**`, testes (`*.spec.ts(x)`, `*.test.ts(x)`, `*.e2e-spec.ts`, `*.integration-spec.ts`) e `scripts/**`. Todo o resto é produto;
+- reprova `feat`, `fix` e `perf` quando nenhum arquivo alterado é do produto. Não são do produto: `*.md`, `docs/**`, `.github/**`, `.agents/**`, `.claude/**`, `api/docs/**`, `api/.agents/**`, `api/.claude/**`, `web/docs/**`, `web/.agents/**`, `web/.claude/**`, `web/.mcp.json`, `web/.env.example`, `.trivyignore`, `.env.exemple`, `docker-compose*.yml`, `.gitignore`, `.editorconfig`, `LICENSE`, `CHANGELOG.md`, `release-please-config.json`, `.release-please-manifest.json`, `api/test/**`, `sefaz-relay/test/**`, `web/src/tests/**`, testes (`*.spec.ts(x)`, `*.test.ts(x)`, `*.e2e-spec.ts`, `*.integration-spec.ts`) e `scripts/**`. Todo o resto é produto;
 - reprova `feat`, `fix` e `perf` com escopo de trabalho fora do produto: `ci cd actions docs specs agents skills review test tests release repository`;
 - apenas avisa (`::warning::`) quando `docs`, `test`, `ci` ou `style` alteram arquivos do produto (não geram versão sozinhos; `style` é formatação de código, não layout) e quando o título usa `!` (mudança incompatível exige confirmação explícita do usuário);
 - aceita os títulos automáticos: `chore(main): release X.Y.Z` (Release Please), `chore(deps): bump ...` (Dependabot) e `chore(release): promove develop para main`;

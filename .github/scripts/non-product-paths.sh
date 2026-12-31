@@ -24,7 +24,6 @@ NON_PRODUCT_PATHS=(
   'docker-compose*.yml'
   '.gitignore'
   '.editorconfig'
-  'orca.yaml'
   'LICENSE'
   'CHANGELOG.md'
   'release-please-config.json'
